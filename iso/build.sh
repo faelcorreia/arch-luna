@@ -33,6 +33,8 @@ xorg-xset
 xorg-setxkbmap
 xf86-input-libinput
 openbox
+xterm
+rofi
 sof-firmware
 alsa-firmware
 alsa-ucm-conf
@@ -45,6 +47,7 @@ bluez
 bluez-utils
 sdl2
 usbutils
+brightnessctl
 nvidia-open
 nvidia-utils
 libva-nvidia-driver
@@ -65,12 +68,16 @@ ln -sf /usr/lib/systemd/user/pipewire.socket $A/etc/systemd/user/sockets.target.
 ln -sf /usr/lib/systemd/user/pipewire-pulse.socket $A/etc/systemd/user/sockets.target.wants/pipewire-pulse.socket
 ln -sf /usr/lib/systemd/user/wireplumber.service $A/etc/systemd/user/pipewire.service.wants/wireplumber.service
 ln -sf /usr/lib/systemd/system/bluetooth.service $A/etc/systemd/system/multi-user.target.wants/bluetooth.service
+# a sessao roda como root e os servicos de audio tem ConditionUser=!root: libera
+for u in pipewire.service pipewire.socket pipewire-pulse.service pipewire-pulse.socket wireplumber.service; do
+  mkdir -p $A/etc/systemd/user/$u.d
+  printf '[Unit]\nConditionUser=\n' > $A/etc/systemd/user/$u.d/root.conf
+done
 echo "KEYMAP=br-abnt2" > $A/etc/vconsole.conf
 cat > $A/usr/local/bin/moon-start <<MS
 #!/bin/bash
 for i in \$(seq 1 10); do nmcli -t -f STATE g | grep -q '^connected' && break; sleep 1; done
 if ! nmcli -t -f STATE g | grep -q '^connected'; then clear; echo "Sem rede. Conecte no Wi-Fi (Activate a connection):"; sleep 2; nmtui; fi
-for c in 0 1 2 3; do for s in Master Speaker Headphone PCM; do amixer -c \$c -q sset \$s 90% unmute 2>/dev/null; done; done
 export QT_QPA_PLATFORM=xcb
 startx /usr/local/bin/moon-session -- vt1 -keeptty -nolisten tcp
 echo; echo "Moonlight fechou. Digite moon-start para abrir de novo, ou poweroff."
@@ -107,6 +114,9 @@ extend() {
   xrandr "${args[@]}"
 }
 case "${1:-auto}" in
+  only) o=$2; args=(--output "$o" --auto --primary --pos 0x0)
+        for x in $(connected); do [ "$x" != "$o" ] && args+=(--output "$x" --off); done
+        xrandr "${args[@]}"; echo only > $state ;;
   mirror) mirror; echo mirror > $state ;;
   extend) extend; echo extend > $state ;;
   toggle) if [ "$(cat $state 2>/dev/null)" = extend ]; then "$0" mirror; else "$0" extend; fi ;;
@@ -117,12 +127,31 @@ cat > $A/usr/local/bin/moon-session <<'EOF'
 #!/bin/bash
 xset s off; xset -dpms; xset s noblank
 setxkbmap -layout br -variant abnt2
+# notebook hibrido: saidas ligadas a outra GPU (ex.: HDMI na NVIDIA) so aparecem apos ligar os providers
+for p in $(xrandr --listproviders | awk '/^Provider [1-9]/{sub(":","",$2);print $2}'); do xrandr --setprovideroutputsource $p 0 2>/dev/null; done
+bluetoothctl power on >/dev/null 2>&1
 moon-display auto
-openbox &
+openbox >/tmp/openbox.log 2>&1 &
 sleep 1
-exec moonlight
+moon-audio &
+exec moonlight >/tmp/moonlight.log 2>&1
 EOF
 mkdir -p $A/root/.config/openbox
+# Moonlight: padroes (chaves de moonlight-qt/app/settings/streamingpreferences.cpp). videocfg 2=HEVC, language 19=pt-BR
+mkdir -p "$A/root/.config/Moonlight Game Streaming Project"
+cat > "$A/root/.config/Moonlight Game Streaming Project/Moonlight.conf" <<'EOF'
+[General]
+width=3840
+height=2160
+fps=60
+bitrate=150000
+videocfg=2
+framepacing=true
+vsync=true
+capturesyskeys=0
+language=19
+defaultver=2
+EOF
 cat > $A/root/.config/openbox/rc.xml <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
 <openbox_config xmlns="http://openbox.org/3.4/rc">
@@ -130,18 +159,158 @@ cat > $A/root/.config/openbox/rc.xml <<'EOF'
     <application class="*"><decor>no</decor><fullscreen>yes</fullscreen></application>
   </applications>
   <keyboard>
+    <keybind key="W-p"><action name="Execute"><command>moon-tui</command></action></keybind>
+    <keybind key="Menu"><action name="Execute"><command>moon-tui</command></action></keybind>
+    <keybind key="C-A-m"><action name="Execute"><command>moon-tui</command></action></keybind>
     <keybind key="F9"><action name="Execute"><command>moon-display toggle</command></action></keybind>
+    <keybind key="XF86AudioRaiseVolume"><action name="Execute"><command>wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 10%+</command></action></keybind>
+    <keybind key="XF86AudioLowerVolume"><action name="Execute"><command>wpctl set-volume @DEFAULT_AUDIO_SINK@ 10%-</command></action></keybind>
+    <keybind key="XF86AudioMute"><action name="Execute"><command>wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle</command></action></keybind>
+    <keybind key="XF86MonBrightnessUp"><action name="Execute"><command>brightnessctl set +10%</command></action></keybind>
+    <keybind key="XF86MonBrightnessDown"><action name="Execute"><command>brightnessctl set 10%-</command></action></keybind>
   </keyboard>
 </openbox_config>
 EOF
-chmod +x $A/usr/local/bin/moon-display $A/usr/local/bin/moon-session
+cat > $A/usr/local/bin/moon-audio <<'EOF'
+#!/bin/bash
+# Mantem o audio funcionando sozinho: liga perfil HDMI, desmuta e poe 100% em cada saida nova, HDMI vira padrao.
+prev=""
+while :; do
+  pactl list cards 2>/dev/null | awk '/^\tName:/{c=$2} /^\tActive Profile: off/{o[c]=1}
+    /^\t\toutput:hdmi[^ ]*:/{f=$1; sub(/:$/,"",f); if ($0 !~ /available: no/ && !(c in h)) h[c]=f}
+    END{for(c in o) if (c in h) print c, h[c]}' | while read -r c p; do pactl set-card-profile "$c" "$p"; done
+  cur=$(pactl list short sinks 2>/dev/null | awk '{print $2}')
+  for n in $cur; do
+    case " $prev " in *" $n "*) continue ;; esac
+    pactl set-sink-mute "$n" 0; pactl set-sink-volume "$n" 100%
+    case $n in *hdmi*|*HDMI*) pactl set-default-sink "$n" ;; esac
+  done
+  prev=$(echo $cur)
+  sleep 3
+done
+EOF
+cat > $A/usr/local/bin/moon-diag <<'EOF'
+#!/bin/bash
+# Coleta diagnostico e salva no pendrive Ventoy (o que tem a ISO), alem de /tmp/diag.txt
+f=/tmp/diag.txt
+{
+  echo "== wpctl"; wpctl status
+  echo "== cards"; pactl list cards | grep -E 'Name:|Active Profile|available'
+  echo "== sinks"; pactl list sinks short; pactl get-default-sink
+  echo "== aplay"; aplay -l
+  echo "== lsmod"; lsmod | grep -E 'snd_hda|nvidia|snd_sof'
+  echo "== dmesg"; dmesg | grep -iE 'snd|hda|hdmi|audio|nvidia' | tail -40
+  echo "== xrandr"; DISPLAY=:0 xrandr --listproviders; DISPLAY=:0 xrandr | grep -E 'connected|\*'
+  echo "== moonlight.log"; tail -60 /tmp/moonlight.log
+  echo "== openbox.log"; cat /tmp/openbox.log
+} > $f 2>&1
+for d in $(blkid -t LABEL=Ventoy -o device); do
+  mkdir -p /mnt/usb; mount "$d" /mnt/usb 2>/dev/null || continue
+  if ls /mnt/usb/archlinux-moonlight*.iso /mnt/usb/archlinux-baseline*.iso >/dev/null 2>&1; then cp $f /mnt/usb/diag.txt; sync; umount /mnt/usb; echo "Salvo no pendrive: diag.txt"; sleep 3; exit; fi
+  umount /mnt/usb
+done
+echo "Pendrive nao encontrado; arquivo em $f"; sleep 5
+EOF
+cat > $A/usr/local/bin/moon-tui <<'EOF'
+#!/bin/bash
+# Menu gráfico (rofi) aberto com Meta+P / Menu / Ctrl+Alt+M: audio, tela, Wi-Fi, Bluetooth.
+# -normal-window: janela comum (sem grab de teclado/mouse), assim abre mesmo com o Moonlight em foco.
+exec 9>/tmp/moon-tui.lock; flock -n 9 || exit 0
+S=@DEFAULT_AUDIO_SINK@
+L=()
+M() { local p=$1; shift; rofi -dmenu -i -normal-window -p "$p" "$@" -theme-str 'window{fullscreen:true;} listview{lines:12;} *{font:"DejaVu Sans 24";}'; }
+msg() { rofi -e "$1" -normal-window -theme-str '*{font:"DejaVu Sans 24";}'; }
+pick() { local p=$1; shift; printf '%s\n' "$@" | M "$p"; }
+choose() { # L=("valor<TAB>texto"...); define CHOSEN. Esc = voltar
+  [ ${#L[@]} -eq 0 ] && { msg "Nada encontrado"; return 1; }
+  local t=() l i; for l in "${L[@]}"; do t+=("${l#*$'\t'}"); done
+  i=$(printf '%s\n' "${t[@]}" | M "$1" -format i) || return 1
+  [ -n "$i" ] || return 1
+  CHOSEN="${L[i]%%$'\t'*}"
+}
+audio() {
+  while :; do
+    o=$(printf '%s\n' "Saida de audio" "Perfil da placa (HDMI)" "Volume +10%" "Volume -10%" "Mudo liga/desliga" | M "Audio" -mesg "$(wpctl get-volume $S)  |  $(pactl get-default-sink)") || return
+    case $o in
+      "Saida de audio") mapfile -t L < <(pactl list sinks | awk -F': ' '/^\tName:/{n=$2} /^\tDescription:/{print n"\t"$2}')
+         choose "Saida" && { pactl set-default-sink "$CHOSEN"; pactl set-sink-mute "$CHOSEN" 0; } ;;
+      "Perfil da placa (HDMI)") mapfile -t L < <(pactl list cards | awk '/^\tName:/{c=$2} /^\tProfiles:/{p=1;next} /^\tActive Profile:/{p=0}
+           p&&/^\t\t[a-z]/{f=$1; sub(/:$/,"",f); if ($0 !~ /available: no/ && f!="off") print c"|"f"\t"$0}')
+         choose "Perfil" && pactl set-card-profile "${CHOSEN%%|*}" "${CHOSEN#*|}" ;;
+      "Volume +10%") wpctl set-volume -l 1.5 $S 10%+ ;;
+      "Volume -10%") wpctl set-volume $S 10%- ;;
+      "Mudo liga/desliga") wpctl set-mute $S toggle ;;
+    esac
+  done
+}
+tela() {
+  o=$(pick "Tela" "Espelhar" "Estender" "Reconhecer telas" "Somente uma saida") || return
+  case $o in
+    Espelhar) moon-display mirror ;; Estender) moon-display extend ;; "Reconhecer telas") moon-display auto ;;
+    "Somente uma saida") mapfile -t L < <(xrandr | awk '/ connected/{print $1"\t"$1}'); choose "Saida" && moon-display only "$CHOSEN" ;;
+  esac
+}
+btx() { # btx <seg> <cmd> <MAC>: bluetoothctl com limite de tempo; falha mostra a saida e volta ao menu
+  local r c
+  r=$(timeout "$1" bluetoothctl "$2" "$3" 2>&1); c=$?
+  [ $c -eq 0 ] && return 0
+  msg "Falhou: $2 (codigo $c)"$'\n'"$(printf '%s' "$r" | tail -3)"; return 1
+}
+novos() { # nao pareados; $1=1 inclui os sem nome (nome = MAC com hifen)
+  local pr m n
+  pr=$(timeout 5 bluetoothctl devices Paired)
+  timeout 5 bluetoothctl devices | while read -r _ m n; do
+    echo "$pr" | grep -q "$m" && continue
+    case $n in ''|"${m//:/-}") [ "$1" = 1 ] || continue ;; esac
+    printf '%s\t%s %s\n' "$m" "$m" "$n"
+  done
+}
+parear() { # scan em background (60s), lista abre na hora; Atualizar relê; so com nome, salvo "Mostrar tambem sem nome"
+  local sem=0 sp
+  timeout 70 bluetoothctl --timeout 60 scan on >/dev/null 2>&1 9>&- & sp=$!
+  while :; do
+    mapfile -t L < <(novos $sem)
+    L=("ATUALIZAR"$'\t'"Atualizar lista (procurando...)" "${L[@]}")
+    [ $sem = 1 ] || L+=("MAIS"$'\t'"Mostrar tambem sem nome")
+    choose "Parear" || break
+    case $CHOSEN in
+      ATUALIZAR) ;;
+      MAIS) sem=1 ;;
+      *) kill $sp 2>/dev/null # para o scan antes de parear
+         btx 30 pair "$CHOSEN" && btx 15 trust "$CHOSEN" && btx 15 connect "$CHOSEN" && msg "Pareado e conectado"
+         return ;;
+    esac
+  done
+  kill $sp 2>/dev/null
+}
+bt() {
+  timeout 5 bluetoothctl power on >/dev/null 2>&1
+  o=$(pick "Bluetooth" "Conectar/desconectar pareado" "Parear novo (aparelho em modo de pareamento)") || return
+  case $o in
+    Conectar*) mapfile -t L < <(timeout 5 bluetoothctl devices Paired | while read -r _ m n; do
+         timeout 5 bluetoothctl info "$m" | grep -q 'Connected: yes' && s="[x]" || s="[ ]"; printf '%s\t%s %s\n' "$m" "$s" "$n"; done)
+       choose "Aparelho" && { if timeout 5 bluetoothctl info "$CHOSEN" | grep -q 'Connected: yes'; then btx 15 disconnect "$CHOSEN"; else btx 15 connect "$CHOSEN"; fi; } ;;
+    Parear*) parear ;;
+  esac
+}
+while :; do
+  o=$(pick "Moonlight" "Audio" "Tela / HDMI" "Wi-Fi" "Bluetooth" "Diagnostico (salva no pendrive)" "Fechar Moonlight" "Desligar") || exit 0
+  case $o in
+    Audio) audio ;; "Tela / HDMI") tela ;; Wi-Fi) xterm -fa DejaVuSansMono -fs 16 -e nmtui ;; Bluetooth) bt ;;
+    Diag*) msg "$(moon-diag)" ;;
+    "Fechar Moonlight") pkill moonlight; exit 0 ;; Desligar) systemctl poweroff ;;
+  esac
+done
+EOF
+chmod +x $A/usr/local/bin/moon-audio $A/usr/local/bin/moon-diag $A/usr/local/bin/moon-tui $A/usr/local/bin/moon-display $A/usr/local/bin/moon-session
 cat > $A/root/.bash_profile <<BP
 [ "\$(tty)" = "/dev/tty1" ] && moon-start
 BP
 grep -q 'moon-start\|bash_profile' profiledef.sh || true
-sed -i "s|^file_permissions=(|file_permissions=(\n  [\"/usr/local/bin/moon-start\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-session\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-display\"]=\"0:0:755\"|" profiledef.sh
+sed -i "s|^file_permissions=(|file_permissions=(\n  [\"/usr/local/bin/moon-start\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-session\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-display\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-tui\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-diag\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-audio\"]=\"0:0:755\"|" profiledef.sh
 [ "${FAST:-0}" = 1 ] && sed -i "s/^airootfs_image_tool_options=.*/airootfs_image_tool_options=('-zlz4')/" profiledef.sh
-grep -n 'bootmodes\|file_permissions' profiledef.sh
+sed -i 's|^iso_name=.*|iso_name="archlinux-moonlight"|; s|^iso_label=.*|iso_label="MOONLIGHT_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"|; s|^iso_application=.*|iso_application="Moonlight live (Arch Linux)"|' profiledef.sh
+grep -n '^iso_\|bootmodes\|file_permissions' profiledef.sh
 sed -i 's/^root:x:0:0:root:\/root:.*/root:x:0:0:root:\/root:\/bin\/bash/' $A/etc/passwd 2>/dev/null || true
 mkdir -p $A/etc/initcpio/install $A/etc/initcpio/hooks
 cat > $A/etc/initcpio/install/archiso_wait_net <<HK

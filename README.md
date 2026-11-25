@@ -47,7 +47,7 @@ Os dados (iPXE e a imagem) ficam em `/mnt/Data/Apps/pxe/` (`PXE_DATA`), fora da 
 
 ## A imagem (`iso/build.sh`)
 
-Perfil `baseline` do archiso + `cage` + `moonlight-qt`, drivers NVIDIA (`nvidia-open`),
+Perfil `baseline` do archiso + `openbox` + `rofi` + `moonlight-qt`, drivers NVIDIA (`nvidia-open`),
 Radeon e Intel, firmware de Wi-Fi e Bluetooth, fontes (`ttf-dejavu`) e os ganchos de rede
 no initramfs (`archiso_pxe_common`, `archiso_pxe_http`, `mkinitcpio-nfs-utils`).
 Sem instalador, sem SSH. Autologin no tty1 → `moon-start` → `startx` → `moon-session`
@@ -59,10 +59,19 @@ Sem rede cabeada, `moon-start` abre o `nmtui` para escolher um Wi-Fi.
 (ou com escala, se não houver nenhuma); **F9** alterna entre espelho e estendido.
 O desenho em X11 (e não Wayland/`cage`) é justamente porque o `cage` não espelha.
 
+**Teclas de mídia:** volume e mudo (`XF86Audio*`) vão para o `wpctl` na saída padrão, com teto de 150%;
+brilho (`XF86MonBrightness*`) vai para o `brightnessctl`. Funcionam com o Moonlight em tela cheia.
+
+**Menu (Meta+P, tecla Menu ou Ctrl+Alt+M):** abre o `moon-tui` (rofi, em janela comum): Áudio (saída, perfil HDMI, volume), Tela/HDMI (espelhar, estender, só uma saída), Wi-Fi (`nmtui`), Bluetooth (conectar/parear), fechar e desligar. Abre como janela, sem depender de grab do Moonlight. Se o teclado estiver preso pelo Moonlight, Ctrl+Alt+Shift+Z solta.
+Bluetooth > Parear: a busca roda em segundo plano (60s) e a lista abre na hora; "Atualizar lista" relê os aparelhos. Só aparecem aparelhos com nome; "Mostrar também sem nome" fica no fim. Cada comando do `bluetoothctl` tem tempo limite (pareamento 30s, conexão 15s); falha mostra a mensagem e volta ao menu.
+
+**Moonlight (padrões):** pt-BR, 4K 60 fps, HEVC, 150 Mbps, frame pacing ligado, `capturesyskeys=0` (o grab não engole teclas de sistema, como volume e brilho) (`Moonlight.conf` em `iso/build.sh`).
+
 **Gerar a ISO:** `iso/docker-build.sh` (final, lzma, do zero, uns 7 min) ou `iso/docker-build.sh fast`
 (teste, lz4, reaproveita o cache de pacotes, uns 3 min, ISO maior). Roda num container Arch
 (`archlinux:latest`, `--privileged`), sem depender do host. Dados em `/mnt/Data/Apps/moonlight-iso/`
 (`out/`, `work/` — do root, apague por container —, `pkgcache/`).
+A ISO sai como `archlinux-moonlight-<data>-x86_64.iso` (label `MOONLIGHT_<ano><mês>`).
 
 ## Limites conhecidos
 
