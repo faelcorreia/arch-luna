@@ -1,9 +1,9 @@
 //! Drawing bridge: the only module that imports slint. Draws the core state and turns screen and input
 //! events into intents. No system I/O and no business rules. One file per screen: `home`, `settings`, `power`,
 //! `pair`, `network` (header icon and the Wi-Fi screen), `netconf`, `bluetooth` (the Bluetooth list, device and prompt),
-//! `audio` and `display`. This file holds the shell (window, tab bar and focus), the virtual keyboard (shared by the
-//! text fields; it mirrors `Core::keyboard`), the input wiring, the language switch and the window itself (minimized
-//! while a stream runs).
+//! `audio` and `display`, and `toast` (the toasts over Home and the other tabs). This file holds the shell (window,
+//! tab bar and focus), the virtual keyboard (shared by the text fields; it mirrors `Core::keyboard`), the input wiring,
+//! the language switch and the window itself (minimized while a stream runs).
 
 mod audio;
 mod bluetooth;
@@ -14,6 +14,7 @@ mod network;
 mod pair;
 mod power;
 mod settings;
+mod toast;
 
 use crate::core::{Action, Core, Event, Focus, Key, KeyKind, Mode, NetField, Purpose, Request};
 use crate::input::{InputEvent, Link};
@@ -34,6 +35,8 @@ struct Bridge {
     armed_sent: Cell<bool>,
     /// The window is minimized because a stream runs.
     minimized: Cell<bool>,
+    /// The toasts last drawn: the model is replaced only when they change (the entry animation runs once).
+    toasts_drawn: RefCell<Vec<crate::core::Toast>>,
 }
 
 impl Bridge {
@@ -51,6 +54,7 @@ impl Bridge {
     fn sync(&self, w: &MainWindow) {
         let core = self.core.borrow();
         draw(w, &core, &self.applied_lang);
+        toast::draw(w, &core, &self.toasts_drawn);
         let armed = core.overlay_armed();
         if armed != self.armed_sent.get() {
             self.armed_sent.set(armed);
@@ -94,6 +98,7 @@ pub fn run(
         armed_tx: link.armed,
         armed_sent: Cell::new(false),
         minimized: Cell::new(false),
+        toasts_drawn: RefCell::new(Vec::new()),
     });
     bridge.sync(&window);
 
@@ -127,13 +132,21 @@ pub fn run(
         let bridge = bridge.clone();
         poll.start(slint::TimerMode::Repeated, Duration::from_millis(10), move || {
             let Some(w) = weak.upgrade() else { return };
-            // The core's clock for the auto-pairing retries (no effect; read by the policy only).
+            // The core's clock for the retries and the toasts (no effect; read by the policy and the queue only).
             bridge.core.borrow_mut().set_clock(started.elapsed());
+            let expired = bridge.core.borrow_mut().expire_toasts();
+            if expired {
+                bridge.update(&w, |_| Vec::new());
+            }
             while let Ok(ev) = rx.try_recv() {
                 match ev {
                     InputEvent::Action(a) => bridge.update(&w, |c| c.apply(a)),
                     InputEvent::OverlayRequested => bridge.update(&w, |c| c.overlay_requested()),
                     InputEvent::Pads(n) => bridge.update(&w, |c| c.set_pads(n)),
+                    InputEvent::Pad { connected, name, battery } => bridge.update(&w, |c| {
+                        c.toast_pad(connected, &name, battery);
+                        Vec::new()
+                    }),
                 }
             }
             for events in &events {

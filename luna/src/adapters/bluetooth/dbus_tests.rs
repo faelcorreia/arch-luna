@@ -269,7 +269,7 @@ fn a_controller_that_appears_is_paired_by_the_policy_and_a_headset_is_not() {
     assert!(s.log.contains(&format!("agent RequestConfirmation {APPEARING}")), "Just Works or confirmation accepted");
     assert!(!s.devices.iter().find(|d| d.address == HEADSET).expect("headset").paired, "a headset is not paired");
     assert!(!s.log.iter().any(|l| l == &format!("pair {HEADSET}")), "BlueZ was never asked to pair the headset");
-    assert_eq!(core.autopad_notice(), Some("Wireless Controller"));
+    assert!(core.toasts().iter().all(|t| t.name != "Wireless Controller"), "the controller's toast comes from the input layer");
     drop(server);
     drop(guard);
 }

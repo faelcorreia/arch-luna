@@ -2,9 +2,10 @@
 //! adapter, the core asks the owner for a search that stays on, connects the known controllers first, and pairs each
 //! new controller the search sees (`BtAutoPair`, one at a time, and a controller that failed is tried again only after
 //! `RETRY_COOLDOWN`). The owner's agent accepts only a Just Works or a
-//! confirmation for that device; a typed code still goes to the screen. A notice names the controller paired last,
-//! until the next intent. Gamepads are counted by the input layer (`pads`): the search stops when one appears and
-//! resumes when the count returns to zero. Pure: `nav.rs` calls `autopad_sync` after each intent and each result.
+//! confirmation for that device; a typed code still goes to the screen. A controller paired here shows its connection
+//! as a toast (the input layer sees it as a gamepad). Gamepads are counted by the input layer (`pads`): the search stops
+//! when one appears and resumes when the count returns to zero. Pure: `nav.rs` calls `autopad_sync` after each intent
+//! and each result.
 //! Tests in `core/bluetooth/autopair/tests.rs`.
 
 use super::super::types::{BtOp, DeviceKind, Request};
@@ -15,13 +16,12 @@ use std::time::Duration;
 pub const RETRY_COOLDOWN: Duration = Duration::from_secs(15);
 
 /// What the policy keeps: whether the search is asked for (`armed`), when each controller was last asked (`asked`),
-/// the one being paired (`pending`), and the name of the one paired last (`notice`).
+/// and the one being paired (`pending`).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AutoPad {
     armed: bool,
     asked: Vec<(String, Duration)>,
     pending: Option<String>,
-    notice: Option<String>,
 }
 
 impl Core {
@@ -43,11 +43,6 @@ impl Core {
     /// The "No controller" banner: shown while the search is on.
     pub fn autopad_banner(&self) -> bool {
         self.bt.auto.armed
-    }
-
-    /// The name of the controller paired last, for the notice (it goes away with the next intent).
-    pub fn autopad_notice(&self) -> Option<&str> {
-        self.bt.auto.notice.as_deref()
     }
 
     /// The search is wanted: the setting is on, no gamepad is connected, no stream runs and there is an adapter.
@@ -98,26 +93,13 @@ impl Core {
         out
     }
 
-    /// Any intent takes the notice away.
-    pub(in crate::core) fn autopad_clear_notice(&mut self) {
-        self.bt.auto.notice = None;
-    }
-
-    /// The result of an operation. For the pairing the policy asked for it returns true (and sets the notice when it
-    /// worked); for any other operation it returns false and changes nothing.
-    pub(super) fn autopad_result(&mut self, address: &str, op: BtOp, ok: bool) -> bool {
+    /// The result of a pairing. For the pairing the policy asked for it returns true (the next one waits for the
+    /// cooldown if this one failed); for any other operation it returns false and changes nothing.
+    pub(super) fn autopad_result(&mut self, address: &str, op: BtOp) -> bool {
         if op != BtOp::Pair || self.bt.auto.pending.as_deref() != Some(address) {
             return false;
         }
         self.bt.auto.pending = None;
-        if ok {
-            let name = self
-                .bt
-                .device(address)
-                .filter(|d| !d.name.is_empty())
-                .map_or_else(|| address.to_string(), |d| d.name.clone());
-            self.bt.auto.notice = Some(name);
-        }
         true
     }
 }

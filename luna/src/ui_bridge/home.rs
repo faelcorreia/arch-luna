@@ -36,5 +36,4 @@ pub fn draw(w: &MainWindow, core: &Core) {
     });
     w.set_stream_failed(core.stream_failed());
     w.set_auto_pad_banner(core.autopad_banner());
-    w.set_auto_pad_name(core.autopad_notice().unwrap_or("").into());
 }

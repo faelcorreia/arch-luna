@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { HostItem, AppItem, KeyItem, WifiItem, TestItem, BtItem, RowItem, DisplayItem } from "types.slint";
+import { HostItem, AppItem, KeyItem, WifiItem, TestItem, BtItem, RowItem, DisplayItem, ToastItem } from "types.slint";
 import { Header } from "components/header.slint";
 import { Keyboard } from "components/keyboard.slint";
 import { Home } from "screens/home.slint";
@@ -13,9 +13,10 @@ import { Bluetooth } from "screens/bluetooth.slint";
 import { Passkey } from "screens/passkey.slint";
 import { Audio } from "screens/audio.slint";
 import { Display } from "screens/display.slint";
+import { Toasts } from "components/toasts.slint";
 
 export { Theme }
-export { HostItem, AppItem, KeyItem, WifiItem, TestItem, BtItem, RowItem, DisplayItem }
+export { HostItem, AppItem, KeyItem, WifiItem, TestItem, BtItem, RowItem, DisplayItem, ToastItem }
 
 // Tab order = Core::Tab (0 Home, 1 Settings, 2 Power off). Actions = Core::Action (fixed order).
 // `focus-index` is the item of the screen, or -1 when the focus is on the tab bar.
@@ -35,11 +36,11 @@ export component MainWindow inherits Window {
     // 0 no host chosen, 1 loading, 2 ready, 3 not paired or unreachable, 4 failed (Core::AppsState).
     in property <int> apps-state: 0;
     in property <bool> stream-failed: false;
-    // Auto-pairing of controllers (item 14): the "No controller" banner, the name of the controller paired last, and
-    // Settings row 5 (on or off).
+    // Auto-pairing of controllers (item 14): the "No controller" banner and Settings row 5 (on or off).
     in property <bool> auto-pad-banner: false;
-    in property <string> auto-pad-name;
     in property <bool> auto-pad: true;
+    // Toasts (item 30, Core::toasts): at most three, top right, drawn over the screen and never taking input.
+    in property <[ToastItem]> toasts;
     // 0 no pairing screen, 1 waiting for the PIN on the PC, 2 paired, 3 failed (Core::PairState).
     in property <int> pair-state: 0;
     in property <string> pair-host;
@@ -169,7 +170,6 @@ export component MainWindow inherits Window {
                 apps-state: root.apps-state;
                 stream-failed: root.stream-failed;
                 auto-pad-banner: root.auto-pad-banner;
-                auto-pad-name: root.auto-pad-name;
                 focus-index: root.focus-index;
             }
 
@@ -197,6 +197,14 @@ export component MainWindow inherits Window {
                 font-family: Theme.font;
                 horizontal-alignment: center;
             }
+        }
+
+        // Toasts sit under the header, at the top right. They come before the screens, so a screen drawn over the tabs
+        // covers them; they have no input and do not take the focus.
+        Toasts {
+            width: root.width;
+            height: root.height;
+            items: root.toasts;
         }
 
         // The pairing screen covers the tabs while it is open.

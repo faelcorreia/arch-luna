@@ -373,8 +373,7 @@ pub enum Event {
     /// A code for the passkey screen (see `PromptKind`). A confirmation or a typed code waits for `Request::BtReply`
     /// (the owner's agent is waiting). Its name is the device's, from the last read.
     BtPrompt { address: String, code: String, kind: PromptKind },
-    /// A device connected or disconnected (a transition seen by a read). The core keeps the last one; item 30
-    /// (toasts) hooks in here.
+    /// A device connected or disconnected (a read's transition); the core keeps the last one for the toasts.
     BtConnection { address: String, name: String, kind: DeviceKind, connected: bool },
     /// The audio read (outputs, default, volume, HDMI profiles).
     Audio(AudioSnapshot),
@@ -384,6 +383,8 @@ pub enum Event {
     Display(DisplaySnapshot),
     /// The result of a screen mode change.
     DisplayResult { ok: bool },
+    #[cfg_attr(not(test), allow(dead_code))] // settings saved: emitted by the vault (item 17)
+    SettingsSaved,
 }
 
 #[cfg(test)]

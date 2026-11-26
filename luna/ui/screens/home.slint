@@ -13,10 +13,8 @@ export component Home inherits VerticalLayout {
     in property <int> apps-state: 0;
     // The last stream could not start (Core::stream_failed); cleared by the next Accept.
     in property <bool> stream-failed: false;
-    // Auto-pairing of controllers (Core::autopad_banner, autopad_notice): the "No controller" banner while the search
-    // is on, and the name of the controller paired last ("" when there is none).
+    // Auto-pairing of controllers (Core::autopad_banner): the "No controller" banner while the search is on.
     in property <bool> auto-pad-banner: false;
-    in property <string> auto-pad-name;
     in property <int> focus-index: 0;
     spacing: 20px * Theme.scale;
     if auto-pad-banner: Rectangle {
@@ -31,13 +29,6 @@ export component Home inherits VerticalLayout {
             horizontal-alignment: center;
             vertical-alignment: center;
         }
-    }
-    if auto-pad-name != "": Text {
-        text: @tr("Controller paired: {}", auto-pad-name);
-        color: Theme.glow;
-        font-size: 24px * Theme.scale;
-        font-family: Theme.font;
-        horizontal-alignment: center;
     }
     if stream-failed: Text {
         text: @tr("Could not start the stream.");

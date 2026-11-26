@@ -509,9 +509,6 @@ msgstr "A: pronto · B: cancelar"
 msgid "No controller — put your controller in pairing mode"
 msgstr "Nenhum controle — coloque o controle em modo de pareamento"
 
-msgid "Controller paired: {}"
-msgstr "Controle pareado: {}"
-
 msgid "Pair controllers by themselves"
 msgstr "Parear controles sozinho"
 
@@ -559,3 +556,27 @@ msgstr "Não foi possível trocar nem tocar o áudio"
 
 msgid "Could not change the screens"
 msgstr "Não foi possível trocar as telas"
+
+msgid "Controller connected"
+msgstr "Controle conectado"
+
+msgid "Controller disconnected"
+msgstr "Controle desconectado"
+
+msgid "Device connected"
+msgstr "Dispositivo conectado"
+
+msgid "Device disconnected"
+msgstr "Dispositivo desconectado"
+
+msgid "Sound now on: {}"
+msgstr "Som agora em: {}"
+
+msgid "Network lost"
+msgstr "Rede caiu"
+
+msgid "Settings saved"
+msgstr "Configurações salvas"
+
+msgid "Battery {}%"
+msgstr "Bateria {}%"

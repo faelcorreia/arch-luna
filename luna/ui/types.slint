@@ -71,3 +71,11 @@ export struct DisplayItem {
     connected: bool,
     mode: string,
 }
+
+// A toast (Core::Toast): kind is the code of Core::ToastKind (see ui/components/toasts.slint); name is the controller,
+// device, output or network ("" when none); battery is the charge in percent, -1 when it is not known.
+export struct ToastItem {
+    kind: int,
+    name: string,
+    battery: int,
+}

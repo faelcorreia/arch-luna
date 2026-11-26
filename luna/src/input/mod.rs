@@ -7,7 +7,7 @@ pub mod pad;
 pub mod repeat;
 
 use crate::core::Action;
-use gilrs::{Axis, Button, EventType, GilrsBuilder};
+use gilrs::{Axis, Button, EventType, GamepadId, Gilrs, GilrsBuilder, PowerInfo};
 use hold::{OverlayHold, Pressed};
 use repeat::Repeat;
 use std::collections::HashSet;
@@ -16,12 +16,14 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 /// What input sends to the bridge (and from there to the core).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum InputEvent {
     Action(Action),
     OverlayRequested,
     /// How many gamepads are connected right now (hotplug).
     Pads(usize),
+    /// A gamepad connected or disconnected: its name, and its charge in percent when the pad reports one (toasts).
+    Pad { connected: bool, name: String, battery: Option<u8> },
 }
 
 /// Ends of the input thread: events to the bridge, and the overlay arm/disarm switch (driven by core state).
@@ -121,9 +123,13 @@ fn run(hold_ms: u64, out: Sender<InputEvent>, armed_rx: Receiver<bool>) {
                         }
                     }
                 }
-                EventType::Connected | EventType::Disconnected => {
-                    let n = gilrs.gamepads().filter(|(_, g)| g.is_connected()).count();
-                    if !send(InputEvent::Pads(n)) {
+                EventType::Connected => {
+                    if !pad_changed(&gilrs, ev.id, true, &out) {
+                        return;
+                    }
+                }
+                EventType::Disconnected => {
+                    if !pad_changed(&gilrs, ev.id, false, &out) {
                         return;
                     }
                 }
@@ -147,4 +153,16 @@ fn run(hold_ms: u64, out: Sender<InputEvent>, armed_rx: Receiver<bool>) {
 
         thread::sleep(TICK);
     }
+}
+
+/// Sends the gamepad count and the change (name, charge). False when the bridge is gone.
+fn pad_changed(gilrs: &Gilrs, id: GamepadId, connected: bool, out: &Sender<InputEvent>) -> bool {
+    let n = gilrs.gamepads().filter(|(_, g)| g.is_connected()).count();
+    let pad = gilrs.gamepad(id);
+    let battery = match pad.power_info() {
+        PowerInfo::Discharging(p) | PowerInfo::Charging(p) => Some(p),
+        _ => None,
+    };
+    let name = pad.name().to_string();
+    out.send(InputEvent::Pads(n)).is_ok() && out.send(InputEvent::Pad { connected, name, battery }).is_ok()
 }

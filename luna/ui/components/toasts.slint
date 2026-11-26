@@ -1,0 +1,93 @@
+import { Theme } from "../theme.slint";
+import { ToastItem } from "../types.slint";
+
+component ToastCard inherits Rectangle {
+    in property <int> kind;
+    in property <string> name;
+    in property <int> battery;
+    property <bool> shown: false;
+    width: 480px * Theme.scale;
+    height: 84px * Theme.scale;
+    background: transparent;
+    init => {
+        shown = true;
+    }
+
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: Theme.navy;
+        border-color: Theme.blue;
+        border-width: 2px;
+        border-radius: 14px * Theme.scale;
+        x: shown ? 0px : 40px * Theme.scale;
+        opacity: shown ? 1 : 0;
+        animate x { duration: 200ms; easing: ease-out; }
+        animate opacity { duration: 200ms; }
+
+        HorizontalLayout {
+            padding: 14px * Theme.scale;
+            spacing: 16px * Theme.scale;
+            Image {
+                source: kind == 0 || kind == 1
+                    ? @image-url("../icons/gamepad-2.svg")
+                    : kind == 2 || kind == 3
+                        ? @image-url("../icons/bluetooth.svg")
+                        : kind == 4
+                            ? @image-url("../icons/headphones.svg")
+                            : kind == 5
+                                ? @image-url("../icons/wifi.svg")
+                                : kind == 6
+                                    ? @image-url("../icons/wifi-off.svg")
+                                    : @image-url("../icons/check.svg");
+                colorize: kind == 6 ? Theme.alert : Theme.glow;
+                width: 40px * Theme.scale;
+                height: 40px * Theme.scale;
+                image-fit: contain;
+                vertical-alignment: center;
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 4px * Theme.scale;
+                Text {
+                    text: kind == 0 ? @tr("Controller connected")
+                        : kind == 1 ? @tr("Controller disconnected")
+                        : kind == 2 ? @tr("Device connected")
+                        : kind == 3 ? @tr("Device disconnected")
+                        : kind == 4 ? @tr("Sound now on: {}", name)
+                        : kind == 5 ? @tr("Network connected")
+                        : kind == 6 ? @tr("Network lost")
+                        : @tr("Settings saved");
+                    color: Theme.moon;
+                    font-size: 24px * Theme.scale;
+                    font-family: Theme.font;
+                    overflow: TextOverflow.elide;
+                }
+                if kind != 4 && kind != 7 && name != "": Text {
+                    text: kind == 0 && battery >= 0 ? name + " · " + @tr("Battery {}%", battery) : name;
+                    color: Theme.shadow;
+                    font-size: 20px * Theme.scale;
+                    font-family: Theme.font;
+                    overflow: TextOverflow.elide;
+                }
+            }
+        }
+    }
+}
+
+// Toasts (Core::toasts): a stack at the top right, under the header row so the tabs stay clear. Each one slides in and
+// fades in once (200 ms) when it appears. No TouchArea and no FocusScope: a toast never takes focus or input.
+// The kind codes are Core::ToastKind's order: 0 controller connected, 1 controller disconnected, 2 device connected,
+// 3 device disconnected, 4 audio output, 5 network connected, 6 network lost, 7 settings saved.
+export component Toasts inherits Rectangle {
+    in property <[ToastItem]> items;
+    background: transparent;
+
+    for item[i] in items: ToastCard {
+        x: root.width - self.width - 32px * Theme.scale;
+        y: 116px * Theme.scale + i * (84px * Theme.scale + 12px * Theme.scale);
+        kind: item.kind;
+        name: item.name;
+        battery: item.battery;
+    }
+}

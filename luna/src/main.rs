@@ -22,6 +22,10 @@ fn main() {
     let mut core = Core::new(&prefs.lang, prefs.text_scale);
     core.set_auto_pad(prefs.auto_pad);
     core.set_output_prefs(&prefs.audio_sink, &prefs.display_mode, &prefs.display_output);
+    // Screenshot knob (scripts/shot.sh, SHOT_TOASTS=1): three toasts at start, for the capture.
+    if std::env::var_os("LUNA_TOAST_DEMO").is_some() {
+        core.demo_toasts();
+    }
 
     let moonlight = adapters::moonlight::Settings {
         bin: sys.moonlight_bin.clone(),

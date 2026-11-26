@@ -60,11 +60,12 @@ pub struct Prompt {
     pub answered: bool,
 }
 
-/// The last connect or disconnect seen by a read. Kept for item 30 (toasts), which reads it.
+/// The last connect or disconnect seen by a read. The toasts read it (`toast.rs`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Transition {
     pub address: String,
     pub name: String,
+    pub kind: DeviceKind,
     pub connected: bool,
 }
 
@@ -82,7 +83,7 @@ pub struct BtState {
     failed: Option<(String, BtOp)>,
     prompt: Option<Prompt>,
     transition: Option<Transition>,
-    /// The auto-pairing of controllers (item 14): the search asked for, the controller being paired, the notice.
+    /// The auto-pairing of controllers (item 14): the search asked for, the controller being paired.
     auto: AutoPad,
 }
 
@@ -120,7 +121,6 @@ impl BtState {
     }
 
     /// The last connect or disconnect seen by a read.
-    #[allow(dead_code)] // read by item 30 (toasts)
     pub fn last_transition(&self) -> Option<&Transition> {
         self.transition.as_ref()
     }
@@ -366,8 +366,8 @@ impl Core {
             Event::BtOpResult { address, op, ok } => {
                 self.bt.busy = None;
                 self.bt.prompt = None;
-                // A controller the policy paired shows no failure on the device screen (autopair.rs keeps its notice).
-                if !self.autopad_result(&address, op, ok) {
+                // A controller the policy paired shows no failure on the device screen (autopair.rs).
+                if !self.autopad_result(&address, op) {
                     if ok {
                         self.bt.failed = None;
                         if op == BtOp::Forget && self.bt.view == View::Detail(address.clone()) {
@@ -380,7 +380,7 @@ impl Core {
                 self.clamp_bt();
             }
             Event::BtConnection { address, name, kind, connected } => {
-                self.bt.transition = Some(Transition { address: address.clone(), name, connected });
+                self.bt.transition = Some(Transition { address: address.clone(), name, kind, connected });
                 // An audio device that connects should become the output. Placeholder: item 15 (audio.rs) takes it.
                 if connected && kind == DeviceKind::Audio {
                     return vec![Request::PreferAudioSink { address }];

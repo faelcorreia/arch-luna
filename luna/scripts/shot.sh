@@ -12,6 +12,8 @@
 # no system bus and shows "No Bluetooth adapter". Bluetooth screen: `Tab Down Down Down Down Return` opens it.
 # With SHOT_BT=fake, FAKE_BT_APPEAR=1 brings a controller into range, which the auto-pairing pairs (the notice on
 # Home). Settings row 5 (pairing of controllers): `Tab Down Down Down Down Down Down`.
+# SHOT_TOASTS=1 starts Luna with LUNA_TOAST_DEMO=1: three toasts at start (controller, device, output), and a shorter
+# wait before the capture, since a toast lasts 4 s. Use SHOT_FAKE=1 with it to have hosts under them.
 set -euo pipefail
 LANG_CODE="${1:?usage: shot.sh <pt_BR|en> <file.png> [key ...]}"
 OUT="${2:?usage: shot.sh <pt_BR|en> <file.png> [key ...]}"
@@ -20,6 +22,11 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 cd "$HERE/.."
 cargo build -q
 BIN="${CARGO_TARGET_DIR:-target}/debug/luna"
+START=5
+if [ -n "${SHOT_TOASTS:-}" ]; then
+  export LUNA_TOAST_DEMO=1
+  START=1
+fi
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
@@ -58,7 +65,7 @@ fi
 
 HOME="$TMP/home" LUNA_CONFIG="$TMP/config.toml" "$BIN" >"$TMP/luna.log" 2>&1 &
 PID=$!
-sleep 5
+sleep "$START"
 if ! kill -0 "$PID" 2>/dev/null; then
   echo "luna exited before the capture:" >&2; cat "$TMP/luna.log" >&2; exit 1
 fi

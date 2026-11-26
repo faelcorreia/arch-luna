@@ -1,5 +1,5 @@
 //! The auto-pairing policy: the search on and off, the known controllers first, the new ones paired one at a time,
-//! the headset and the keyboard left alone, the notice, and the setting in Settings row 5.
+//! the headset and the keyboard left alone, the toast of a pairing, and the setting in Settings row 5.
 
 use crate::core::{Action, BtDevice, BtOp, BtSnapshot, Core, DeviceKind, Event, Request};
 use std::time::Duration;
@@ -98,7 +98,7 @@ fn a_failed_controller_is_tried_again_only_after_the_cooldown() {
     assert_eq!(c.apply_event(read(devices())), vec![Request::BtAutoScan(true), Request::BtAutoPair { address: PAD.into() }]);
     let failed = Event::BtOpResult { address: PAD.into(), op: BtOp::Pair, ok: false };
     assert!(c.apply_event(failed).is_empty(), "no new request right after the failure");
-    assert!(c.autopad_notice().is_none(), "a failed pairing gives no notice");
+    assert!(c.toasts().is_empty(), "a failed pairing gives no toast");
     c.set_clock(secs(14));
     assert!(c.apply_event(read(devices())).is_empty(), "still cooling down at 14 s");
     c.set_clock(secs(15));
@@ -126,21 +126,22 @@ fn the_cooldown_holds_across_a_stop_and_a_resume() {
 }
 
 #[test]
-fn a_pairing_the_policy_asked_for_names_the_controller_until_the_next_intent() {
+fn a_pairing_gives_no_toast_of_its_own_the_controller_connection_does() {
+    // The controller's toast comes from the input layer when it connects (one toast per controller, see toast.rs).
     let mut c = fresh();
     c.apply_event(read(vec![dev(PAD, "Wireless Controller", DeviceKind::Controller)]));
     c.apply_event(pair_ok(PAD));
-    assert_eq!(c.autopad_notice(), Some("Wireless Controller"));
-    c.apply(Action::Down);
-    assert!(c.autopad_notice().is_none(), "an intent takes the notice away");
+    assert!(c.toasts().is_empty());
+    c.toast_pad(true, "Wireless Controller", None);
+    assert_eq!(c.toasts().len(), 1);
 }
 
 #[test]
-fn a_pairing_the_user_asked_for_gives_no_notice() {
+fn a_pairing_the_user_asked_for_gives_no_toast() {
     let mut c = fresh();
     c.apply_event(read(vec![]));
     c.apply_event(pair_ok(PAD));
-    assert!(c.autopad_notice().is_none());
+    assert!(c.toasts().is_empty());
 }
 
 #[test]

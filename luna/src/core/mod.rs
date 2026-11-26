@@ -19,6 +19,7 @@ mod pairing;
 mod power;
 mod settings;
 mod stream;
+mod toast;
 mod types;
 
 pub use audio::Row as AudioRow;
@@ -29,6 +30,7 @@ pub use keyboard::{Key, KeyKind, Mode, Purpose};
 pub use netconf::{FormError, FormKind, NetconfState, View as NetconfView};
 pub use network::{Opened, Status as WifiStatus};
 pub use pairing::PairState;
+pub use toast::{Kind as ToastKind, Toast};
 pub use types::{
     ActiveLink, Action, App, AppsError, AudioSnapshot, BtDevice, BtOp, BtSnapshot, Check, Connectivity, DeviceKind, DisplayMode,
     DisplayOutput, DisplaySnapshot, Event, Focus, Host, HdmiProfile, IpConfig, LinkKind, NetField, NetSnapshot, Network, Outcome,
@@ -72,6 +74,8 @@ pub struct Core {
     audio: audio::AudioState,
     /// Settings > Display: the mode and the outputs (`display.rs`).
     display: display::DisplayState,
+    /// Toasts: the queue on screen and the baselines of the network and the output (`toast.rs`).
+    toasts: toast::State,
 }
 
 impl Core {
@@ -101,6 +105,7 @@ impl Core {
             bt: bluetooth::BtState::default(),
             audio: audio::AudioState::default(),
             display: display::DisplayState::default(),
+            toasts: toast::State::default(),
         }
     }
 }

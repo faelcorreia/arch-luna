@@ -22,7 +22,6 @@ impl Core {
     /// While the pairing screen is open it takes the controls, and so does the virtual keyboard; while a stream
     /// runs the controls belong to Moonlight.
     pub fn apply(&mut self, action: Action) -> Vec<Request> {
-        self.autopad_clear_notice();
         let mut requests = self.apply_route(action);
         requests.extend(self.autopad_sync());
         requests
@@ -69,7 +68,12 @@ impl Core {
 
     /// Routes the result of an owner to its domain.
     pub fn apply_event(&mut self, event: Event) -> Vec<Request> {
+        let bt_connection = matches!(event, Event::BtConnection { .. });
+        self.toast_observe(&event);
         let mut requests = self.apply_route_event(event);
+        if bt_connection {
+            self.toast_bt_transition();
+        }
         requests.extend(self.autopad_sync());
         requests
     }
@@ -90,6 +94,7 @@ impl Core {
             }
             Event::Audio(_) | Event::AudioResult { .. } => self.apply_audio_event(event),
             Event::Display(_) | Event::DisplayResult { .. } => self.apply_display_event(event),
+            Event::SettingsSaved => Vec::new(),
         }
     }
 
