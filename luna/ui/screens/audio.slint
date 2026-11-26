@@ -1,0 +1,58 @@
+import { Theme } from "../theme.slint";
+import { RowItem } from "../types.slint";
+import { ListRow } from "../components/list_row.slint";
+import { RowsView } from "../components/rows_view.slint";
+
+// Audio (Settings row 6), drawn over the window until B. `rows` (Core::AudioRow): 0 output (`on` is the default one),
+// 1 HDMI profile (`on` when one is in use, `value` its name), 2 volume (`value` in percent), 3 mute (`on` muted),
+// 4 test sound, 5 Back to HDMI. `failed` is the last request's failure. Left and right change the volume; Enter
+// chooses, toggles or plays.
+export component Audio inherits Rectangle {
+    in property <bool> failed: false;
+    in property <int> focus-index: 0;
+    in property <[RowItem]> rows;
+
+    background: @linear-gradient(180deg, Theme.background-top 0%, Theme.background-base 100%);
+
+    // Row geometry: 84 px rows at a 94 px pitch (the same as the Bluetooth list).
+    property <length> row-h: 84px * Theme.scale;
+    property <length> pitch: 94px * Theme.scale;
+
+    VerticalLayout {
+        padding: 48px * Theme.scale;
+        spacing: 16px * Theme.scale;
+
+        Text {
+            text: @tr("Audio");
+            color: Theme.moon;
+            font-size: 40px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+
+        if failed: Text {
+            text: @tr("Could not change or play the audio");
+            color: Theme.alert;
+            font-size: 24px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+
+        list := RowsView {
+            vertical-stretch: 1;
+            pitch: root.pitch;
+            focus-row: root.focus-index;
+            for row[i] in rows: Rectangle {
+                y: i * root.pitch - list.scroll;
+                width: parent.width;
+                height: root.row-h;
+                ListRow {
+                    width: parent.width;
+                    label: row.kind == 0 ? row.label : row.kind == 1 ? @tr("HDMI profile") : row.kind == 2 ? @tr("Volume") : row.kind == 3 ? @tr("Mute") : row.kind == 4 ? @tr("Test sound") : @tr("Back to HDMI");
+                    value: row.kind == 0 ? (row.on ? @tr("Current") : "") : row.kind == 1 ? (row.on ? row.value : @tr("Off")) : row.kind == 2 ? "\{row.value}%" : row.kind == 3 ? (row.on ? @tr("On") : @tr("Off")) : "";
+                    focused: i == root.focus-index;
+                }
+            }
+        }
+    }
+}

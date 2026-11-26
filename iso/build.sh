@@ -24,6 +24,7 @@ qt6-wayland
 alsa-utils
 pipewire
 pipewire-pulse
+libpulse
 wireplumber
 bash
 nano
@@ -159,7 +160,6 @@ for p in $(timeout 5 xrandr --listproviders | awk '/^Provider [1-9]/{sub(":","",
 timeout -k 2 10 moon-display auto
 openbox >/tmp/openbox.log 2>&1 &
 sleep 1
-moon-audio &
 while :; do luna; sleep 1; done
 EOF
 mkdir -p $A/root/.config/openbox
@@ -198,24 +198,6 @@ cat > $A/root/.config/openbox/rc.xml <<'EOF'
     <keybind key="XF86MonBrightnessDown"><action name="Execute"><command>brightnessctl set 10%-</command></action></keybind>
   </keyboard>
 </openbox_config>
-EOF
-cat > $A/usr/local/bin/moon-audio <<'EOF'
-#!/bin/bash
-# Keeps audio working on its own: turns on the HDMI profile, unmutes and sets 100% on each new output; HDMI becomes the default.
-prev=""
-while :; do
-  pactl list cards 2>/dev/null | awk '/^\tName:/{c=$2} /^\tActive Profile: off/{o[c]=1}
-    /^\t\toutput:hdmi[^ ]*:/{f=$1; sub(/:$/,"",f); if ($0 !~ /available: no/ && !(c in h)) h[c]=f}
-    END{for(c in o) if (c in h) print c, h[c]}' | while read -r c p; do pactl set-card-profile "$c" "$p"; done
-  cur=$(pactl list short sinks 2>/dev/null | awk '{print $2}')
-  for n in $cur; do
-    case " $prev " in *" $n "*) continue ;; esac
-    pactl set-sink-mute "$n" 0; pactl set-sink-volume "$n" 100%
-    case $n in *hdmi*|*HDMI*) pactl set-default-sink "$n" ;; esac
-  done
-  prev=$(echo $cur)
-  sleep 3
-done
 EOF
 cat > $A/usr/local/bin/moon-usb <<'EOF'
 #!/bin/bash
@@ -375,12 +357,12 @@ while :; do
   esac
 done
 EOF
-chmod +x $A/usr/local/bin/moon-audio $A/usr/local/bin/moon-diag $A/usr/local/bin/moon-tui $A/usr/local/bin/moon-display $A/usr/local/bin/moon-session $A/usr/local/bin/moon-usb $A/usr/local/bin/moon-save
+chmod +x $A/usr/local/bin/moon-diag $A/usr/local/bin/moon-tui $A/usr/local/bin/moon-display $A/usr/local/bin/moon-session $A/usr/local/bin/moon-usb $A/usr/local/bin/moon-save
 cat > $A/root/.bash_profile <<BP
 [ "\$(tty)" = "/dev/tty1" ] && moon-start
 BP
 grep -q 'moon-start\|bash_profile' profiledef.sh || true
-sed -i "s|^file_permissions=(|file_permissions=(\n  [\"/usr/local/bin/luna\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-start\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-session\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-display\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-tui\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-diag\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-audio\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-usb\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-save\"]=\"0:0:755\"|" profiledef.sh
+sed -i "s|^file_permissions=(|file_permissions=(\n  [\"/usr/local/bin/luna\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-start\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-session\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-display\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-tui\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-diag\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-usb\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-save\"]=\"0:0:755\"|" profiledef.sh
 [ "${FAST:-0}" = 1 ] && sed -i "s/^airootfs_image_tool_options=.*/airootfs_image_tool_options=('-zlz4')/" profiledef.sh
 sed -i 's|^iso_name=.*|iso_name="arch-luna"|; s|^iso_label=.*|iso_label="ARCHLUNA_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"|; s|^iso_application=.*|iso_application="Arch Luna - streaming gaming Linux (Moonlight live)"|' profiledef.sh
 grep -n '^iso_\|bootmodes\|file_permissions' profiledef.sh

@@ -6,7 +6,7 @@ mod adapters;
 mod input;
 mod ui_bridge;
 
-use crate::core::{Core, Request};
+use crate::core::{Core, DisplayMode, Request};
 
 fn main() {
     let luna_config = std::env::var("LUNA_CONFIG").ok();
@@ -21,6 +21,7 @@ fn main() {
     let prefs = prefs_file.as_deref().map(config::load_prefs).unwrap_or_default();
     let mut core = Core::new(&prefs.lang, prefs.text_scale);
     core.set_auto_pad(prefs.auto_pad);
+    core.set_output_prefs(&prefs.audio_sink, &prefs.display_mode, &prefs.display_output);
 
     let moonlight = adapters::moonlight::Settings {
         bin: sys.moonlight_bin.clone(),
@@ -37,13 +38,22 @@ fn main() {
         scan_for: std::time::Duration::from_secs(30),
     };
     let (bt_tx, bt_events) = adapters::bluetooth::spawn(bluetooth);
+    // The audio owner keeps the `pactl subscribe` child; the guard lives until `main` returns, and then it is killed.
+    let audio = adapters::audio::Settings { sink: prefs.audio_sink.clone() };
+    let (audio_tx, audio_events, _audio_events) = adapters::audio::spawn(audio);
+    let display = adapters::display::Settings {
+        moon_display: sys.moon_display.clone(),
+        initial: DisplayMode::from_pref(&prefs.display_mode, &prefs.display_output),
+    };
+    let (display_tx, display_events) = adapters::display::spawn(display);
 
     // Owner of prefs: writing goes through config.rs. Power off has no owner yet (slice 18).
     // Moonlight (hosts, pairing, apps, stream) goes to its owner thread.
     let sink = move |req: Request| match req {
-        Request::SavePrefs { lang, text_scale, auto_pad } => {
+        Request::SavePrefs { lang, text_scale, auto_pad, audio_sink, display_mode, display_output } => {
             if let Some(path) = &prefs_file {
-                if let Err(e) = config::save_prefs(path, &config::Prefs { lang, text_scale, auto_pad }) {
+                let prefs = config::Prefs { lang, text_scale, auto_pad, audio_sink, display_mode, display_output };
+                if let Err(e) = config::save_prefs(path, &prefs) {
                     eprintln!("luna: prefs: {e}");
                 }
             }
@@ -71,8 +81,18 @@ fn main() {
         | Request::BtCancelPair { .. } => {
             let _ = bt_tx.send(req);
         }
-        // Placeholder: `adapters/audio.rs` (item 15) takes the audio output of a connected headset. Nothing does yet.
-        Request::PreferAudioSink { .. } => {}
+        Request::AudioRefresh
+        | Request::AudioSetSink { .. }
+        | Request::AudioSetProfile { .. }
+        | Request::AudioSetVolume(_)
+        | Request::AudioSetMute(_)
+        | Request::AudioTestSound
+        | Request::PreferAudioSink { .. } => {
+            let _ = audio_tx.send(req);
+        }
+        Request::DisplayRefresh | Request::DisplayApply(_) => {
+            let _ = display_tx.send(req);
+        }
         Request::RefreshHosts
         | Request::ListApps { .. }
         | Request::Pair { .. }
@@ -83,7 +103,7 @@ fn main() {
     };
 
     let input_link = input::spawn(sys.overlay_hold_ms);
-    if let Err(e) = ui_bridge::run(core, &sys.renderer, sink, input_link, vec![moonlight_events, network_events, probe_events, bt_events]) {
+    if let Err(e) = ui_bridge::run(core, &sys.renderer, sink, input_link, vec![moonlight_events, network_events, probe_events, bt_events, audio_events, display_events]) {
         eprintln!("luna: {e}");
         std::process::exit(1);
     }

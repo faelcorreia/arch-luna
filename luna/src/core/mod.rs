@@ -6,7 +6,9 @@
 //! This file only composes: the state and its constructor.
 
 mod address;
+mod audio;
 mod bluetooth;
+mod display;
 mod hosts;
 mod keyboard;
 mod nav;
@@ -19,15 +21,18 @@ mod settings;
 mod stream;
 mod types;
 
+pub use audio::Row as AudioRow;
 pub use bluetooth::{DeviceAction, Row as BtRow, View as BtView};
+pub use display::Row as DisplayRow;
 pub use hosts::{AppsState, APP_COLUMNS};
 pub use keyboard::{Key, KeyKind, Mode, Purpose};
 pub use netconf::{FormError, FormKind, NetconfState, View as NetconfView};
 pub use network::{Opened, Status as WifiStatus};
 pub use pairing::PairState;
 pub use types::{
-    ActiveLink, Action, App, AppsError, BtDevice, BtOp, BtSnapshot, Check, Connectivity, DeviceKind, Event, Focus, Host, PromptKind,
-    IpConfig, LinkKind, NetField, NetSnapshot, Network, Outcome, Reason, Request, Secret,
+    ActiveLink, Action, App, AppsError, AudioSnapshot, BtDevice, BtOp, BtSnapshot, Check, Connectivity, DeviceKind, DisplayMode,
+    DisplayOutput, DisplaySnapshot, Event, Focus, Host, HdmiProfile, IpConfig, LinkKind, NetField, NetSnapshot, Network, Outcome,
+    PromptKind, Reason, Request, Secret, Sink, SinkKind,
 };
 
 use types::Tab;
@@ -63,6 +68,10 @@ pub struct Core {
     netconf: netconf::NetconfState,
     /// Settings > Bluetooth: the list, the device screen and the passkey prompt.
     bt: bluetooth::BtState,
+    /// Settings > Audio: outputs, volume, mute and the test sound (`audio.rs`).
+    audio: audio::AudioState,
+    /// Settings > Display: the mode and the outputs (`display.rs`).
+    display: display::DisplayState,
 }
 
 impl Core {
@@ -90,6 +99,8 @@ impl Core {
             net: network::NetState::default(),
             netconf: netconf::NetconfState::default(),
             bt: bluetooth::BtState::default(),
+            audio: audio::AudioState::default(),
+            display: display::DisplayState::default(),
         }
     }
 }

@@ -157,7 +157,14 @@ fn settings_row_five_turns_the_setting_off_and_the_search_stops() {
     assert_eq!(
         reqs,
         vec![
-            Request::SavePrefs { lang: "en".into(), text_scale: 100, auto_pad: false },
+            Request::SavePrefs {
+                lang: "en".into(),
+                text_scale: 100,
+                auto_pad: false,
+                audio_sink: String::new(),
+                display_mode: "auto".into(),
+                display_output: String::new(),
+            },
             Request::BtAutoScan(false)
         ]
     );

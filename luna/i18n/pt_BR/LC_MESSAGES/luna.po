@@ -514,3 +514,48 @@ msgstr "Controle pareado: {}"
 
 msgid "Pair controllers by themselves"
 msgstr "Parear controles sozinho"
+
+msgid "Display"
+msgstr "Tela"
+
+msgid "Mirror"
+msgstr "Espelhar"
+
+msgid "Extend"
+msgstr "Estender"
+
+msgid "Detect screens"
+msgstr "Reconhecer telas"
+
+msgid "Only this screen"
+msgstr "Só esta tela"
+
+msgid "Current"
+msgstr "Atual"
+
+msgid "No output"
+msgstr "Nenhuma saída"
+
+msgid "Auto"
+msgstr "Automático"
+
+msgid "HDMI profile"
+msgstr "Perfil HDMI"
+
+msgid "Volume"
+msgstr "Volume"
+
+msgid "Mute"
+msgstr "Mudo"
+
+msgid "Test sound"
+msgstr "Testar som"
+
+msgid "Back to HDMI"
+msgstr "Voltar para HDMI"
+
+msgid "Could not change or play the audio"
+msgstr "Não foi possível trocar nem tocar o áudio"
+
+msgid "Could not change the screens"
+msgstr "Não foi possível trocar as telas"

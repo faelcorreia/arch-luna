@@ -55,3 +55,19 @@ export struct TestItem {
     reason: int,
     ms: int,
 }
+
+// A row of the Audio and Display lists: `kind` says which row (see the screen files), `on` its state, `label` and
+// `value` its names (device or screen names, volume).
+export struct RowItem {
+    kind: int,
+    on: bool,
+    label: string,
+    value: string,
+}
+
+// A screen of the Display screen: its xrandr name, whether a screen is plugged in, and the mode in use ("" when off).
+export struct DisplayItem {
+    name: string,
+    connected: bool,
+    mode: string,
+}

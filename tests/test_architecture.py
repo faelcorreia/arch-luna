@@ -43,11 +43,13 @@ SLINT_OWNERS = {
     "ui_bridge/network.rs",
     "ui_bridge/netconf.rs",
     "ui_bridge/bluetooth.rs",
+    "ui_bridge/audio.rs",
+    "ui_bridge/display.rs",
 }
+# `timed.rs` is the runner the audio and display owners use (no effect of its own).
 COMMAND_OWNERS = {
     "adapters/moonlight.rs",
-    "adapters/audio.rs",
-    "adapters/display.rs",
+    "adapters/timed.rs",
     "adapters/vault.rs",
     "adapters/diag.rs",
 }

@@ -44,6 +44,12 @@ impl Core {
         if self.bt_open() {
             return self.apply_bt_screen(action);
         }
+        if self.audio_open() {
+            return self.apply_audio_screen(action);
+        }
+        if self.display_open() {
+            return self.apply_display_screen(action);
+        }
         if self.wifi_open() {
             return self.apply_wifi_screen(action);
         }
@@ -82,6 +88,8 @@ impl Core {
             Event::Bluetooth(_) | Event::BtOpResult { .. } | Event::BtPrompt { .. } | Event::BtConnection { .. } => {
                 self.apply_bt_event(event)
             }
+            Event::Audio(_) | Event::AudioResult { .. } => self.apply_audio_event(event),
+            Event::Display(_) | Event::DisplayResult { .. } => self.apply_display_event(event),
         }
     }
 
@@ -235,6 +243,8 @@ impl Core {
             Tab::Settings if i == 2 => self.open_wifi(Opened::Settings),
             Tab::Settings if i == 3 => self.open_netconf(),
             Tab::Settings if i == 4 => self.open_bluetooth(),
+            Tab::Settings if i == 6 => self.open_audio(),
+            Tab::Settings if i == 7 => self.open_display(),
             Tab::Settings => self.activate_setting(i),
             Tab::Power => self.activate_power(i),
             Tab::Home => Vec::new(),
@@ -245,7 +255,7 @@ impl Core {
     pub(super) fn item_count(&self) -> usize {
         match self.tab {
             Tab::Home => self.home_row() + self.apps.len(),
-            Tab::Settings => 6,
+            Tab::Settings => 8,
             Tab::Power => 1,
         }
     }

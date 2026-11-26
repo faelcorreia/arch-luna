@@ -1,0 +1,63 @@
+import { Theme } from "../theme.slint";
+import { DisplayItem, RowItem } from "../types.slint";
+import { ListRow } from "../components/list_row.slint";
+import { InfoLine } from "../components/info_line.slint";
+import { RowsView } from "../components/rows_view.slint";
+
+// Display (Settings row 7), drawn over the window until B. `outputs`: each screen with its state and resolution.
+// `rows` (Core::DisplayRow): 0 mirror, 1 extend, 2 only the screen `label` names, 3 detect again; `on` is the mode in
+// use. `failed` is the last change's failure. Enter applies the row.
+export component Display inherits Rectangle {
+    in property <bool> failed: false;
+    in property <int> focus-index: 0;
+    in property <[DisplayItem]> outputs;
+    in property <[RowItem]> rows;
+
+    background: @linear-gradient(180deg, Theme.background-top 0%, Theme.background-base 100%);
+
+    property <length> row-h: 84px * Theme.scale;
+    property <length> pitch: 94px * Theme.scale;
+
+    VerticalLayout {
+        padding: 48px * Theme.scale;
+        spacing: 16px * Theme.scale;
+
+        Text {
+            text: @tr("Display");
+            color: Theme.moon;
+            font-size: 40px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+
+        for o in outputs: InfoLine {
+            label: o.name;
+            value: o.connected ? (o.mode == "" ? @tr("Connected") : o.mode) : @tr("Not connected");
+        }
+
+        if failed: Text {
+            text: @tr("Could not change the screens");
+            color: Theme.alert;
+            font-size: 24px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+
+        list := RowsView {
+            vertical-stretch: 1;
+            pitch: root.pitch;
+            focus-row: root.focus-index;
+            for row[i] in rows: Rectangle {
+                y: i * root.pitch - list.scroll;
+                width: parent.width;
+                height: root.row-h;
+                ListRow {
+                    width: parent.width;
+                    label: row.kind == 0 ? @tr("Mirror") : row.kind == 1 ? @tr("Extend") : row.kind == 2 ? row.label : @tr("Detect screens");
+                    value: row.on ? @tr("Current") : row.kind == 2 ? @tr("Only this screen") : "";
+                    focused: i == root.focus-index;
+                }
+            }
+        }
+    }
+}

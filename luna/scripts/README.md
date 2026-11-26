@@ -22,3 +22,8 @@
   `luna/scripts/dev-container.sh 'scripts/flow-check.sh'`.
 - Item 14 (auto-pairing): `SHOT_BT=fake` shows Home with the "No controller" banner; add `FAKE_BT_APPEAR=1` for the
   "Controller paired" notice. Settings row 5 is `Tab Down Down Down Down Down Down`.
+- Item 15 (audio and screens): `dev-container.sh 'dbus-run-session -- scripts/audio-check.sh'` starts PipeWire with two null
+  sinks (one named as HDMI, one as a headset), installs the `moon-display` of the ISO build, and drives Luna with xdotool:
+  the default output, the saved preferences (`prefs.toml` in a temporary HOME), volume, mute, the test sound, Back to HDMI,
+  the Display modes, a preference at start, and a new HDMI output while Luna runs. Screens go to `/shots`. Settings row 6
+  (Audio) is `Tab` then seven `Down`; row 7 (Display) is one more `Down`.

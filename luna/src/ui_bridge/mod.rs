@@ -1,10 +1,13 @@
 //! Drawing bridge: the only module that imports slint. Draws the core state and turns screen and input
 //! events into intents. No system I/O and no business rules. One file per screen: `home`, `settings`, `power`,
-//! `pair`, `network` (header icon and the Wi-Fi screen), `netconf`, `bluetooth` (the Bluetooth list, device and prompt). This file holds the shell (window, tab bar and focus), the virtual keyboard (shared by the text fields;
-//! it mirrors `Core::keyboard`), the input wiring, the language switch and the window itself (minimized while a
-//! stream runs).
+//! `pair`, `network` (header icon and the Wi-Fi screen), `netconf`, `bluetooth` (the Bluetooth list, device and prompt),
+//! `audio` and `display`. This file holds the shell (window, tab bar and focus), the virtual keyboard (shared by the
+//! text fields; it mirrors `Core::keyboard`), the input wiring, the language switch and the window itself (minimized
+//! while a stream runs).
 
+mod audio;
 mod bluetooth;
+mod display;
 mod home;
 mod netconf;
 mod network;
@@ -157,6 +160,8 @@ fn draw(w: &MainWindow, core: &Core, applied_lang: &RefCell<String>) {
     network::draw(w, core);
     netconf::draw(w, core);
     bluetooth::draw(w, core);
+    audio::draw(w, core);
+    display::draw(w, core);
     pair::draw(w, core);
     draw_keyboard(w, core);
     settings::draw(w, core);

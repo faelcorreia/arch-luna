@@ -10,6 +10,8 @@ pub const SYSTEM_CONFIG_DEFAULT: &str = "/etc/luna/config.toml";
 pub const RENDERERS: [&str; 3] = ["auto", "femtovg", "software"];
 pub const LANGS: [&str; 2] = ["pt_BR", "en"];
 pub const SCALES: [u32; 3] = [100, 125, 150];
+/// Screen modes the preference may hold (`core::DisplayMode::from_pref` reads them).
+pub const DISPLAY_MODES: [&str; 4] = ["auto", "mirror", "extend", "only"];
 /// Language not set (no prefs yet): the UI shows English. Same value as `core::LANG_UNSET`.
 pub const LANG_UNSET: &str = "";
 
@@ -31,6 +33,8 @@ pub struct SystemConfig {
     pub bt_pair_timeout_s: u64,
     /// How long a Bluetooth connect or disconnect may take (s).
     pub bt_connect_timeout_s: u64,
+    /// The `moon-display` script (screen modes). A bare name is looked up in PATH.
+    pub moon_display: String,
 }
 
 impl Default for SystemConfig {
@@ -44,6 +48,7 @@ impl Default for SystemConfig {
             network_timeout_s: 10,
             bt_pair_timeout_s: 60,
             bt_connect_timeout_s: 20,
+            moon_display: "moon-display".into(),
         }
     }
 }
@@ -56,11 +61,23 @@ pub struct Prefs {
     pub text_scale: u32,
     /// "Pair controllers by themselves" (item 14): on when the file does not say.
     pub auto_pad: bool,
+    /// The chosen audio output (its PulseAudio name); "" when none was chosen.
+    pub audio_sink: String,
+    /// Screen mode: auto, mirror, extend or only (with `display_output`). Auto when the file does not say.
+    pub display_mode: String,
+    pub display_output: String,
 }
 
 impl Default for Prefs {
     fn default() -> Self {
-        Prefs { lang: LANG_UNSET.into(), text_scale: SCALES[0], auto_pad: true }
+        Prefs {
+            lang: LANG_UNSET.into(),
+            text_scale: SCALES[0],
+            auto_pad: true,
+            audio_sink: String::new(),
+            display_mode: "auto".into(),
+            display_output: String::new(),
+        }
     }
 }
 
@@ -121,6 +138,9 @@ pub fn load_prefs(path: &Path) -> Prefs {
         lang: if LANGS.contains(&parsed.lang.as_str()) { parsed.lang } else { LANG_UNSET.into() },
         text_scale: if SCALES.contains(&parsed.text_scale) { parsed.text_scale } else { SCALES[0] },
         auto_pad: parsed.auto_pad,
+        audio_sink: parsed.audio_sink,
+        display_mode: if DISPLAY_MODES.contains(&parsed.display_mode.as_str()) { parsed.display_mode } else { "auto".into() },
+        display_output: parsed.display_output,
     }
 }
 
@@ -177,6 +197,7 @@ mod tests {
     fn missing_system_config_uses_default() {
         let d = tmp_dir("sys-missing");
         assert_eq!(load_system(&d.join("missing.toml")).unwrap(), SystemConfig::default());
+        assert_eq!(SystemConfig::default().moon_display, "moon-display");
     }
 
     #[test]
@@ -223,16 +244,38 @@ mod tests {
         fs::write(&p, "lang = \"xx\"\ntext_scale = 300\n").unwrap();
         assert_eq!(load_prefs(&p), Prefs::default());
         fs::write(&p, "lang = \"en\"\ntext_scale = 125\n").unwrap();
-        assert_eq!(load_prefs(&p), Prefs { lang: "en".into(), text_scale: 125, auto_pad: true }, "no key: on");
+        assert_eq!(
+            load_prefs(&p),
+            Prefs { lang: "en".into(), text_scale: 125, ..Prefs::default() },
+            "no key: auto_pad on, no output, auto screens"
+        );
         fs::write(&p, "auto_pad = false\n").unwrap();
         assert!(!load_prefs(&p).auto_pad);
+    }
+
+    #[test]
+    fn unknown_display_mode_becomes_auto_and_audio_output_is_kept() {
+        let d = tmp_dir("prefs-display");
+        let p = d.join("prefs.toml");
+        fs::write(&p, "display_mode = \"vulkan\"\naudio_sink = \"x\"\n").unwrap();
+        let loaded = load_prefs(&p);
+        assert_eq!((loaded.display_mode.as_str(), loaded.audio_sink.as_str()), ("auto", "x"));
+        fs::write(&p, "display_mode = \"mirror\"\n").unwrap();
+        assert_eq!(load_prefs(&p).display_mode, "mirror");
     }
 
     #[test]
     fn prefs_save_atomically_and_round_trip() {
         let d = tmp_dir("prefs-roundtrip");
         let p = d.join("luna").join("prefs.toml");
-        let prefs = Prefs { lang: "en".into(), text_scale: 150, auto_pad: false };
+        let prefs = Prefs {
+            lang: "en".into(),
+            text_scale: 150,
+            auto_pad: false,
+            audio_sink: "alsa_output.hdmi".into(),
+            display_mode: "only".into(),
+            display_output: "HDMI-1".into(),
+        };
         save_prefs(&p, &prefs).unwrap();
         assert_eq!(load_prefs(&p), prefs);
         assert!(!p.with_extension("toml.tmp").exists(), "the .tmp is gone after the rename");

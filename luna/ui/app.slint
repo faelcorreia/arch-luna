@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { HostItem, AppItem, KeyItem, WifiItem, TestItem, BtItem } from "types.slint";
+import { HostItem, AppItem, KeyItem, WifiItem, TestItem, BtItem, RowItem, DisplayItem } from "types.slint";
 import { Header } from "components/header.slint";
 import { Keyboard } from "components/keyboard.slint";
 import { Home } from "screens/home.slint";
@@ -11,9 +11,11 @@ import { Netconf } from "screens/netconf.slint";
 import { NetForm } from "screens/netform.slint";
 import { Bluetooth } from "screens/bluetooth.slint";
 import { Passkey } from "screens/passkey.slint";
+import { Audio } from "screens/audio.slint";
+import { Display } from "screens/display.slint";
 
 export { Theme }
-export { HostItem, AppItem, KeyItem, WifiItem, TestItem, BtItem }
+export { HostItem, AppItem, KeyItem, WifiItem, TestItem, BtItem, RowItem, DisplayItem }
 
 // Tab order = Core::Tab (0 Home, 1 Settings, 2 Power off). Actions = Core::Action (fixed order).
 // `focus-index` is the item of the screen, or -1 when the focus is on the tab bar.
@@ -107,6 +109,22 @@ export component MainWindow inherits Window {
     in property <string> bt-prompt-code;
     // 0 show (B cancels), 1 confirm (A yes, B no), 2 typed on the device (A done, B rejects): Core::PromptKind.
     in property <int> bt-prompt-kind: 0;
+    // Audio (Core::AudioState): open, focus, the last request's failure and the rows. audio-value is the output's
+    // name for Settings row 6 ("" when there is none).
+    in property <bool> audio-open: false;
+    in property <int> audio-focus: 0;
+    in property <bool> audio-failed: false;
+    in property <[RowItem]> audio-rows;
+    in property <string> audio-value;
+    // Display (Core::DisplayState): open, focus, the last change's failure, the screens and the rows. display-code is
+    // the mode in use (0 auto, 1 mirror, 2 extend, 3 only, named by display-name) for Settings row 7.
+    in property <bool> display-open: false;
+    in property <int> display-focus: 0;
+    in property <bool> display-failed: false;
+    in property <[DisplayItem]> display-outputs;
+    in property <[RowItem]> display-rows;
+    in property <int> display-code: 0;
+    in property <string> display-name;
     // Input action (0 Up, 1 Down, 2 Left, 3 Right, 4 Accept, 5 Back, 6 TabPrev, 7 TabNext, 8 Menu).
     callback action(int);
     // Printable text typed on a physical keyboard.
@@ -162,6 +180,9 @@ export component MainWindow inherits Window {
                 net-summary: root.net-summary;
                 bt-state: root.bt-state;
                 auto-pad: root.auto-pad;
+                audio-value: root.audio-value;
+                display-code: root.display-code;
+                display-name: root.display-name;
                 focus-index: root.focus-index;
             }
 
@@ -249,6 +270,24 @@ export component MainWindow inherits Window {
             actions: root.bt-actions;
             busy: root.bt-busy;
             failed: root.bt-failed;
+        }
+
+        // The Audio and Display screens cover the window until B (Settings rows 6 and 7).
+        if root.audio-open: Audio {
+            width: root.width;
+            height: root.height;
+            failed: root.audio-failed;
+            focus-index: root.audio-focus;
+            rows: root.audio-rows;
+        }
+
+        if root.display-open: Display {
+            width: root.width;
+            height: root.height;
+            failed: root.display-failed;
+            focus-index: root.display-focus;
+            outputs: root.display-outputs;
+            rows: root.display-rows;
         }
 
         // The passkey or the confirmation of a pairing covers the screen while BlueZ waits for it.

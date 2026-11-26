@@ -1,7 +1,7 @@
 //! Settings: language, text size and "Pair controllers by themselves" (row 5, on by default). Left/right change a
 //! value; Accept on the language toggles it. Each change asks the owner to save the preferences.
 
-use super::types::{Request, Tab};
+use super::types::{DisplayMode, Request, Tab};
 use super::Core;
 
 /// Valid languages and scales; `config.rs` already filters what comes from disk.
@@ -61,8 +61,22 @@ impl Core {
         self.lang = next.to_string();
     }
 
-    fn save_request(&self) -> Vec<Request> {
-        vec![Request::SavePrefs { lang: self.lang.clone(), text_scale: self.text_scale, auto_pad: self.auto_pad }]
+    /// Sets the output and display preferences read at start (`config.rs`); nothing is saved by this.
+    pub fn set_output_prefs(&mut self, audio_sink: &str, display_mode: &str, display_output: &str) {
+        self.set_sink_pref(audio_sink);
+        self.set_display_mode(DisplayMode::from_pref(display_mode, display_output));
+    }
+
+    pub(super) fn save_request(&self) -> Vec<Request> {
+        let (display_mode, display_output) = self.display.mode().to_pref();
+        vec![Request::SavePrefs {
+            lang: self.lang.clone(),
+            text_scale: self.text_scale,
+            auto_pad: self.auto_pad,
+            audio_sink: self.audio.sink_pref().to_string(),
+            display_mode,
+            display_output,
+        }]
     }
 }
 
@@ -97,7 +111,17 @@ mod tests {
         let mut c = on_settings();
         let reqs = c.apply(Action::Accept);
         assert_eq!(c.lang(), "en");
-        assert_eq!(reqs, vec![Request::SavePrefs { lang: "en".into(), text_scale: 100, auto_pad: true }]);
+        assert_eq!(
+            reqs,
+            vec![Request::SavePrefs {
+                lang: "en".into(),
+                text_scale: 100,
+                auto_pad: true,
+                audio_sink: String::new(),
+                display_mode: "auto".into(),
+                display_output: String::new(),
+            }]
+        );
     }
 
     #[test]

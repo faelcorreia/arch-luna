@@ -1,6 +1,9 @@
 //! Adapters: one module per effect. Each receives requests from core and sends events back.
 
+pub mod audio;
 pub mod bluetooth;
+pub mod display;
 pub mod moonlight;
 pub mod netprobe;
 pub mod network;
+pub mod timed;
