@@ -1,7 +1,7 @@
 #!/bin/bash
-# Roda DENTRO de um container Arch, via docker-build.sh. FAST=1: lz4 e guarda a pasta de trabalho (teste); FAST=0: lzma do zero (final).
+# Roda DENTRO de um container Arch, via docker-build.sh. FAST=1: lz4 (teste); FAST=0: lzma (final). Os dois sempre limpam /work antes (senao o mkarchiso pula etapas com os carimbos da rodada anterior); o cache de pacotes fica em pkgcache/, fora de /work.
 set -euo pipefail
-rm -f /out/*.iso; [ "${FAST:-0}" = 1 ] || rm -rf /work/* 2>/dev/null; pacman -Syu --noconfirm archiso grub mtools dosfstools libisoburn squashfs-tools
+rm -f /out/*.iso; rm -rf /work/* 2>/dev/null; pacman -Syu --noconfirm archiso grub mtools dosfstools libisoburn squashfs-tools
 cp -r /usr/share/archiso/configs/baseline /profile
 cd /profile
 cat >> packages.x86_64 <<PK
@@ -397,5 +397,6 @@ HK
 for f in $A/etc/mkinitcpio.conf.d/*.conf; do sed -i "s/^HOOKS=.*/HOOKS=(base udev modconf archiso archiso_wait_net archiso_pxe_common archiso_pxe_http block filesystems)/" $f; done
 grep -h HOOKS $A/etc/mkinitcpio.conf.d/*.conf
 mkarchiso -v -w /work -o /out /profile
+ls /out/*.iso >/dev/null 2>&1 || { echo "ERRO: mkarchiso terminou sem gerar .iso em /out (veja o log acima)" >&2; exit 1; }
 [ "${FAST:-0}" = 1 ] || rm -rf /work/*
 ls -la /out

@@ -100,9 +100,10 @@ Bluetooth > Parear: a busca roda em segundo plano (60s) e a lista abre na hora; 
 **Moonlight (padrões):** pt-BR, 4K 60 fps, HEVC, 150 Mbps, frame pacing ligado, `capturesyskeys=0` (o grab não engole teclas de sistema, como volume e brilho) (`Moonlight.conf` em `iso/build.sh`).
 
 **Gerar a ISO:** `iso/docker-build.sh` (final, lzma, do zero, uns 7 min) ou `iso/docker-build.sh fast`
-(teste, lz4, reaproveita o cache de pacotes, uns 3 min, ISO maior). Roda num container Arch
+(teste, lz4, reaproveita o cache de pacotes, uns 3 min, ISO maior; `work/` é limpo a cada build, senão o
+mkarchiso pula etapas da rodada anterior e não gera ISO). Roda num container Arch
 (`archlinux:latest`, `--privileged`), sem depender do host. Dados em `/mnt/Data/Apps/moonlight-iso/`
-(`out/`, `work/` — do root, apague por container —, `pkgcache/`).
+(`out/`, `work/` — do root, apague por container —, `pkgcache/` — o cache de pacotes, reaproveitado nos dois modos).
 A ISO sai como `arch-luna-<data>-x86_64.iso` (label `ARCHLUNA_<ano><mês>`). Logo em `assets/` (`arch-luna-logo.png` com fundo transparente; `-original.jpg` é a fonte).
 
 ## Limites conhecidos
