@@ -2,3 +2,4 @@
 /out/
 *.iso
 BACKLOG.md
+__pycache__/
