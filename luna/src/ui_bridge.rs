@@ -1,40 +1,95 @@
-//! Ponte de desenho: unica que importa slint. Desenha o estado do core e traduz eventos de tela
-//! em intencoes. Nao faz I/O de sistema nem regra de negocio.
+//! Drawing bridge: the only module that imports slint. Draws the core state and turns screen and input
+//! events into intents. No system I/O and no business rules.
 
 use crate::core::{Action, Core, Request};
-use std::cell::RefCell;
+use crate::input::{InputEvent, Link};
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::sync::mpsc::Sender;
+use std::time::Duration;
 
 slint::include_modules!();
 
-/// Roda a janela ate fechar. `renderer` e `auto|femtovg|software` (`auto` deixa o Slint escolher).
-pub fn run(core: Core, renderer: &str, sink: impl FnMut(Request) + 'static) -> Result<(), slint::PlatformError> {
+/// Shared bridge state: the core, requests to effect owners, and what was last sent to input.
+struct Bridge {
+    core: RefCell<Core>,
+    sink: RefCell<Box<dyn FnMut(Request)>>,
+    applied_lang: RefCell<String>,
+    armed_tx: Sender<bool>,
+    armed_sent: Cell<bool>,
+}
+
+impl Bridge {
+    /// Applies an intent (from the screen or the gamepad), sends the requests, and redraws.
+    fn update(&self, w: &MainWindow, f: impl FnOnce(&mut Core) -> Vec<Request>) {
+        let requests = f(&mut self.core.borrow_mut());
+        for req in requests {
+            (self.sink.borrow_mut())(req);
+        }
+        self.sync(w);
+    }
+
+    /// Mirrors the core on screen and tells input if the overlay arm state changed.
+    fn sync(&self, w: &MainWindow) {
+        let core = self.core.borrow();
+        draw(w, &core, &self.applied_lang);
+        let armed = core.overlay_armed();
+        if armed != self.armed_sent.get() {
+            self.armed_sent.set(armed);
+            let _ = self.armed_tx.send(armed);
+        }
+    }
+}
+
+/// Runs the window until it closes. `renderer` is `auto|femtovg|software` (`auto` lets Slint choose).
+/// Gamepad events arrive through `link` and are drained by a timer on the UI thread.
+pub fn run(
+    core: Core,
+    renderer: &str,
+    sink: impl FnMut(Request) + 'static,
+    link: Link,
+) -> Result<(), slint::PlatformError> {
     if renderer != "auto" {
         slint::BackendSelector::new().renderer_name(renderer.to_string()).select()?;
     }
     let window = MainWindow::new()?;
     window.window().set_fullscreen(true);
 
-    let core = Rc::new(RefCell::new(core));
-    let sink = Rc::new(RefCell::new(sink));
-    let applied_lang = Rc::new(RefCell::new(String::new()));
-
-    draw(&window, &core.borrow(), &applied_lang);
+    let bridge = Rc::new(Bridge {
+        core: RefCell::new(core),
+        sink: RefCell::new(Box::new(sink)),
+        applied_lang: RefCell::new(String::new()),
+        armed_tx: link.armed,
+        armed_sent: Cell::new(false),
+    });
+    bridge.sync(&window);
 
     let weak = window.as_weak();
     {
-        let core = core.clone();
-        let sink = sink.clone();
-        let applied_lang = applied_lang.clone();
+        let bridge = bridge.clone();
+        let weak = weak.clone();
         window.on_acao(move |code| {
-            let Some(action) = Action::from_code(code) else { return };
-            // O emprestimo do core termina aqui; o sink pode voltar a ler o estado.
-            let requests = core.borrow_mut().apply(action);
-            for req in requests {
-                (sink.borrow_mut())(req);
-            }
-            if let Some(w) = weak.upgrade() {
-                draw(&w, &core.borrow(), &applied_lang);
+            let (Some(action), Some(w)) = (Action::from_code(code), weak.upgrade()) else { return };
+            bridge.update(&w, |c| c.apply(action));
+        });
+    }
+
+    // Gamepad (gilrs) events arrive on a channel; the timer drains them on the UI thread, like the keyboard.
+    let rx = link.rx;
+    let poll = slint::Timer::default();
+    {
+        let bridge = bridge.clone();
+        poll.start(slint::TimerMode::Repeated, Duration::from_millis(10), move || {
+            let Some(w) = weak.upgrade() else { return };
+            while let Ok(ev) = rx.try_recv() {
+                match ev {
+                    InputEvent::Action(a) => bridge.update(&w, |c| c.apply(a)),
+                    InputEvent::OverlayRequested => bridge.update(&w, |c| c.overlay_requested()),
+                    InputEvent::Pads(n) => bridge.update(&w, |c| {
+                        c.set_pads(n);
+                        Vec::new()
+                    }),
+                }
             }
         });
     }
@@ -42,7 +97,7 @@ pub fn run(core: Core, renderer: &str, sink: impl FnMut(Request) + 'static) -> R
     window.run()
 }
 
-/// Espelha o estado do core nas propriedades do Slint. Troca o idioma ao vivo quando muda.
+/// Mirrors the core state into Slint properties. Switches the language live when it changes.
 fn draw(w: &MainWindow, core: &Core, applied_lang: &RefCell<String>) {
     w.set_aba(core.tab().index());
     w.set_foco(core.focus() as i32);

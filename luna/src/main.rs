@@ -2,6 +2,7 @@
 
 mod config;
 mod core;
+mod input;
 mod ui_bridge;
 
 use crate::core::{Core, Request};
@@ -31,7 +32,8 @@ fn main() {
         Request::PowerOff => eprintln!("luna: desligar pedido (ainda sem efeito)"),
     };
 
-    if let Err(e) = ui_bridge::run(core, &sys.renderer, sink) {
+    let input_link = input::spawn(sys.overlay_hold_ms);
+    if let Err(e) = ui_bridge::run(core, &sys.renderer, sink, input_link) {
         eprintln!("luna: {e}");
         std::process::exit(1);
     }

@@ -17,11 +17,13 @@ pub const SCALES: [u32; 3] = [100, 125, 150];
 pub struct SystemConfig {
     pub moonlight_bin: String,
     pub renderer: String,
+    /// How long Select+Start must be held to open the overlay (ms).
+    pub overlay_hold_ms: u64,
 }
 
 impl Default for SystemConfig {
     fn default() -> Self {
-        SystemConfig { moonlight_bin: "moonlight".into(), renderer: "auto".into() }
+        SystemConfig { moonlight_bin: "moonlight".into(), renderer: "auto".into(), overlay_hold_ms: 2000 }
     }
 }
 
@@ -65,6 +67,9 @@ pub fn load_system(path: &Path) -> Result<SystemConfig, String> {
     let cfg: SystemConfig = toml::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
     if !RENDERERS.contains(&cfg.renderer.as_str()) {
         return Err(format!("renderer desconhecido: {}", cfg.renderer));
+    }
+    if cfg.overlay_hold_ms == 0 {
+        return Err("overlay_hold_ms must be greater than zero".into());
     }
     Ok(cfg)
 }
@@ -136,6 +141,18 @@ mod tests {
         let ruim = d.join("ruim.toml");
         fs::write(&ruim, "renderer = \"vulkan\"\n").unwrap();
         assert!(load_system(&ruim).is_err());
+    }
+
+    #[test]
+    fn system_reads_overlay_hold_and_rejects_zero() {
+        let d = tmp_dir("sys-overlay");
+        assert_eq!(load_system(&d.join("nao.toml")).unwrap().overlay_hold_ms, 2000);
+        let ok = d.join("ok.toml");
+        fs::write(&ok, "overlay_hold_ms = 1500\n").unwrap();
+        assert_eq!(load_system(&ok).unwrap().overlay_hold_ms, 1500);
+        let zero = d.join("zero.toml");
+        fs::write(&zero, "overlay_hold_ms = 0\n").unwrap();
+        assert!(load_system(&zero).is_err());
     }
 
     #[test]

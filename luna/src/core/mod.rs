@@ -77,13 +77,25 @@ pub struct Core {
     focus: usize,
     lang: String,
     text_scale: u32,
+    // Stream and overlay state: there is no stream yet (slice 10); the overlay only opens while one runs.
+    stream_running: bool,
+    overlay_open: bool,
+    pads: usize,
 }
 
 impl Core {
     pub fn new(lang: &str, text_scale: u32) -> Core {
         let lang = if LANGS.contains(&lang) { lang } else { LANGS[0] };
         let text_scale = if SCALES.contains(&text_scale) { text_scale } else { SCALES[0] };
-        Core { tab: Tab::Home, focus: 0, lang: lang.to_string(), text_scale }
+        Core {
+            tab: Tab::Home,
+            focus: 0,
+            lang: lang.to_string(),
+            text_scale,
+            stream_running: false,
+            overlay_open: false,
+            pads: 0,
+        }
     }
 
     pub fn tab(&self) -> Tab {
@@ -100,6 +112,42 @@ impl Core {
 
     pub fn text_scale(&self) -> u32 {
         self.text_scale
+    }
+
+    /// Connected gamepads (hotplug). No effect on screen yet.
+    #[allow(dead_code)] // read by the overlay screen (slice 16)
+    pub fn pads(&self) -> usize {
+        self.pads
+    }
+
+    pub fn set_pads(&mut self, n: usize) {
+        self.pads = n;
+    }
+
+    /// The overlay can only be requested while a stream runs. The bridge forwards this to input.
+    pub fn overlay_armed(&self) -> bool {
+        self.stream_running
+    }
+
+    #[allow(dead_code)] // the stream (slice 10) toggles this
+    pub fn set_stream_running(&mut self, on: bool) {
+        self.stream_running = on;
+        if !on {
+            self.overlay_open = false;
+        }
+    }
+
+    #[allow(dead_code)] // read by the overlay screen (slice 16)
+    pub fn overlay_open(&self) -> bool {
+        self.overlay_open
+    }
+
+    /// Select+Start held: does nothing without a running stream.
+    pub fn overlay_requested(&mut self) -> Vec<Request> {
+        if self.stream_running {
+            self.overlay_open = true;
+        }
+        Vec::new()
     }
 
     /// Aplica uma acao e devolve os pedidos de efeito que ela gerou.
@@ -254,6 +302,28 @@ mod tests {
         c.apply(Action::Down);
         c.apply(Action::Back);
         assert_eq!((c.tab(), c.focus()), (Tab::Home, 0));
+    }
+
+    #[test]
+    fn overlay_only_opens_with_stream_running() {
+        let mut c = Core::new("pt_BR", 100);
+        assert!(!c.overlay_armed());
+        c.overlay_requested();
+        assert!(!c.overlay_open(), "without a stream the request is ignored");
+        c.set_stream_running(true);
+        assert!(c.overlay_armed());
+        c.overlay_requested();
+        assert!(c.overlay_open());
+        c.set_stream_running(false);
+        assert!(!c.overlay_open(), "stopping the stream closes the overlay");
+    }
+
+    #[test]
+    fn connected_pads_are_stored() {
+        let mut c = Core::new("pt_BR", 100);
+        assert_eq!(c.pads(), 0);
+        c.set_pads(2);
+        assert_eq!(c.pads(), 2);
     }
 
     #[test]

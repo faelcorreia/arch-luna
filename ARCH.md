@@ -9,7 +9,7 @@ documento diz o que vale.
 | camada | pasta/arquivos | responsabilidade | proibido |
 |---|---|---|---|
 | Core (estado, telas, intenções) | `luna/src/core/` | estado da UI, telas, intenções (`Action`), regras (parear, jogar, overlay); puro | I/O, `Command`, `zbus`, `slint`, `std::fs`, `std::process`, `std::net`; importar qualquer outra camada |
-| Entrada | `luna/src/input/` | gilrs e teclado viram ações do core (`Up/Down/Left/Right/Accept/Back/TabPrev/TabNext/Menu`); detector de Select+Start 2 s | `slint`, `zbus`, `Command`; estado de tela |
+| Entrada | `luna/src/input/`: `input/mod.rs` (gilrs thread), `input/pad.rs` (gamepad map), `input/repeat.rs` (direction repeat), `input/hold.rs` (Select+Start hold) | gilrs e teclado viram ações do core (`Up/Down/Left/Right/Accept/Back/TabPrev/TabNext/Menu`); detector de Select+Start 2 s | `slint`, `zbus`, `Command`; estado de tela |
 | Efeitos (um módulo por efeito) | `luna/src/effects/`: `network.rs`, `bluetooth.rs`, `audio.rs`, `display.rs`, `moonlight.rs`, `vault.rs`, `power.rs`, `diag.rs` | I/O do sistema (NetworkManager, BlueZ, pactl, xrandr, moonlight, cofre, logind); recebe pedido do core e devolve evento | `slint`; importar `ui_bridge` ou `input`; desenhar tela |
 | Ponte de desenho | `luna/src/ui_bridge.rs` e `luna/ui/*.slint` | única que importa `slint`; desenha o estado do core, traduz eventos de tela em intenções, controla a janela X11 | I/O de sistema, `Command`, `zbus`, regra de negócio (fica no core) |
 | Config | `luna/src/config.rs` | lê `/etc/luna/config.toml` (ou `LUNA_CONFIG`) e `~/.config/luna/prefs.toml`; escrita atômica das prefs | efeitos; lógica de tela; core |

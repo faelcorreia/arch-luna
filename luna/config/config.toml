@@ -6,3 +6,6 @@ moonlight_bin = "moonlight"
 
 # Renderer da janela: "auto" (o Slint escolhe), "femtovg" (GPU) ou "software" (CPU, para teste sem GL).
 renderer = "auto"
+
+# Time (ms) Select+Start must be held to open the overlay during a stream (slice 7; the overlay itself comes in slice 16).
+overlay_hold_ms = 2000
