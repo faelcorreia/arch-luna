@@ -1,7 +1,8 @@
 #!/bin/bash
 # Runs INSIDE an Arch container, via docker-build.sh. FAST=1: lz4 (test); FAST=0: lzma (final). Both always clean /work first (otherwise mkarchiso skips steps using the stamps from the previous run); the package cache stays in pkgcache/, outside /work.
 set -euo pipefail
-rm -f /out/*.iso; rm -rf /work/* 2>/dev/null; pacman -Syu --noconfirm archiso grub mtools dosfstools libisoburn squashfs-tools
+rm -f /out/*.iso; rm -rf /work/* 2>/dev/null; pacman -Syu --noconfirm archiso grub mtools dosfstools libisoburn squashfs-tools \
+  rust pkgconf gcc fontconfig freetype2 libxkbcommon libxkbcommon-x11 libxcb libx11 libxcursor libxrandr libxi systemd
 cp -r /usr/share/archiso/configs/baseline /profile
 cd /profile
 cat >> packages.x86_64 <<PK
@@ -49,6 +50,11 @@ bluez-utils
 sdl2
 usbutils
 brightnessctl
+inter-font
+libxkbcommon-x11
+libxcursor
+libxi
+libxrandr
 nvidia-open
 nvidia-utils
 libva-nvidia-driver
@@ -81,22 +87,22 @@ cat > $A/usr/local/bin/moon-start <<MS
 R=\${MOON_ROOT:-/}; RUN=\${MOON_RUN:-/run}
 if [ ! -e \$RUN/moon-cfg-done ]; then
   touch \$RUN/moon-cfg-done
-  U=\$(moon-usb up 2>/dev/null) && [ -f \$U/moonlight/conf.tar.enc ] && {
+  U=\$(timeout -k 2 15 moon-usb up 2>/dev/null) && [ -f \$U/moonlight/conf.tar.enc ] && {
     for i in 1 2 3; do
       printf 'Senha da configuracao (Enter pula): '; read -rs p; echo
       [ -n "\$p" ] || break
       if openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in \$U/moonlight/conf.tar.enc -out \$RUN/moon-conf.tar -pass fd:3 3<<<"\$p" 2>/dev/null && tar -tf \$RUN/moon-conf.tar >/dev/null 2>&1; then
-        tar -C \$R -xf \$RUN/moon-conf.tar; nmcli connection reload 2>/dev/null; systemctl restart bluetooth.service 2>/dev/null
+        tar -C \$R -xf \$RUN/moon-conf.tar; timeout 5 nmcli connection reload 2>/dev/null; timeout 15 systemctl restart bluetooth.service 2>/dev/null
         (umask 077; printf '%s' "\$p" > \$RUN/moon-pass)
         echo "Configuracao restaurada."; break
       fi
       echo "Senha errada."
     done
   }
-  p=; rm -f \$RUN/moon-conf.tar; moon-usb down 2>/dev/null
+  p=; rm -f \$RUN/moon-conf.tar; timeout -k 2 15 moon-usb down 2>/dev/null
 fi
-for i in \$(seq 1 10); do nmcli -t -f STATE g | grep -q '^connected' && break; sleep 1; done
-if ! nmcli -t -f STATE g | grep -q '^connected'; then clear; echo "Sem rede. Conecte no Wi-Fi (Activate a connection):"; sleep 2; nmtui; fi
+for i in \$(seq 1 10); do timeout 3 nmcli -t -f STATE g | grep -q '^connected' && break; sleep 1; done
+if ! timeout 3 nmcli -t -f STATE g | grep -q '^connected'; then clear; echo "Sem rede. Conecte no Wi-Fi (Activate a connection):"; sleep 2; nmtui; fi
 export QT_QPA_PLATFORM=xcb
 startx /usr/local/bin/moon-session -- vt1 -keeptty -nolisten tcp
 echo; echo "Moonlight fechou. Digite moon-start para abrir de novo, ou poweroff."
@@ -144,16 +150,19 @@ esac
 EOF
 cat > $A/usr/local/bin/moon-session <<'EOF'
 #!/bin/bash
-xset s off; xset -dpms; xset s noblank
-setxkbmap -layout br -variant abnt2
+# Every command before luna is bounded by timeout, or backgrounded when optional hardware may be missing,
+# so a missing device or a stuck tool never keeps Luna from starting.
+timeout 5 xset s off; timeout 5 xset -dpms; timeout 5 xset s noblank
+timeout 5 setxkbmap -layout br -variant abnt2
 # hybrid laptop: outputs wired to another GPU (e.g. HDMI on the NVIDIA) only show up after turning on the providers
-for p in $(xrandr --listproviders | awk '/^Provider [1-9]/{sub(":","",$2);print $2}'); do xrandr --setprovideroutputsource $p 0 2>/dev/null; done
-bluetoothctl power on >/dev/null 2>&1
-moon-display auto
+for p in $(timeout 5 xrandr --listproviders | awk '/^Provider [1-9]/{sub(":","",$2);print $2}'); do timeout 5 xrandr --setprovideroutputsource $p 0 2>/dev/null; done
+# optional hardware: no Bluetooth adapter must not block the session, so it runs in the background
+timeout 5 bluetoothctl power on >/dev/null 2>&1 &
+timeout -k 2 10 moon-display auto
 openbox >/tmp/openbox.log 2>&1 &
 sleep 1
 moon-audio &
-exec moonlight >/tmp/moonlight.log 2>&1
+while :; do luna; sleep 1; done
 EOF
 mkdir -p $A/root/.config/openbox
 # Moonlight: defaults (keys from moonlight-qt/app/settings/streamingpreferences.cpp). videocfg 2=HEVC, language 19=pt-BR
@@ -371,7 +380,7 @@ cat > $A/root/.bash_profile <<BP
 [ "\$(tty)" = "/dev/tty1" ] && moon-start
 BP
 grep -q 'moon-start\|bash_profile' profiledef.sh || true
-sed -i "s|^file_permissions=(|file_permissions=(\n  [\"/usr/local/bin/moon-start\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-session\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-display\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-tui\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-diag\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-audio\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-usb\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-save\"]=\"0:0:755\"|" profiledef.sh
+sed -i "s|^file_permissions=(|file_permissions=(\n  [\"/usr/local/bin/luna\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-start\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-session\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-display\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-tui\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-diag\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-audio\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-usb\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-save\"]=\"0:0:755\"|" profiledef.sh
 [ "${FAST:-0}" = 1 ] && sed -i "s/^airootfs_image_tool_options=.*/airootfs_image_tool_options=('-zlz4')/" profiledef.sh
 sed -i 's|^iso_name=.*|iso_name="arch-luna"|; s|^iso_label=.*|iso_label="ARCHLUNA_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"|; s|^iso_application=.*|iso_application="Arch Luna - streaming gaming Linux (Moonlight live)"|' profiledef.sh
 grep -n '^iso_\|bootmodes\|file_permissions' profiledef.sh
@@ -396,6 +405,11 @@ run_hook() {
 HK
 for f in $A/etc/mkinitcpio.conf.d/*.conf; do sed -i "s/^HOOKS=.*/HOOKS=(base udev modconf archiso archiso_wait_net archiso_pxe_common archiso_pxe_http block filesystems)/" $f; done
 grep -h HOOKS $A/etc/mkinitcpio.conf.d/*.conf
+# Luna: built from /luna (read-only mount); target and cargo cache are outside /work, so an unchanged luna/ does not recompile
+(cd /luna && cargo build --release --locked)
+mkdir -p $A/usr/local/bin $A/etc/luna
+install -m 755 /luna-target/release/luna $A/usr/local/bin/luna
+install -m 644 /luna/config/config.toml $A/etc/luna/config.toml
 mkarchiso -v -w /work -o /out /profile
 ls /out/*.iso >/dev/null 2>&1 || { echo "ERROR: mkarchiso finished without producing an .iso in /out (see the log above)" >&2; exit 1; }
 [ "${FAST:-0}" = 1 ] || rm -rf /work/*
