@@ -96,6 +96,9 @@ pub enum Request {
     /// Pair a host. The owner makes the PIN (`Event::PairPin`), runs `moonlight pair`, re-reads `srvcert`
     /// (`Event::PairResult`), and then re-reads the hosts (`Event::Hosts`).
     Pair { address: String },
+    /// The user confirmed the cancel of the pairing in progress. The owner kills its `moonlight pair` child
+    /// (only that one) and sends no result: no `PairResult`, no `ConfigDirty`.
+    CancelPair,
     /// Stream an app. Answer: `Event::StreamEnded` when the process exits.
     Stream { address: String, app: String },
 }
@@ -109,6 +112,8 @@ pub enum Event {
     PairPin { address: String, pin: String },
     /// `srvcert` of the host after `moonlight pair` exited: `paired` is true only when it is there.
     PairResult { address: String, paired: bool },
+    /// `moonlight pair` ran past `pair_timeout_s` and was killed: the PC did not answer.
+    PairTimedOut { address: String },
     /// The paired hosts changed on disk: the vault saves (no consumer until slice 15).
     ConfigDirty,
     /// `moonlight stream` exited. `started` is false when the process could not be started at all.

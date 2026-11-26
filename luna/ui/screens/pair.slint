@@ -1,8 +1,8 @@
 import { Theme } from "../theme.slint";
 
 // Pairing: the PIN is typed on the PC, and the Moonlight window (on top of this one) waits for it.
-// Phase 1 waiting (PIN, or "Preparing" until the owner has it), 2 paired, 3 failed (Core::PairState).
-// The shell draws it only while the pair state is not 0.
+// Phase 1 waiting (PIN, or "Preparing" until the owner has it), 2 paired, 3 failed, 4 timed out,
+// 5 asking to cancel (B was pressed while waiting). Core::PairState. The shell draws it only while the pair state is not 0.
 export component Pair inherits Rectangle {
     in property <int> phase: 1;
     in property <string> host;
@@ -50,6 +50,35 @@ export component Pair inherits Rectangle {
             font-family: Theme.font;
             horizontal-alignment: center;
         }
+        if phase == 1: Text {
+            text: @tr("B: cancel");
+            color: Theme.shadow;
+            font-size: 22px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+        if phase == 5: Text {
+            text: @tr("Cancel pairing?");
+            color: Theme.moon;
+            font-size: 32px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+        if phase == 5: Text {
+            text: @tr("A: yes, B: no");
+            color: Theme.glow;
+            font-size: 32px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+        if phase == 4: Text {
+            text: @tr("The PC did not respond.");
+            color: Theme.moon;
+            font-size: 32px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
         if phase == 2: Text {
             text: @tr("Paired successfully.");
             color: Theme.moon;
@@ -65,7 +94,7 @@ export component Pair inherits Rectangle {
             horizontal-alignment: center;
             wrap: word-wrap;
         }
-        if phase == 2 || phase == 3: Text {
+        if phase == 2 || phase == 3 || phase == 4: Text {
             text: @tr("Enter: continue");
             color: Theme.shadow;
             font-size: 22px * Theme.scale;

@@ -24,6 +24,7 @@ fn main() {
     let moonlight = adapters::moonlight::Settings {
         bin: sys.moonlight_bin.clone(),
         conf: config::moonlight_conf_path(home.as_deref(), &sys.moonlight_conf),
+        pair_timeout: std::time::Duration::from_secs(sys.pair_timeout_s),
     };
     let (moonlight_tx, moonlight_events) = adapters::moonlight::spawn(moonlight);
 
@@ -38,7 +39,11 @@ fn main() {
             }
         }
         Request::PowerOff => eprintln!("luna: power off requested (no effect yet)"),
-        Request::RefreshHosts | Request::ListApps { .. } | Request::Pair { .. } | Request::Stream { .. } => {
+        Request::RefreshHosts
+        | Request::ListApps { .. }
+        | Request::Pair { .. }
+        | Request::CancelPair
+        | Request::Stream { .. } => {
             let _ = moonlight_tx.send(req);
         }
     };

@@ -23,6 +23,8 @@ pub struct SystemConfig {
     pub renderer: String,
     /// How long Select+Start must be held to open the overlay (ms).
     pub overlay_hold_ms: u64,
+    /// How long `moonlight pair` may run before it is killed and the PC is reported as not answering (s).
+    pub pair_timeout_s: u64,
 }
 
 impl Default for SystemConfig {
@@ -32,6 +34,7 @@ impl Default for SystemConfig {
             moonlight_conf: String::new(),
             renderer: "auto".into(),
             overlay_hold_ms: 2000,
+            pair_timeout_s: 120,
         }
     }
 }
@@ -90,6 +93,9 @@ pub fn load_system(path: &Path) -> Result<SystemConfig, String> {
     }
     if cfg.overlay_hold_ms == 0 {
         return Err("overlay_hold_ms must be greater than zero".into());
+    }
+    if cfg.pair_timeout_s == 0 {
+        return Err("pair_timeout_s must be greater than zero".into());
     }
     Ok(cfg)
 }
@@ -182,6 +188,18 @@ mod tests {
         assert_eq!(load_system(&ok).unwrap().overlay_hold_ms, 1500);
         let zero = d.join("zero.toml");
         fs::write(&zero, "overlay_hold_ms = 0\n").unwrap();
+        assert!(load_system(&zero).is_err());
+    }
+
+    #[test]
+    fn system_reads_pair_timeout_and_rejects_zero() {
+        let d = tmp_dir("sys-pair-timeout");
+        assert_eq!(load_system(&d.join("missing.toml")).unwrap().pair_timeout_s, 120);
+        let ok = d.join("ok.toml");
+        fs::write(&ok, "pair_timeout_s = 30\n").unwrap();
+        assert_eq!(load_system(&ok).unwrap().pair_timeout_s, 30);
+        let zero = d.join("zero.toml");
+        fs::write(&zero, "pair_timeout_s = 0\n").unwrap();
         assert!(load_system(&zero).is_err());
     }
 

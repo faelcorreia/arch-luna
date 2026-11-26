@@ -3,12 +3,14 @@
 //! order, so only one `moonlight` process runs at a time (the queue; a stream holds it until it exits). Replies
 //! are `Event`s; the core applies them. Pure parsing is in `moonlight/parse.rs`.
 
+mod pair_wait;
 mod parse;
 
 use crate::core::{App, AppsError, Event, Request};
+use pair_wait::{wait_pair, PairWait};
 use mdns_sd::{Receiver as MdnsReceiver, ServiceDaemon, ServiceEvent};
 use parse::{parse_apps_csv, parse_conf, status_is_ok, ConfHost};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
@@ -28,11 +30,13 @@ const REFRESH_EVERY: Duration = Duration::from_secs(10);
 /// Output of the Moonlight processes (pair, stream) goes here, appended.
 const MOONLIGHT_LOG: &str = "/tmp/moonlight.log";
 
-/// From `[config]`: the Moonlight command and the `Moonlight.conf` path (`None` without HOME).
+/// From `[config]`: the Moonlight command, the `Moonlight.conf` path (`None` without HOME) and how long a pairing
+/// may run (`pair_timeout_s`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Settings {
     pub bin: String,
     pub conf: Option<PathBuf>,
+    pub pair_timeout: Duration,
 }
 
 /// Starts the owner thread. Returns the request end (core → owner) and the event end (owner → bridge).
@@ -52,8 +56,11 @@ fn run(settings: Settings, jobs: Receiver<Request>, out: Sender<Event>) {
     let discovery = Discovery::start();
     let mut refresh = Refresh { settings: &settings, discovery, found: BTreeMap::new() };
     refresh.run(&out);
+    // Requests that arrive while a pairing runs wait here, in order, and are served after it.
+    let mut waiting: VecDeque<Request> = VecDeque::new();
     loop {
-        let sent = match jobs.recv_timeout(REFRESH_EVERY) {
+        let next = waiting.pop_front().map(Ok).unwrap_or_else(|| jobs.recv_timeout(REFRESH_EVERY));
+        let sent = match next {
             Ok(Request::RefreshHosts) | Err(RecvTimeoutError::Timeout) => {
                 refresh.run(&out);
                 true
@@ -62,10 +69,12 @@ fn run(settings: Settings, jobs: Receiver<Request>, out: Sender<Event>) {
                 let result = list_apps(&settings.bin, &address);
                 out.send(Event::Apps { address, result }).is_ok()
             }
-            Ok(Request::Pair { address }) => {
+            Ok(Request::Pair { address }) => match pair(&settings, &address, &out, &jobs, &mut waiting) {
                 // The hosts are read again so the card shows the new state.
-                pair(&settings, &address, &out).is_ok_and(|()| refresh.run(&out))
-            }
+                Ok(PairEnd::Ended) => refresh.run(&out),
+                Ok(PairEnd::Cancelled) => true,
+                Err(()) => false,
+            },
             Ok(Request::Stream { address, app }) => {
                 let started = stream(&settings.bin, &address, &app);
                 out.send(Event::StreamEnded { started }).is_ok()
@@ -210,29 +219,53 @@ fn list_apps(bin: &str, address: &str) -> Result<Vec<App>, AppsError> {
     }
 }
 
-/// Pairs a host: makes the PIN, runs `moonlight pair <host> --pin N` and, when it exits, reads `srvcert` of
-/// that host again. The exit code is not used (Moonlight shows its own errors). `Err` means the core is gone.
-fn pair(settings: &Settings, address: &str, out: &Sender<Event>) -> Result<(), ()> {
+/// How a pairing ended. `Ended`: the process exited (its exit code is not used) or timed out; the hosts are read
+/// again. `Cancelled`: the user cancelled, so nothing is sent.
+enum PairEnd {
+    Ended,
+    Cancelled,
+}
+
+/// Pairs a host: makes the PIN, runs `moonlight pair <host> --pin N` and waits for it (see `wait_pair`). When it
+/// exits, reads `srvcert` of that host again. `Err` means the core is gone.
+fn pair(
+    settings: &Settings,
+    address: &str,
+    out: &Sender<Event>,
+    jobs: &Receiver<Request>,
+    waiting: &mut VecDeque<Request>,
+) -> Result<PairEnd, ()> {
     let pin = make_pin();
     out.send(Event::PairPin { address: address.to_string(), pin: pin.clone() }).map_err(|_| ())?;
     if address.starts_with('-') {
         eprintln!("luna: pair: address starts with '-'");
-    } else if let Err(e) = Command::new(&settings.bin)
-        .args(pair_args(address, &pin))
-        .stdin(Stdio::null())
-        .stdout(moonlight_log())
-        .stderr(moonlight_log())
-        .status()
-    {
-        eprintln!("luna: moonlight {}: {e}", settings.bin);
+    } else {
+        let spawned = Command::new(&settings.bin)
+            .args(pair_args(address, &pin))
+            .stdin(Stdio::null())
+            .stdout(moonlight_log())
+            .stderr(moonlight_log())
+            .spawn();
+        match spawned {
+            Ok(mut child) => match wait_pair(&mut child, jobs, waiting, settings.pair_timeout) {
+                PairWait::Exited => {}
+                PairWait::Cancelled => return Ok(PairEnd::Cancelled),
+                PairWait::TimedOut => {
+                    out.send(Event::PairTimedOut { address: address.to_string() }).map_err(|_| ())?;
+                    return Ok(PairEnd::Ended);
+                }
+            },
+            Err(e) => eprintln!("luna: moonlight {}: {e}", settings.bin),
+        }
     }
     let paired = is_paired(settings.conf.as_deref(), address);
     out.send(Event::PairResult { address: address.to_string(), paired }).map_err(|_| ())?;
     if paired {
         out.send(Event::ConfigDirty).map_err(|_| ())?;
     }
-    Ok(())
+    Ok(PairEnd::Ended)
 }
+
 
 /// Runs `moonlight stream <host> "<app>"` and waits for it. Returns `false` only when the process could not be
 /// started; the exit code is not used.
@@ -340,5 +373,25 @@ mod tests {
         assert!(!is_paired(Some(&conf), "10.0.0.6"));
         assert!(!is_paired(None, "10.0.0.4"));
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// `wait_pair` on real children: cancel and timeout kill the child (and keep the other requests in order), and a
+    /// child that exits in time is left alone.
+    #[test]
+    fn pair_child_is_killed_on_cancel_or_timeout_only() {
+        let sleep = || Command::new("/bin/sleep").arg("30").spawn().unwrap();
+        let (tx, rx) = mpsc::channel();
+        tx.send(Request::RefreshHosts).unwrap();
+        tx.send(Request::CancelPair).unwrap();
+        let (mut child, mut waiting) = (sleep(), VecDeque::new());
+        assert_eq!(wait_pair(&mut child, &rx, &mut waiting, Duration::from_secs(30)), PairWait::Cancelled);
+        assert!(child.try_wait().unwrap().is_some());
+        assert_eq!(waiting, VecDeque::from([Request::RefreshHosts]));
+        let (_keep, quiet) = mpsc::channel::<Request>();
+        let mut child = sleep();
+        assert_eq!(wait_pair(&mut child, &quiet, &mut VecDeque::new(), Duration::from_millis(300)), PairWait::TimedOut);
+        assert!(child.try_wait().unwrap().is_some());
+        let mut child = Command::new("/bin/true").spawn().unwrap();
+        assert_eq!(wait_pair(&mut child, &quiet, &mut VecDeque::new(), Duration::from_secs(30)), PairWait::Exited);
     }
 }

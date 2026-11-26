@@ -85,3 +85,15 @@ msgstr "Falha no pareamento. Confira o PIN no PC e tente de novo."
 
 msgid "Enter: continue"
 msgstr "Enter: continuar"
+
+msgid "B: cancel"
+msgstr "B: cancelar"
+
+msgid "Cancel pairing?"
+msgstr "Cancelar pareamento?"
+
+msgid "A: yes, B: no"
+msgstr "A: sim, B: não"
+
+msgid "The PC did not respond."
+msgstr "O PC não respondeu."

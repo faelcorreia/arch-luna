@@ -39,7 +39,10 @@ impl Core {
         match event {
             Event::Hosts(hosts) => self.apply_hosts(hosts),
             Event::Apps { address, result } => self.apply_apps(address, result),
-            Event::PairPin { .. } | Event::PairResult { .. } | Event::ConfigDirty => self.apply_pair_event(event),
+            Event::PairPin { .. }
+            | Event::PairResult { .. }
+            | Event::PairTimedOut { .. }
+            | Event::ConfigDirty => self.apply_pair_event(event),
             Event::StreamEnded { started } => self.apply_stream_ended(started),
         }
     }
