@@ -1,0 +1,8 @@
+# Config do sistema da Arch Luna. Instalada em /etc/luna/config.toml pelo build da ISO; so leitura em runtime.
+# Prefs do usuario (idioma, texto) ficam em ~/.config/luna/prefs.toml, nao aqui.
+
+# Comando do Moonlight (usado a partir da fatia 9).
+moonlight_bin = "moonlight"
+
+# Renderer da janela: "auto" (o Slint escolhe), "femtovg" (GPU) ou "software" (CPU, para teste sem GL).
+renderer = "auto"

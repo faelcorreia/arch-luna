@@ -1,0 +1,141 @@
+import { Theme } from "theme.slint";
+export { Theme }
+
+// Linha focavel: foco e glow (#3C96FF) sao coisas do estado, nao do widget.
+component Linha inherits Rectangle {
+    in property <string> rotulo;
+    in property <string> valor;
+    in property <bool> focado;
+    height: 84px * Theme.escala;
+    border-radius: 14px;
+    background: Theme.aco;
+    border-width: 3px;
+    border-color: focado ? Theme.glow : Theme.aco;
+    HorizontalLayout {
+        padding-left: 28px * Theme.escala;
+        padding-right: 28px * Theme.escala;
+        Text {
+            text: rotulo;
+            color: Theme.lua;
+            font-size: 26px * Theme.escala;
+            font-family: Theme.fonte;
+            vertical-alignment: center;
+        }
+        Rectangle { horizontal-stretch: 1; }
+        Text {
+            text: valor;
+            color: Theme.sombra;
+            font-size: 26px * Theme.escala;
+            font-family: Theme.fonte;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// Ordem das abas = Core::Tab (0 Inicio, 1 Ajustes, 2 Desligar). Acoes = Core::Action (ordem fixa).
+export component MainWindow inherits Window {
+    title: "Arch Luna";
+    no-frame: true;
+    background: @linear-gradient(180deg, Theme.fundo-topo 0%, Theme.fundo-base 100%);
+    min-width: 640px;
+    min-height: 400px;
+
+    in property <int> aba: 0;
+    in property <int> foco: 0;
+    in property <string> idioma: "pt_BR";
+    in property <int> escala-pct: 100;
+    // Acao de entrada (0 Up, 1 Down, 2 Left, 3 Right, 4 Accept, 5 Back, 6 TabPrev, 7 TabNext, 8 Menu).
+    callback acao(int);
+
+    forward-focus: teclas;
+
+    teclas := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.UpArrow) { root.acao(0); return accept; }
+            if (event.text == Key.DownArrow) { root.acao(1); return accept; }
+            if (event.text == Key.LeftArrow) { root.acao(2); return accept; }
+            if (event.text == Key.RightArrow) { root.acao(3); return accept; }
+            if (event.text == Key.Return) { root.acao(4); return accept; }
+            if (event.text == Key.Escape) { root.acao(5); return accept; }
+            if (event.text == Key.Tab) { root.acao(7); return accept; }
+            if (event.text == Key.Backtab) { root.acao(6); return accept; }
+            reject
+        }
+    }
+
+    VerticalLayout {
+        padding: 32px * Theme.escala;
+        spacing: 24px * Theme.escala;
+
+        HorizontalLayout {
+            spacing: 24px * Theme.escala;
+            Image {
+                source: @image-url("../../assets/arch-luna-logo.png");
+                width: 96px * Theme.escala;
+                height: 66px * Theme.escala;
+                image-fit: contain;
+            }
+            Rectangle { horizontal-stretch: 1; }
+            for nome[i] in [@tr("Home"), @tr("Settings"), @tr("Power off")]: Rectangle {
+                width: 180px * Theme.escala;
+                height: 56px * Theme.escala;
+                border-radius: 12px;
+                background: i == root.aba ? Theme.aco : Theme.marinho;
+                Text {
+                    text: nome;
+                    color: i == root.aba ? Theme.lua : Theme.sombra;
+                    font-size: 22px * Theme.escala;
+                    font-family: Theme.fonte;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        if root.aba == 0: Rectangle {
+            vertical-stretch: 1;
+            Text {
+                text: @tr("No host yet.");
+                color: Theme.lua;
+                font-size: 32px * Theme.escala;
+                font-family: Theme.fonte;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+
+        if root.aba == 1: VerticalLayout {
+            spacing: 16px * Theme.escala;
+            Linha {
+                rotulo: @tr("Language");
+                valor: root.idioma == "en" ? "English" : "Português (Brasil)";
+                focado: root.foco == 0;
+            }
+            Linha {
+                rotulo: @tr("Text size");
+                valor: "\{root.escala-pct}%";
+                focado: root.foco == 1;
+            }
+            Rectangle { vertical-stretch: 1; }
+        }
+
+        if root.aba == 2: VerticalLayout {
+            spacing: 16px * Theme.escala;
+            Linha {
+                rotulo: @tr("Shut down the computer");
+                valor: "";
+                focado: root.foco == 0;
+            }
+            Rectangle { vertical-stretch: 1; }
+        }
+
+        Text {
+            text: @tr("Arrows: move · Enter: choose · Esc: back · Tab: tabs");
+            color: Theme.sombra;
+            font-size: 18px * Theme.escala;
+            font-family: Theme.fonte;
+            horizontal-alignment: center;
+        }
+    }
+}
+

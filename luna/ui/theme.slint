@@ -1,0 +1,15 @@
+// Tokens de cor e escala do Luna. Cores da logo (arch-luna-logo.png).
+export global Theme {
+    out property <color> marinho: #10304b;
+    out property <color> aco: #254863;
+    out property <color> azul: #427ba3;
+    out property <color> glow: #3c96ff;
+    out property <color> lua: #e6f3fa;
+    out property <color> sombra: #a2cbdf;
+    out property <color> fundo-topo: #010408;
+    out property <color> fundo-base: #061b31;
+    // Escala do texto (100 = 1.0), definida pela ponte a partir das preferencias.
+    in-out property <float> escala: 1.0;
+    // Inter vem do pacote do sistema; sem ela, o Slint cai na fonte padrao (DejaVu).
+    out property <string> fonte: "Inter";
+}

@@ -1,0 +1,36 @@
+# Luna: traducao pt-BR (principal). Textos-fonte em ingles (msgid).
+msgid ""
+msgstr ""
+"Project-Id-Version: luna\n"
+"Language: pt_BR\n"
+"Language-Team: pt_BR\n"
+"Last-Translator: Luna\n"
+"PO-Revision-Date: 2026-11-26 00:00+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Home"
+msgstr "Início"
+
+msgid "Settings"
+msgstr "Ajustes"
+
+msgid "Power off"
+msgstr "Desligar"
+
+msgid "No host yet."
+msgstr "Nenhum host ainda."
+
+msgid "Language"
+msgstr "Idioma"
+
+msgid "Text size"
+msgstr "Tamanho do texto"
+
+msgid "Shut down the computer"
+msgstr "Desligar o computador"
+
+msgid "Arrows: move · Enter: choose · Esc: back · Tab: tabs"
+msgstr "Setas: mover · Enter: escolher · Esc: voltar · Tab: abas"
