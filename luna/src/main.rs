@@ -29,6 +29,7 @@ fn main() {
     let (moonlight_tx, moonlight_events) = adapters::moonlight::spawn(moonlight);
     let network = adapters::network::Settings { boot_wait: std::time::Duration::from_secs(sys.network_timeout_s) };
     let (network_tx, network_events) = adapters::network::spawn(network);
+    let (probe_tx, probe_events) = adapters::netprobe::spawn();
 
     // Owner of prefs: writing goes through config.rs. Power off has no owner yet (slice 18).
     // Moonlight (hosts, pairing, apps, stream) goes to its owner thread.
@@ -41,8 +42,15 @@ fn main() {
             }
         }
         Request::PowerOff => eprintln!("luna: power off requested (no effect yet)"),
-        Request::RefreshNetwork | Request::WifiScan | Request::WifiConnect { .. } | Request::WifiForget { .. } => {
+        Request::RefreshNetwork
+        | Request::WifiScan
+        | Request::WifiConnect { .. }
+        | Request::WifiForget { .. }
+        | Request::NetApply(_) => {
             let _ = network_tx.send(req);
+        }
+        Request::NetProbe { .. } => {
+            let _ = probe_tx.send(req);
         }
         Request::RefreshHosts
         | Request::ListApps { .. }
@@ -54,7 +62,7 @@ fn main() {
     };
 
     let input_link = input::spawn(sys.overlay_hold_ms);
-    if let Err(e) = ui_bridge::run(core, &sys.renderer, sink, input_link, vec![moonlight_events, network_events]) {
+    if let Err(e) = ui_bridge::run(core, &sys.renderer, sink, input_link, vec![moonlight_events, network_events, probe_events]) {
         eprintln!("luna: {e}");
         std::process::exit(1);
     }

@@ -31,3 +31,13 @@ export struct WifiItem {
     saved: bool,
     connected: bool,
 }
+
+// One line of the connection test (Core::Check): `kind` 0 gateway, 1 DNS, 2 Internet, 3 PC. `state` 0 waiting,
+// 1 ok, 2 failed, 3 nothing to test (Core::Outcome). `reason` is the failure (Core::Reason, 0 none); `ms` the latency
+// of the PC line (-1 none).
+export struct TestItem {
+    kind: int,
+    state: int,
+    reason: int,
+    ms: int,
+}

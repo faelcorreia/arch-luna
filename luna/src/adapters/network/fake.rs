@@ -11,34 +11,36 @@ use zbus::blocking::connection::Builder;
 use zbus::blocking::Connection;
 use zbus::zvariant::{OwnedObjectPath, OwnedValue};
 
-const NM: &str = "org.freedesktop.NetworkManager";
+mod ip;
+
+pub(super) const NM: &str = "org.freedesktop.NetworkManager";
 const MANAGER: &str = "/org/freedesktop/NetworkManager";
 const DEVICE: &str = "/org/freedesktop/NetworkManager/Devices/1";
 const SETTINGS: &str = "/org/freedesktop/NetworkManager/Settings";
-const PROFILE_PREFIX: &str = "/org/freedesktop/NetworkManager/Settings/";
-const ACTIVE_PREFIX: &str = "/org/freedesktop/NetworkManager/ActiveConnection/";
+pub(super) const PROFILE_PREFIX: &str = "/org/freedesktop/NetworkManager/Settings/";
+pub(super) const ACTIVE_PREFIX: &str = "/org/freedesktop/NetworkManager/ActiveConnection/";
 const AP_PREFIX: &str = "/org/freedesktop/NetworkManager/AccessPoint/";
 /// The only password the fake accepts for a secured network.
 pub const FAKE_PSK: &str = "12345678";
 /// Profile and active connection slots (objects registered up front).
-const SLOTS: usize = 8;
+pub(super) const SLOTS: usize = 8;
 
 /// One access point: SSID, strength and the NM flags (privacy, WPA, RSN).
 #[derive(Clone)]
-struct Ap {
-    ssid: String,
-    strength: u8,
-    flags: u32,
-    wpa: u32,
-    rsn: u32,
+pub(super) struct Ap {
+    pub(super) ssid: String,
+    pub(super) strength: u8,
+    pub(super) flags: u32,
+    pub(super) wpa: u32,
+    pub(super) rsn: u32,
 }
 
 /// A profile as NetworkManager keeps it: the settings (no secret) and the password it was made with.
 #[derive(Clone)]
-struct Profile {
-    ssid: String,
-    dict: HashMap<String, HashMap<String, OwnedValue>>,
-    psk: Option<String>,
+pub(super) struct Profile {
+    pub(super) ssid: String,
+    pub(super) dict: HashMap<String, HashMap<String, OwnedValue>>,
+    pub(super) psk: Option<String>,
 }
 
 /// One connect attempt as the fake received it (`key_mgmt` from the dictionary, empty for an open network).
@@ -51,10 +53,10 @@ pub struct Attempt {
 }
 
 pub struct State {
-    aps: Vec<Ap>,
-    profiles: Vec<Option<Profile>>,
+    pub(super) aps: Vec<Ap>,
+    pub(super) profiles: Vec<Option<Profile>>,
     /// Active connections: the SSID, and whether it is activated (state 2) or failed (state 4).
-    active: Vec<Option<(String, bool)>>,
+    pub(super) active: Vec<Option<(String, bool)>>,
     pub attempts: Vec<Attempt>,
     pub scans: u32,
 }
@@ -119,13 +121,14 @@ fn build(state: Shared) -> Result<Connection, zbus::Error> {
     }
     for slot in 0..SLOTS {
         builder = builder
-            .serve_at(format!("{PROFILE_PREFIX}{}", slot + 1), SavedConn { state: state.clone(), slot })?
-            .serve_at(format!("{ACTIVE_PREFIX}{}", slot + 1), ActiveConn { state: state.clone(), slot })?;
+            .serve_at(format!("{PROFILE_PREFIX}{}", slot + 1), ip::SavedConn { state: state.clone(), slot })?
+            .serve_at(format!("{ACTIVE_PREFIX}{}", slot + 1), ip::ActiveConn { state: state.clone(), slot })?
+            .serve_at(format!("{}{}", ip::IP4_PREFIX, slot + 1), ip::Ip4 { state: state.clone(), slot })?;
     }
     builder.build()
 }
 
-fn path_of(prefix: &str, slot: usize) -> OwnedObjectPath {
+pub(super) fn path_of(prefix: &str, slot: usize) -> OwnedObjectPath {
     OwnedObjectPath::try_from(format!("{prefix}{}", slot + 1)).expect("valid object path")
 }
 
@@ -138,7 +141,7 @@ fn string_of(v: &OwnedValue) -> Option<String> {
 }
 
 /// The password in an `a{sa{sv}}` connection dictionary (the fake reads only what the owner sends).
-fn psk_of(dict: &HashMap<String, HashMap<String, OwnedValue>>) -> Option<String> {
+pub(super) fn psk_of(dict: &HashMap<String, HashMap<String, OwnedValue>>) -> Option<String> {
     string_of(dict.get("802-11-wireless-security")?.get("psk")?)
 }
 
@@ -154,6 +157,10 @@ fn is_open(state: &State, ssid: &str) -> bool {
 /// Activates `ssid` with `psk`: the fake accepts the right password (or an open network) and fails the rest.
 fn activate(state: &mut State, ssid: &str, psk: Option<&str>) -> Option<OwnedObjectPath> {
     let ok = psk.map_or(is_open(state, ssid), |p| p == FAKE_PSK);
+    // NetworkManager has one active connection per network: activating again replaces the old one.
+    for slot in state.active.iter_mut().filter(|a| a.as_ref().is_some_and(|(s, _)| s == ssid)) {
+        *slot = None;
+    }
     let slot = state.active.iter().position(Option::is_none)?;
     state.active[slot] = Some((ssid.to_string(), ok));
     Some(path_of(ACTIVE_PREFIX, slot))
@@ -177,6 +184,15 @@ impl Manager {
         vec![OwnedObjectPath::try_from(DEVICE).expect("valid path")]
     }
 
+    #[zbus(property)]
+    fn primary_connection(&self) -> OwnedObjectPath {
+        let Ok(state) = self.0.lock() else { return root() };
+        match state.active.iter().position(|a| matches!(a, Some((_, true)))) {
+            Some(slot) => path_of(ACTIVE_PREFIX, slot),
+            None => root(),
+        }
+    }
+
     fn add_and_activate_connection(
         &self,
         connection: HashMap<String, HashMap<String, OwnedValue>>,
@@ -193,8 +209,11 @@ impl Manager {
             .and_then(string_of)
             .unwrap_or_default();
         state.attempts.push(Attempt { ssid: ssid.clone(), psk: psk.clone(), hidden, key_mgmt });
+        // The stored settings keep the security section without its password: the password is a secret, kept apart.
         let mut dict = connection.clone();
-        dict.remove("802-11-wireless-security");
+        if let Some(security) = dict.get_mut("802-11-wireless-security") {
+            security.remove("psk");
+        }
         let slot = state.profiles.iter().position(Option::is_none).ok_or_else(|| zbus::fdo::Error::Failed("slots".into()))?;
         state.profiles[slot] = Some(Profile { ssid: ssid.clone(), dict, psk: psk.clone() });
         let active = activate(&mut state, &ssid, psk.as_deref()).ok_or_else(|| zbus::fdo::Error::Failed("slots".into()))?;
@@ -225,6 +244,11 @@ impl Device {
     fn device_type(&self) -> u32 {
         2
     }
+
+    #[zbus(property)]
+    fn hw_address(&self) -> String {
+        "02:00:00:00:00:01".into()
+    }
 }
 
 struct Wireless(Shared);
@@ -240,6 +264,12 @@ impl Wireless {
         if let Ok(mut s) = self.0.lock() {
             s.scans += 1;
         }
+    }
+
+    /// Bit rate in kb/s.
+    #[zbus(property)]
+    fn bitrate(&self) -> u32 {
+        866_000
     }
 
     #[zbus(property)]
@@ -284,6 +314,12 @@ impl AccessPointIface {
     fn rsn_flags(&self) -> u32 {
         self.ap().map_or(0, |a| a.rsn)
     }
+
+    /// MHz: the networks named "5G" are on 5 GHz, the others on 2.4 GHz.
+    #[zbus(property)]
+    fn frequency(&self) -> u32 {
+        if self.ap().is_some_and(|a| a.ssid.contains("5G")) { 5180 } else { 2437 }
+    }
 }
 
 impl AccessPointIface {
@@ -302,45 +338,6 @@ impl Settings_ {
     }
 }
 
-struct SavedConn {
-    state: Shared,
-    slot: usize,
-}
-
-#[zbus::interface(name = "org.freedesktop.NetworkManager.Settings.Connection")]
-impl SavedConn {
-    fn get_settings(&self) -> zbus::fdo::Result<HashMap<String, HashMap<String, OwnedValue>>> {
-        let state = self.state.lock().map_err(|_| zbus::fdo::Error::Failed("lock".into()))?;
-        state.profiles[self.slot]
-            .as_ref()
-            .map(|p| p.dict.clone())
-            .ok_or_else(|| zbus::fdo::Error::Failed("no profile".into()))
-    }
-
-    fn delete(&self) -> zbus::fdo::Result<()> {
-        let mut state = self.state.lock().map_err(|_| zbus::fdo::Error::Failed("lock".into()))?;
-        state.profiles[self.slot] = None;
-        Ok(())
-    }
-}
-
-struct ActiveConn {
-    state: Shared,
-    slot: usize,
-}
-
-#[zbus::interface(name = "org.freedesktop.NetworkManager.Connection.Active")]
-impl ActiveConn {
-    #[zbus(property)]
-    fn state(&self) -> u32 {
-        match self.state.lock().ok().and_then(|s| s.active[self.slot].clone()) {
-            Some((_, true)) => 2,
-            Some((_, false)) => 4,
-            None => 4,
-        }
-    }
-}
-
 /// The tests share the bus name of NetworkManager, so each one holds this lock while its fake is up.
 pub static SERIAL: Mutex<()> = Mutex::new(());
 
@@ -348,5 +345,5 @@ pub static SERIAL: Mutex<()> = Mutex::new(());
 pub fn online(state: &Shared) {
     let mut s = state.lock().unwrap();
     s.active[0] = Some(("Casa 5G".into(), true));
-    s.profiles[0] = Some(Profile { ssid: "Casa 5G".into(), dict: HashMap::new(), psk: Some(FAKE_PSK.into()) });
+    s.profiles[0] = Some(Profile { ssid: "Casa 5G".into(), dict: ip::profile_dict("Casa 5G"), psk: Some(FAKE_PSK.into()) });
 }

@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { HostItem, AppItem, KeyItem, WifiItem } from "types.slint";
+import { HostItem, AppItem, KeyItem, WifiItem, TestItem } from "types.slint";
 import { Header } from "components/header.slint";
 import { Keyboard } from "components/keyboard.slint";
 import { Home } from "screens/home.slint";
@@ -7,9 +7,11 @@ import { Settings } from "screens/settings.slint";
 import { Power } from "screens/power.slint";
 import { Pair } from "screens/pair.slint";
 import { Wifi } from "screens/wifi.slint";
+import { Netconf } from "screens/netconf.slint";
+import { NetForm } from "screens/netform.slint";
 
 export { Theme }
-export { HostItem, AppItem, KeyItem, WifiItem }
+export { HostItem, AppItem, KeyItem, WifiItem, TestItem }
 
 // Tab order = Core::Tab (0 Home, 1 Settings, 2 Power off). Actions = Core::Action (fixed order).
 // `focus-index` is the item of the screen, or -1 when the focus is on the tab bar.
@@ -53,6 +55,29 @@ export component MainWindow inherits Window {
     in property <int> wifi-status: 0;
     in property <string> wifi-attempt;
     in property <[WifiItem]> wifi-networks;
+    in property <string> net-summary;
+    // The Network screen (Core::NetconfState): open, its view (Core::NetconfView) and focus, the details of the link
+    // in use, the IP form (its values, error and apply state) and the connection test.
+    in property <bool> netconf-open: false;
+    in property <int> netconf-view: 0;
+    in property <int> netconf-focus: 0;
+    in property <bool> net-link: false;
+    in property <bool> net-wifi: false;
+    in property <string> net-name;
+    in property <int> net-signal: -1;
+    in property <int> net-frequency: -1;
+    in property <int> net-speed: -1;
+    in property <string> net-mac;
+    in property <string> net-ipv4;
+    in property <string> net-gateway;
+    in property <string> net-dns;
+    in property <string> net-ipv6;
+    in property <int> net-method: 0;
+    in property <int> net-apply: 0;
+    in property <[string]> net-values;
+    in property <int> net-error: 0;
+    in property <bool> net-testing: false;
+    in property <[TestItem]> net-lines;
     // Input action (0 Up, 1 Down, 2 Left, 3 Right, 4 Accept, 5 Back, 6 TabPrev, 7 TabNext, 8 Menu).
     callback action(int);
     // Printable text typed on a physical keyboard.
@@ -103,6 +128,7 @@ export component MainWindow inherits Window {
                 lang: root.lang;
                 scale-pct: root.scale-pct;
                 wifi-ssid: root.wifi-ssid;
+                net-summary: root.net-summary;
                 focus-index: root.focus-index;
             }
 
@@ -138,6 +164,40 @@ export component MainWindow inherits Window {
             status: root.wifi-status;
             attempt: root.wifi-attempt;
             networks: root.wifi-networks;
+        }
+
+        // The Network screen covers the window until B: details, Configure IP and the test (views 0, 1, 4).
+        if root.netconf-open && root.netconf-view != 2 && root.netconf-view != 3: Netconf {
+            width: root.width;
+            height: root.height;
+            view: root.netconf-view;
+            focus-index: root.netconf-focus;
+            link: root.net-link;
+            wifi: root.net-wifi;
+            link-name: root.net-name;
+            signal: root.net-signal;
+            frequency: root.net-frequency;
+            speed: root.net-speed;
+            mac: root.net-mac;
+            ipv4: root.net-ipv4;
+            gateway: root.net-gateway;
+            dns: root.net-dns;
+            ipv6: root.net-ipv6;
+            method: root.net-method;
+            apply: root.net-apply;
+            testing: root.net-testing;
+            lines: root.net-lines;
+        }
+
+        // The manual IP and manual DNS forms (views 2 and 3), with the values and the checks of the core.
+        if root.netconf-open && (root.netconf-view == 2 || root.netconf-view == 3): NetForm {
+            width: root.width;
+            height: root.height;
+            kind: root.netconf-view == 2 ? 0 : 1;
+            values: root.net-values;
+            focus-index: root.netconf-focus;
+            error: root.net-error;
+            apply: root.net-apply;
         }
 
         // The virtual keyboard covers the screen while it is open.

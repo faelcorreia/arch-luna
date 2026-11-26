@@ -1,6 +1,8 @@
 //! Shared types of the core: intents, tabs, focus, the data the owners send, and the requests back to them.
 //! This file imports nothing from the core; every domain file may import it.
 
+use std::net::Ipv4Addr;
+
 /// Input intent (see the input layer table in ARCH.md).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
@@ -123,6 +125,93 @@ pub struct NetSnapshot {
     pub wifi: bool,
     pub networks: Vec<Network>,
     pub connected: Option<String>,
+    /// The connection in use, for the Network screen (`None` when there is no link).
+    pub link: Option<ActiveLink>,
+}
+
+/// Wired or Wi-Fi: the Network screen shows the Wi-Fi fields (SSID, signal, frequency) only for Wi-Fi.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum LinkKind {
+    #[default]
+    Wired,
+    Wifi,
+}
+
+/// The connection in use as the Network screen shows it. IPv4 and DNS are the ones in use (from DHCP or fixed).
+/// `manual` and `manual_dns` say how the profile is set: a fixed address, or fixed DNS with DHCP for the rest.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ActiveLink {
+    pub kind: LinkKind,
+    /// SSID for Wi-Fi, the connection name for wired.
+    pub name: String,
+    /// Wi-Fi: 0 to 100. Wired: none.
+    pub signal: Option<u8>,
+    pub frequency_mhz: Option<u32>,
+    /// Link speed in Mb/s (wired speed, or the Wi-Fi bit rate).
+    pub speed_mbps: Option<u32>,
+    pub mac: String,
+    pub address: Option<(Ipv4Addr, u8)>,
+    pub gateway: Option<Ipv4Addr>,
+    pub dns: Vec<Ipv4Addr>,
+    pub ipv6: Option<String>,
+    pub manual: bool,
+    pub manual_dns: bool,
+}
+
+/// How the IPv4 of the connection in use is set. `Manual` and `ManualDns` are checked by `core/netconf/form.rs`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum IpConfig {
+    /// Automatic (DHCP) for address, gateway and DNS: the profile goes back to `auto`.
+    Auto,
+    /// A fixed address, prefix, gateway and up to two DNS servers.
+    Manual { address: Ipv4Addr, prefix: u8, gateway: Ipv4Addr, dns: Vec<Ipv4Addr> },
+    /// DHCP keeps the address and the gateway; only the DNS servers are fixed (an empty list is DHCP's DNS).
+    ManualDns { dns: Vec<Ipv4Addr> },
+}
+
+/// The fields of the Manual IP form (and the DNS of the Manual DNS form).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NetField {
+    Address,
+    Prefix,
+    Gateway,
+    Dns1,
+    Dns2,
+}
+
+/// The lines of the connection test, in the order the screen shows them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Check {
+    Gateway,
+    Dns,
+    Internet,
+    Host,
+}
+
+/// Why a line of the test failed. The text is translated in the `.slint` files.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reason {
+    /// No answer in time (for the gateway: neither port 80 nor 53 answered).
+    Timeout,
+    /// The network refused the connection or has no route.
+    Unreachable,
+    /// The host answered with "connection refused" (it is there, but nothing listens on the port).
+    Refused,
+    NotResolved,
+    /// NetworkManager: no link at all.
+    Offline,
+    /// NetworkManager: a link, but no internet.
+    NoInternet,
+    /// NetworkManager: a captive portal is in the way.
+    Portal,
+}
+
+/// The result of one line of the test. `Skipped` is a line with no target (no gateway, no PC known).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Outcome {
+    Ok { ms: Option<u32> },
+    Failed(Reason),
+    Skipped,
 }
 
 /// A secret (the Wi-Fi password). Its `Debug` prints `Secret(***)`, so a request logged with `{:?}` never shows it.
@@ -175,6 +264,11 @@ pub enum Request {
     WifiConnect { ssid: String, password: Option<Secret>, hidden: bool },
     /// Remove the saved profiles of a network. Answer: `Event::Network`.
     WifiForget { ssid: String },
+    /// Set the IPv4 of the connection in use and reactivate it. Answer: `Event::NetApplied`, then `Event::ConfigDirty`
+    /// on success, then `Event::Network`.
+    NetApply(IpConfig),
+    /// Probe the gateway, DNS and the PC (TCP connect only, no ICMP). Answer: `Event::NetProbes`.
+    NetProbe { gateway: Option<Ipv4Addr>, host: Option<String> },
 }
 
 /// What an intent on the Wi-Fi screen asks for: requests to the owner, or a keyboard to open (`nav` opens it,
@@ -184,6 +278,14 @@ pub enum WifiAction {
     Requests(Vec<Request>),
     TypeName,
     TypePassword,
+}
+
+/// What an intent on the Network screen asks for: requests to the owner, or a keyboard to open with the field's
+/// current text (`nav` opens it, because the keyboard is another domain).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NetconfAction {
+    Requests(Vec<Request>),
+    Type { field: NetField, text: String },
 }
 
 /// Result of an effect owner, sent back to the core. It is the owner's fresh read, not a diff.
@@ -207,6 +309,10 @@ pub enum Event {
     WifiResult { ssid: String, connected: bool },
     /// No connection `network_timeout_s` after boot: the Wi-Fi screen may open (the core checks its last read).
     BootNetworkTimeout,
+    /// The IPv4 change ended: `ok` is true only when the connection is active again with it.
+    NetApplied { ok: bool },
+    /// The probes of the connection test (the Internet line is the NetworkManager check, not a probe).
+    NetProbes { gateway: Outcome, dns: Outcome, host: Outcome },
 }
 
 #[cfg(test)]

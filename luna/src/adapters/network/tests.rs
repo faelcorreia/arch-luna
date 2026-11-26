@@ -2,7 +2,7 @@
 //! loop. The D-Bus side is tested against the fake NetworkManager in `network/fake.rs`.
 
 use super::{serve, Nm, Settings};
-use crate::core::{Connectivity, Event, NetSnapshot, Network, Request, Secret};
+use crate::core::{Connectivity, Event, IpConfig, NetSnapshot, Network, Request, Secret};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 use std::time::Duration;
@@ -20,7 +20,7 @@ impl Nm for FakeNm {
     fn snapshot(&mut self) -> Result<NetSnapshot, String> {
         let connectivity = if self.online { Connectivity::Limited } else { Connectivity::Offline };
         let networks = vec![Network { ssid: "Casa".into(), strength: 70, secured: true, saved: false }];
-        Ok(NetSnapshot { connectivity, wifi: true, networks, connected: None })
+        Ok(NetSnapshot { connectivity, wifi: true, networks, connected: None, link: None })
     }
     fn scan(&mut self) -> Result<(), String> {
         self.calls.push("scan".into());
@@ -36,6 +36,10 @@ impl Nm for FakeNm {
     fn forget(&mut self, ssid: &str) -> Result<(), String> {
         self.calls.push(format!("forget {ssid}"));
         Ok(())
+    }
+    fn apply_ip(&mut self, config: &IpConfig, _: Duration) -> Result<bool, String> {
+        self.calls.push(format!("apply {}", matches!(config, IpConfig::Auto)));
+        Ok(self.connect_ok)
     }
 }
 
@@ -139,4 +143,23 @@ fn a_link_before_the_boot_wait_reports_no_timeout() {
     drop(ev_tx);
     closer.join().unwrap();
     assert!(!ev_rx.iter().any(|e| e == Event::BootNetworkTimeout));
+}
+
+#[test]
+fn an_ip_change_reports_the_result_then_config_and_a_read() {
+    let mut nm = FakeNm { connect_ok: true, ..FakeNm::default() };
+    let events = run(&mut nm, Duration::ZERO, vec![Request::NetApply(IpConfig::Auto)]);
+    assert!(matches!(events[0], Event::Network(_)), "first read at start");
+    assert_eq!(events[1], Event::NetApplied { ok: true });
+    assert_eq!(events[2], Event::ConfigDirty);
+    assert!(matches!(events[3], Event::Network(_)));
+    assert_eq!(nm.calls, vec!["apply true".to_string()]);
+}
+
+#[test]
+fn a_refused_ip_change_reports_no_config_dirty() {
+    let mut nm = FakeNm { connect_ok: false, ..FakeNm::default() };
+    let events = run(&mut nm, Duration::ZERO, vec![Request::NetApply(IpConfig::Auto)]);
+    assert_eq!(events[1], Event::NetApplied { ok: false });
+    assert!(!events.contains(&Event::ConfigDirty));
 }

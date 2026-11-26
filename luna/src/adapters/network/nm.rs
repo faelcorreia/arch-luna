@@ -4,7 +4,7 @@
 
 use super::proxies::*;
 use super::Nm;
-use crate::core::{Connectivity, NetSnapshot, Network, Request, Secret};
+use crate::core::{Connectivity, IpConfig, NetSnapshot, Network, Request, Secret};
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::Read;
@@ -32,7 +32,7 @@ const POLL: Duration = Duration::from_millis(250);
 /// NetworkManager on the system bus (`DBUS_SYSTEM_BUS_ADDRESS` is honored, so the dev container can point it at a
 /// fake). The signal thread turns NetworkManager's signals into `RefreshNetwork`.
 pub struct Dbus {
-    conn: Connection,
+    pub(super) conn: Connection,
 }
 
 impl Dbus {
@@ -48,7 +48,7 @@ impl Dbus {
         Dbus { conn }
     }
 
-    fn manager(&self) -> Result<ManagerProxyBlocking<'_>, String> {
+    pub(super) fn manager(&self) -> Result<ManagerProxyBlocking<'_>, String> {
         ManagerProxyBlocking::new(&self.conn).map_err(err)
     }
 
@@ -75,7 +75,7 @@ impl Dbus {
         Ok(0)
     }
 
-    fn wireless(&self, dev: &OwnedObjectPath) -> Result<WirelessProxyBlocking<'_>, String> {
+    pub(super) fn wireless(&self, dev: &OwnedObjectPath) -> Result<WirelessProxyBlocking<'_>, String> {
         WirelessProxyBlocking::builder(&self.conn).path(dev.clone()).map_err(err)?.build().map_err(err)
     }
 
@@ -94,7 +94,7 @@ impl Dbus {
     }
 
     /// Waits until the connection is activated (true) or deactivated (false), for at most `wait`.
-    fn wait_active(&self, path: &OwnedObjectPath, wait: Duration) -> Result<bool, String> {
+    pub(super) fn wait_active(&self, path: &OwnedObjectPath, wait: Duration) -> Result<bool, String> {
         let proxy = ActiveConnectionProxyBlocking::builder(&self.conn).path(path.clone()).map_err(err)?.build().map_err(err)?;
         let polls = (wait.as_millis() / POLL.as_millis()).max(1);
         for _ in 0..polls {
@@ -112,8 +112,13 @@ impl Nm for Dbus {
     fn snapshot(&mut self) -> Result<NetSnapshot, String> {
         let manager = self.manager()?;
         let connectivity = connectivity(manager.connectivity().map_err(err)?, manager.state().map_err(err)?);
+        // The connection in use is read on its own: a link that cannot be read is no link for the screen, not an error.
+        let link = self.active_link().unwrap_or_else(|e| {
+            eprintln!("luna: network details: {e}");
+            None
+        });
         let Some(dev) = self.wifi_device()? else {
-            return Ok(NetSnapshot { connectivity, ..NetSnapshot::default() });
+            return Ok(NetSnapshot { connectivity, link, ..NetSnapshot::default() });
         };
         let wireless = self.wireless(&dev)?;
         let saved: Vec<String> = self.profiles()?.into_iter().map(|(_, ssid)| ssid).collect();
@@ -135,7 +140,7 @@ impl Nm for Dbus {
                 Some(String::from_utf8_lossy(&ap.ssid().map_err(err)?).into_owned())
             }
         };
-        Ok(NetSnapshot { connectivity, wifi: true, networks: sorted(found), connected })
+        Ok(NetSnapshot { connectivity, wifi: true, networks: sorted(found), connected, link })
     }
 
     fn scan(&mut self) -> Result<(), String> {
@@ -172,6 +177,10 @@ impl Nm for Dbus {
         Ok(up)
     }
 
+    fn apply_ip(&mut self, config: &IpConfig, wait: Duration) -> Result<bool, String> {
+        Dbus::apply_ip(self, config, wait)
+    }
+
     fn forget(&mut self, ssid: &str) -> Result<(), String> {
         for (profile, name) in self.profiles()? {
             if name == ssid {
@@ -201,7 +210,7 @@ fn watch(conn: Connection, wake: Sender<Request>) {
     }
 }
 
-fn err(e: impl std::fmt::Display) -> String {
+pub(super) fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
 

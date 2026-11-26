@@ -1,0 +1,174 @@
+import { Theme } from "../theme.slint";
+import { ListRow } from "../components/list_row.slint";
+import { InfoLine } from "../components/info_line.slint";
+import { TestItem } from "../types.slint";
+
+// Network screen (Settings > Network), drawn over the window until B. `view` is Core::NetconfView: 0 details,
+// 1 Configure IP, 4 connection test (the manual forms are in netform.slint). `focus-index` is the item of the view.
+// `method`: 0 automatic, 1 manual address, 2 manual DNS. `apply`: 0 idle, 1 applying, 2 applied, 3 refused.
+export component Netconf inherits Rectangle {
+    in property <int> view: 0;
+    in property <int> focus-index: 0;
+    in property <bool> link: false;
+    in property <bool> wifi: false;
+    in property <string> link-name;
+    in property <int> signal: -1;
+    in property <int> frequency: -1;
+    in property <int> speed: -1;
+    in property <string> mac;
+    in property <string> ipv4;
+    in property <string> gateway;
+    in property <string> dns;
+    in property <string> ipv6;
+    in property <int> method: 0;
+    in property <int> apply: 0;
+    in property <bool> testing: false;
+    in property <[TestItem]> lines;
+
+    background: @linear-gradient(180deg, Theme.background-top 0%, Theme.background-base 100%);
+
+    VerticalLayout {
+        padding: 40px * Theme.scale;
+        spacing: 14px * Theme.scale;
+
+        Text {
+            text: view == 4 ? @tr("Test connection") : view == 1 ? @tr("Configure IP") : @tr("Network");
+            color: Theme.moon;
+            font-size: 40px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+
+        // Details: the connection in use, then the two actions side by side.
+        if view == 0 && !link: Text {
+            text: @tr("No connection in use.");
+            color: Theme.alert;
+            font-size: 26px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+        if view == 0 && link: Rectangle {
+            background: Theme.steel;
+            border-radius: 14px;
+            VerticalLayout {
+                padding: 22px * Theme.scale;
+                spacing: 2px * Theme.scale;
+                InfoLine { label: @tr("Type"); value: wifi ? @tr("Wi-Fi") : @tr("Wired"); }
+                InfoLine { label: wifi ? @tr("Wi-Fi network") : @tr("Connection"); value: link-name; }
+                if wifi && signal >= 0: InfoLine { label: @tr("Signal"); value: "\{signal} %"; }
+                if wifi && frequency >= 0: InfoLine {
+                    label: @tr("Frequency");
+                    value: frequency >= 5000 ? "\{frequency} MHz (5 GHz)" : "\{frequency} MHz (2.4 GHz)";
+                }
+                if speed >= 0: InfoLine { label: @tr("Link speed"); value: "\{speed} Mb/s"; }
+                InfoLine { label: @tr("MAC"); value: mac; }
+                InfoLine { label: @tr("IPv4 address"); value: ipv4 == "" ? @tr("none") : ipv4; }
+                InfoLine { label: @tr("Gateway"); value: gateway == "" ? @tr("none") : gateway; }
+                InfoLine { label: @tr("DNS in use"); value: dns == "" ? @tr("none") : dns; }
+                if ipv6 != "": InfoLine { label: @tr("IPv6 address"); value: ipv6; }
+                InfoLine {
+                    label: @tr("IP setting");
+                    value: method == 1 ? @tr("Manual address") : method == 2 ? @tr("Manual DNS, DHCP address") : @tr("Automatic (DHCP)");
+                }
+            }
+        }
+        if view == 0 && apply == 2: Text {
+            text: @tr("IP settings applied.");
+            color: Theme.glow;
+            font-size: 24px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+        if view == 0 && apply == 3: Text {
+            text: @tr("Could not apply. The connection did not come back with these settings.");
+            color: Theme.alert;
+            font-size: 24px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        if view == 0: HorizontalLayout {
+            spacing: 16px * Theme.scale;
+            ListRow { label: @tr("Configure IP"); value: ""; focused: focus-index == 0; }
+            ListRow { label: @tr("Test connection"); value: ""; focused: focus-index == 1; }
+        }
+
+        // Configure IP: automatic, manual address, manual DNS.
+        if view == 1: ListRow {
+            label: @tr("Automatic (DHCP)");
+            value: method == 0 ? @tr("In use") : "";
+            focused: focus-index == 0;
+        }
+        if view == 1: ListRow {
+            label: @tr("Manual IP");
+            value: method == 1 ? @tr("In use") : "";
+            focused: focus-index == 1;
+        }
+        if view == 1: ListRow {
+            label: @tr("Manual DNS (DHCP kept)");
+            value: method == 2 ? @tr("In use") : "";
+            focused: focus-index == 2;
+        }
+        if view == 1 && apply == 1: Text {
+            text: @tr("Applying...");
+            color: Theme.glow;
+            font-size: 24px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+        if view == 1 && apply == 3: Text {
+            text: @tr("Could not apply. The connection did not come back with these settings.");
+            color: Theme.alert;
+            font-size: 24px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+
+        // Connection test: gateway, DNS, Internet (NetworkManager) and the PC on TCP 47989.
+        if view == 4: Rectangle {
+            background: Theme.steel;
+            border-radius: 14px;
+            VerticalLayout {
+                padding: 22px * Theme.scale;
+                spacing: 8px * Theme.scale;
+                for line in lines: HorizontalLayout {
+                    spacing: 16px * Theme.scale;
+                    height: 44px * Theme.scale;
+                    Text {
+                        text: line.kind == 0 ? @tr("Gateway (router)") : line.kind == 1 ? @tr("DNS") : line.kind == 2 ? @tr("Internet") : @tr("PC (Moonlight)");
+                        width: 360px * Theme.scale;
+                        color: Theme.moon;
+                        font-size: 26px * Theme.scale;
+                        font-family: Theme.font;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: line.state == 0 ? @tr("Testing...")
+                            : line.state == 1 ? (line.ms >= 0 ? @tr("OK") + ", \{line.ms} ms" : @tr("OK"))
+                            : line.state == 2 ? (line.reason == 1 ? @tr("Failed: no answer (timeout)")
+                                : line.reason == 2 ? @tr("Failed: unreachable")
+                                : line.reason == 3 ? @tr("Failed: refused, nothing answers on the port")
+                                : line.reason == 4 ? @tr("Failed: name not resolved")
+                                : line.reason == 5 ? @tr("Failed: no link")
+                                : line.reason == 6 ? @tr("Failed: connected, but no internet")
+                                : @tr("Failed: sign-in page in the way"))
+                            : @tr("Nothing to test");
+                        color: line.state == 1 ? Theme.glow : line.state == 2 ? Theme.alert : Theme.shadow;
+                        font-size: 26px * Theme.scale;
+                        font-family: Theme.font;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+        if view == 4: ListRow {
+            label: testing ? @tr("Testing...") : @tr("Test again");
+            value: "";
+            focused: focus-index == 0;
+        }
+
+        Rectangle { vertical-stretch: 1; }
+    }
+}

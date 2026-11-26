@@ -8,7 +8,7 @@ fn net(ssid: &str, secured: bool, saved: bool) -> Network {
 }
 
 fn snapshot(conn: Connectivity, networks: Vec<Network>) -> Event {
-    Event::Network(NetSnapshot { connectivity: conn, wifi: true, networks, connected: None })
+    Event::Network(NetSnapshot { connectivity: conn, wifi: true, networks, connected: None, link: None })
 }
 
 /// Settings with the Wi-Fi row (item 2) focused, the screen not open.

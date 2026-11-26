@@ -9,6 +9,7 @@ mod address;
 mod hosts;
 mod keyboard;
 mod nav;
+mod netconf;
 mod network;
 mod overlay;
 mod pairing;
@@ -19,9 +20,13 @@ mod types;
 
 pub use hosts::{AppsState, APP_COLUMNS};
 pub use keyboard::{Key, KeyKind, Mode, Purpose};
+pub use netconf::{FormError, FormKind, NetconfState, View as NetconfView};
 pub use network::{Opened, Status as WifiStatus};
 pub use pairing::PairState;
-pub use types::{Action, App, AppsError, Connectivity, Event, Focus, Host, NetSnapshot, Network, Request, Secret};
+pub use types::{
+    ActiveLink, Action, App, AppsError, Check, Connectivity, Event, Focus, Host, IpConfig, LinkKind, NetField, NetSnapshot,
+    Network, Outcome, Reason, Request, Secret,
+};
 
 use types::Tab;
 
@@ -48,6 +53,8 @@ pub struct Core {
     keyboard: Option<keyboard::Keyboard>,
     /// Wi-Fi: the last read of the network owner, the Wi-Fi screen and its connect attempt.
     net: network::NetState,
+    /// The Network screen (Settings row 3): details, Configure IP and the connection test.
+    netconf: netconf::NetconfState,
 }
 
 impl Core {
@@ -71,6 +78,7 @@ impl Core {
             config_dirty: false,
             keyboard: None,
             net: network::NetState::default(),
+            netconf: netconf::NetconfState::default(),
         }
     }
 }

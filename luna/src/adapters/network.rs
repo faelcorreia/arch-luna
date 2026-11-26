@@ -4,6 +4,8 @@
 //! comes from the read. The D-Bus calls are in `network/nm.rs`; this file talks to them through the `Nm` trait, so
 //! the loop is tested with a fake (`network/tests.rs`). A test fake of NetworkManager is in `network/fake.rs`.
 
+mod details;
+mod ip;
 mod nm;
 mod proxies;
 #[cfg(test)]
@@ -13,7 +15,7 @@ mod dbus_tests;
 #[cfg(test)]
 mod tests;
 
-use crate::core::{Event, NetSnapshot, Request, Secret};
+use crate::core::{Event, IpConfig, NetSnapshot, Request, Secret};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -38,6 +40,8 @@ pub trait Nm {
     /// removed). `password` None is an open network, or the saved profile of that SSID.
     fn connect(&mut self, ssid: &str, password: Option<&Secret>, hidden: bool, wait: Duration) -> Result<bool, String>;
     fn forget(&mut self, ssid: &str) -> Result<(), String>;
+    /// Sets the IPv4 of the connection in use and activates it again. `Ok(false)` when it is not active again in time.
+    fn apply_ip(&mut self, config: &IpConfig, wait: Duration) -> Result<bool, String>;
 }
 
 /// Starts the owner thread. The receiver gets `Event`s; requests (and the signal wake-ups from NetworkManager) go
@@ -120,6 +124,19 @@ fn handle(req: Request, nm: &mut dyn Nm, out: &Sender<Event>, online: &mut bool)
             }
             read(nm, out, online)
         }
+        Request::NetApply(config) => {
+            let ok = nm.apply_ip(&config, CONNECT_WAIT).unwrap_or_else(|e| {
+                eprintln!("luna: network apply: {e}");
+                false
+            });
+            if out.send(Event::NetApplied { ok }).is_err() {
+                return false;
+            }
+            if ok && out.send(Event::ConfigDirty).is_err() {
+                return false;
+            }
+            read(nm, out, online)
+        }
         _ => true,
     }
 }
@@ -148,6 +165,9 @@ impl Nm for Unavailable {
         Err("NetworkManager is not available".into())
     }
     fn forget(&mut self, _: &str) -> Result<(), String> {
+        Err("NetworkManager is not available".into())
+    }
+    fn apply_ip(&mut self, _: &IpConfig, _: Duration) -> Result<bool, String> {
         Err("NetworkManager is not available".into())
     }
 }

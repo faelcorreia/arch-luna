@@ -1,0 +1,26 @@
+import { Theme } from "../theme.slint";
+
+// One label and value of the connection details (the Network screen).
+export component InfoLine inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> value;
+    height: 36px * Theme.scale;
+    spacing: 16px * Theme.scale;
+    Text {
+        text: label;
+        width: 300px * Theme.scale;
+        color: Theme.shadow;
+        font-size: 24px * Theme.scale;
+        font-family: Theme.font;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    Text {
+        text: value;
+        color: Theme.moon;
+        font-size: 24px * Theme.scale;
+        font-family: Theme.font;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}

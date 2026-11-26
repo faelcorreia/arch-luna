@@ -1,12 +1,14 @@
 import { Theme } from "../theme.slint";
 import { ListRow } from "../components/list_row.slint";
 
-// Settings: language (item 0), text size (item 1) and Wi-Fi (item 2, opens the Wi-Fi screen). Left/right change a
-// value; Enter toggles the language. `wifi-ssid` is the network in use ("" when there is none).
+// Settings: language (item 0), text size (item 1), Wi-Fi (item 2, opens the Wi-Fi screen) and Network (item 3, opens
+// the Network screen). Left/right change a value; Enter toggles the language. `wifi-ssid` is the network in use ("" when
+// there is none); `net-summary` is its IPv4 address ("" when there is none).
 export component Settings inherits VerticalLayout {
     in property <string> lang;
     in property <int> scale-pct: 100;
     in property <string> wifi-ssid;
+    in property <string> net-summary;
     in property <int> focus-index: 0;
     spacing: 16px * Theme.scale;
     ListRow {
@@ -23,6 +25,11 @@ export component Settings inherits VerticalLayout {
         label: @tr("Wi-Fi");
         value: wifi-ssid == "" ? @tr("Not connected") : wifi-ssid;
         focused: focus-index == 2;
+    }
+    ListRow {
+        label: @tr("Network");
+        value: net-summary == "" ? @tr("Not connected") : net-summary;
+        focused: focus-index == 3;
     }
     Rectangle { vertical-stretch: 1; }
 }

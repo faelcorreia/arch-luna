@@ -12,7 +12,9 @@
   shown). `SHOT_NET=fake` runs the fake NetworkManager (`cargo test serve_for_screenshots -- --ignored`) on the session
   bus and points Luna's system bus at it; it needs the call under `dbus-run-session`, and `FAKE_NM_ONLINE=1` starts it
   connected to "Casa 5G". Wi-Fi screen: `Tab Down Down Down Return` opens it from Settings; `Return` on a secured
-  network opens the password keyboard. Example:
+  network opens the password keyboard. Network screen: `Tab Down Down Down Down Return` (details); `Return` on Configure IP,
+  `Down Return` on Manual IP, then `Return` on the form opens the Manual IP form; `Down Return` on the details is the
+  connection test. With `SHOT_NET=fake FAKE_NM_ONLINE=1` the link is "Casa 5G" (DHCP, gateway 192.168.0.1). Example:
   `luna/scripts/dev-container.sh 'dbus-run-session -- bash -c "SHOT_NET=fake SHOT_NET_TIMEOUT=10 SHOT_WAIT=8 scripts/shot.sh en /shots/boot.png"'`.
 - `flow-check.sh`: with `fake-moonlight`, checks that the window is minimized during a stream and comes back focused and
   fullscreen with the app played, and that pairing writes `srvcert`. Its config has `network_timeout_s = 0`, so the boot

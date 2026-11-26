@@ -208,3 +208,180 @@ msgstr "Use de 8 a 63 caracteres, ou nada para rede aberta."
 
 msgid "Password for {}"
 msgstr "Senha de {}"
+
+msgid "Network"
+msgstr "Rede"
+
+msgid "No connection in use."
+msgstr "Nenhuma conexão em uso."
+
+msgid "Wired"
+msgstr "Cabo"
+
+msgid "Wi-Fi network"
+msgstr "Rede Wi-Fi"
+
+msgid "Connection"
+msgstr "Conexão"
+
+msgid "Signal"
+msgstr "Sinal"
+
+msgid "Frequency"
+msgstr "Frequência"
+
+msgid "Link speed"
+msgstr "Velocidade do link"
+
+msgid "MAC"
+msgstr "MAC"
+
+msgid "IPv4 address"
+msgstr "Endereço IPv4"
+
+msgid "Gateway"
+msgstr "Gateway"
+
+msgid "DNS in use"
+msgstr "DNS em uso"
+
+msgid "IPv6 address"
+msgstr "Endereço IPv6"
+
+msgid "IP setting"
+msgstr "Configuração de IP"
+
+msgid "Manual address"
+msgstr "Endereço manual"
+
+msgid "Manual DNS, DHCP address"
+msgstr "DNS manual, endereço por DHCP"
+
+msgid "Automatic (DHCP)"
+msgstr "Automático (DHCP)"
+
+msgid "none"
+msgstr "nenhum"
+
+msgid "IP settings applied."
+msgstr "Configuração de IP aplicada."
+
+msgid "Could not apply. The connection did not come back with these settings."
+msgstr "Não foi possível aplicar. A conexão não voltou com estas configurações."
+
+msgid "Configure IP"
+msgstr "Configurar IP"
+
+msgid "Test connection"
+msgstr "Testar conexão"
+
+msgid "Applying..."
+msgstr "Aplicando..."
+
+msgid "Manual IP"
+msgstr "IP manual"
+
+msgid "Manual DNS (DHCP kept)"
+msgstr "DNS manual (IP por DHCP)"
+
+msgid "In use"
+msgstr "Em uso"
+
+msgid "Gateway (router)"
+msgstr "Gateway (roteador)"
+
+msgid "DNS"
+msgstr "DNS"
+
+msgid "Internet"
+msgstr "Internet"
+
+msgid "PC (Moonlight)"
+msgstr "PC (Moonlight)"
+
+msgid "Testing..."
+msgstr "Testando..."
+
+msgid "Failed: no answer (timeout)"
+msgstr "Falhou: sem resposta (tempo esgotado)"
+
+msgid "Failed: unreachable"
+msgstr "Falhou: inalcançável"
+
+msgid "Failed: refused, nothing answers on the port"
+msgstr "Falhou: recusado, nada responde nesta porta"
+
+msgid "Failed: name not resolved"
+msgstr "Falhou: nome não resolvido"
+
+msgid "Failed: no link"
+msgstr "Falhou: sem conexão"
+
+msgid "Failed: connected, but no internet"
+msgstr "Falhou: conectado, mas sem internet"
+
+msgid "Failed: sign-in page in the way"
+msgstr "Falhou: página de login no caminho"
+
+msgid "Nothing to test"
+msgstr "Nada para testar"
+
+msgid "Test again"
+msgstr "Testar de novo"
+
+msgid "Manual DNS"
+msgstr "DNS manual"
+
+msgid "The address is fixed. Enter it, the prefix (8 to 30) and the gateway."
+msgstr "O endereço é fixo. Informe o endereço, o prefixo (8 a 30) e o gateway."
+
+msgid "The address stays on DHCP. Enter up to two DNS servers."
+msgstr "O endereço continua por DHCP. Informe até dois servidores DNS."
+
+msgid "IP address"
+msgstr "Endereço IP"
+
+msgid "Prefix (bits)"
+msgstr "Prefixo (bits)"
+
+msgid "DNS 1"
+msgstr "DNS 1"
+
+msgid "DNS 2"
+msgstr "DNS 2"
+
+msgid "Apply"
+msgstr "Aplicar"
+
+msgid "not set"
+msgstr "não definido"
+
+msgid "Enter an IPv4 address, like 192.168.0.20."
+msgstr "Informe um endereço IPv4, como 192.168.0.20."
+
+msgid "The prefix is a number from 8 to 30, like 24."
+msgstr "O prefixo é um número de 8 a 30, como 24."
+
+msgid "Enter the gateway address, like 192.168.0.1."
+msgstr "Informe o endereço do gateway, como 192.168.0.1."
+
+msgid "The gateway must be another address of the same network as the IP address."
+msgstr "O gateway precisa ser outro endereço da mesma rede do endereço IP."
+
+msgid "A DNS server must be an IPv4 address, like 1.1.1.1."
+msgstr "Um servidor DNS precisa ser um endereço IPv4, como 1.1.1.1."
+
+msgid "A number from 8 to 30, like 24"
+msgstr "Um número de 8 a 30, como 24"
+
+msgid "IPv4 address, like 192.168.0.20"
+msgstr "Endereço IPv4, como 192.168.0.20"
+
+msgid "Use a number from 8 to 30."
+msgstr "Use um número de 8 a 30."
+
+msgid "Not a valid IPv4 address."
+msgstr "Não é um endereço IPv4 válido."
+
+msgid "Type"
+msgstr "Tipo"

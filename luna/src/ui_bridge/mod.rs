@@ -5,12 +5,13 @@
 //! stream runs).
 
 mod home;
+mod netconf;
 mod network;
 mod pair;
 mod power;
 mod settings;
 
-use crate::core::{Action, Core, Event, Focus, Key, KeyKind, Mode, Purpose, Request};
+use crate::core::{Action, Core, Event, Focus, Key, KeyKind, Mode, NetField, Purpose, Request};
 use crate::input::{InputEvent, Link};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -153,6 +154,7 @@ fn draw(w: &MainWindow, core: &Core, applied_lang: &RefCell<String>) {
     });
     home::draw(w, core);
     network::draw(w, core);
+    netconf::draw(w, core);
     pair::draw(w, core);
     draw_keyboard(w, core);
     settings::draw(w, core);
@@ -182,6 +184,11 @@ fn draw_keyboard(w: &MainWindow, core: &Core) {
         Purpose::AddHost => 0,
         Purpose::WifiHidden => 1,
         Purpose::WifiPassword => 2,
+        Purpose::NetField(NetField::Address) => 3,
+        Purpose::NetField(NetField::Prefix) => 4,
+        Purpose::NetField(NetField::Gateway) => 5,
+        Purpose::NetField(NetField::Dns1) => 6,
+        Purpose::NetField(NetField::Dns2) => 7,
     });
     w.set_kb_mode(match kb.mode() {
         Mode::Text => 0,

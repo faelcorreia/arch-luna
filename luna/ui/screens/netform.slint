@@ -1,0 +1,96 @@
+import { Theme } from "../theme.slint";
+
+// One field of the form: label on the left, the value (or "not set") on the right.
+component FieldRow inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    in property <bool> focused;
+    // An action row (Apply) has no value.
+    in property <bool> action: false;
+    height: 64px * Theme.scale;
+    border-radius: 14px;
+    background: Theme.steel;
+    border-width: 3px;
+    border-color: focused ? Theme.glow : Theme.steel;
+    HorizontalLayout {
+        padding-left: 24px * Theme.scale;
+        padding-right: 24px * Theme.scale;
+        Text {
+            text: label;
+            color: Theme.moon;
+            font-size: 24px * Theme.scale;
+            font-family: Theme.font;
+            vertical-alignment: center;
+        }
+        Rectangle { horizontal-stretch: 1; }
+        if !action: Text {
+            text: value == "" ? @tr("not set") : value;
+            color: Theme.shadow;
+            font-size: 24px * Theme.scale;
+            font-family: Theme.font;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+component ErrorText inherits Text {
+    color: Theme.alert;
+    font-size: 22px * Theme.scale;
+    font-family: Theme.font;
+    horizontal-alignment: center;
+    wrap: word-wrap;
+}
+
+// Manual IP (kind 0: address, prefix, gateway, DNS 1, DNS 2) and Manual DNS (kind 1: DNS 1, DNS 2; DHCP keeps the
+// rest). Items: the fields, then Apply (`focus-index`). `error` is Core::FormError (0 none): 1 address, 2 prefix,
+// 3 gateway, 4 gateway outside the network, 5 DNS. `apply`: 1 applying.
+export component NetForm inherits Rectangle {
+    in property <int> kind: 0;
+    in property <[string]> values;
+    in property <int> focus-index: 0;
+    in property <int> error: 0;
+    in property <int> apply: 0;
+
+    background: @linear-gradient(180deg, Theme.background-top 0%, Theme.background-base 100%);
+
+    VerticalLayout {
+        padding: 36px * Theme.scale;
+        spacing: 10px * Theme.scale;
+
+        Text {
+            text: kind == 0 ? @tr("Manual IP") : @tr("Manual DNS");
+            color: Theme.moon;
+            font-size: 40px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: kind == 0 ? @tr("The address is fixed. Enter it, the prefix (8 to 30) and the gateway.")
+                : @tr("The address stays on DHCP. Enter up to two DNS servers.");
+            color: Theme.shadow;
+            font-size: 22px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        if kind == 0: FieldRow { label: @tr("IP address"); value: values[0]; focused: focus-index == 0; }
+        if kind == 0: FieldRow { label: @tr("Prefix (bits)"); value: values[1]; focused: focus-index == 1; }
+        if kind == 0: FieldRow { label: @tr("Gateway"); value: values[2]; focused: focus-index == 2; }
+        if kind == 0: FieldRow { label: @tr("DNS 1"); value: values[3]; focused: focus-index == 3; }
+        if kind == 0: FieldRow { label: @tr("DNS 2"); value: values[4]; focused: focus-index == 4; }
+        if kind == 1: FieldRow { label: @tr("DNS 1"); value: values[3]; focused: focus-index == 0; }
+        if kind == 1: FieldRow { label: @tr("DNS 2"); value: values[4]; focused: focus-index == 1; }
+        FieldRow {
+            label: apply == 1 ? @tr("Applying...") : @tr("Apply");
+            action: true;
+            focused: focus-index == (kind == 0 ? 5 : 2);
+        }
+        if error == 1: ErrorText { text: @tr("Enter an IPv4 address, like 192.168.0.20."); }
+        if error == 2: ErrorText { text: @tr("The prefix is a number from 8 to 30, like 24."); }
+        if error == 3: ErrorText { text: @tr("Enter the gateway address, like 192.168.0.1."); }
+        if error == 4: ErrorText { text: @tr("The gateway must be another address of the same network as the IP address."); }
+        if error == 5: ErrorText { text: @tr("A DNS server must be an IPv4 address, like 1.1.1.1."); }
+        Rectangle { vertical-stretch: 1; }
+    }
+}

@@ -3,7 +3,8 @@ import { KeyItem } from "../types.slint";
 
 // Virtual keyboard, shared by every text field (the host address now; Wi-Fi password, IP/DNS and the vault
 // password later). The core holds the text, the layer and the key in focus; this only draws them.
-// purpose: 0 add host by IP, 1 hidden Wi-Fi network name, 2 Wi-Fi password. mode: 0 text, 1 password, 2 IP or name. kind (KeyItem.kind): 0 character, 1 space,
+// purpose: 0 add host by IP, 1 hidden Wi-Fi network name, 2 Wi-Fi password, 3 IP address, 4 prefix, 5 gateway,
+// 6 DNS 1, 7 DNS 2 (the Network forms). mode: 0 text, 1 password, 2 IP or name. kind (KeyItem.kind): 0 character, 1 space,
 // 2 abc, 3 123, 4 accents, 5 show/hide, 6 delete, 7 cancel, 8 OK (Core::KeyKind::code). Grid: 20 columns.
 export component Keyboard inherits Rectangle {
     in property <int> purpose: 0;
@@ -26,7 +27,9 @@ export component Keyboard inherits Rectangle {
         spacing: 16px * Theme.scale;
 
         Text {
-            text: purpose == 0 ? @tr("Add host by IP") : purpose == 1 ? @tr("Wi-Fi network name") : @tr("Wi-Fi password");
+            text: purpose == 0 ? @tr("Add host by IP") : purpose == 1 ? @tr("Wi-Fi network name") : purpose == 2 ? @tr("Wi-Fi password")
+                : purpose == 3 ? @tr("IP address") : purpose == 4 ? @tr("Prefix (bits)") : purpose == 5 ? @tr("Gateway")
+                : purpose == 6 ? @tr("DNS 1") : @tr("DNS 2");
             color: Theme.moon;
             font-size: 32px * Theme.scale;
             font-family: Theme.font;
@@ -36,6 +39,8 @@ export component Keyboard inherits Rectangle {
         Text {
             text: purpose == 1 ? @tr("Name of the hidden network, 1 to 32 characters")
                 : purpose == 2 ? @tr("Password for {}", target)
+                : purpose == 4 ? @tr("A number from 8 to 30, like 24")
+                : purpose >= 3 ? @tr("IPv4 address, like 192.168.0.20")
                 : mode == 1 ? @tr("Password") : @tr("IP address or host name");
             color: Theme.shadow;
             font-size: 22px * Theme.scale;
@@ -79,6 +84,8 @@ export component Keyboard inherits Rectangle {
         if invalid: Text {
             text: purpose == 0 ? @tr("Not a valid IPv4, IPv6 or host name.")
                 : purpose == 1 ? @tr("Use 1 to 32 characters.")
+                : purpose == 4 ? @tr("Use a number from 8 to 30.")
+                : purpose >= 3 ? @tr("Not a valid IPv4 address.")
                 : @tr("Use 8 to 63 characters, or nothing for an open network.");
             color: Theme.alert;
             font-size: 22px * Theme.scale;

@@ -4,7 +4,8 @@ use super::fake::{add_many, seeded, serve, Attempt, Shared, FAKE_PSK, SERIAL};
 use super::nm::Dbus;
 use super::Settings as OwnerSettings;
 use crate::adapters::network::Nm;
-use crate::core::{Connectivity, NetSnapshot, Request, Secret};
+use crate::core::{Connectivity, IpConfig, LinkKind, NetSnapshot, Request, Secret};
+use std::net::Ipv4Addr;
 use std::sync::mpsc;
 use std::sync::MutexGuard;
 use std::time::Duration;
@@ -129,6 +130,101 @@ mod tests {
         assert_eq!(events[2], crate::core::Event::ConfigDirty);
         assert!(matches!(&events[3], crate::core::Event::Network(s) if s.connected.as_deref() == Some("Casa 5G")));
         assert_eq!(events.len(), 4);
+    }
+
+    fn connect_casa(dbus: &mut Dbus) {
+        assert_eq!(dbus.connect("Casa 5G", Some(&Secret::new(FAKE_PSK)), false, WAIT), Ok(true));
+    }
+
+    #[test]
+    fn details_read_the_wifi_link_in_use() {
+        let (_guard, _server, mut dbus) = setup(seeded());
+        connect_casa(&mut dbus);
+        let link = snapshot(&mut dbus).link.expect("a link");
+        assert_eq!(link.kind, LinkKind::Wifi);
+        assert_eq!(link.name, "Casa 5G");
+        assert_eq!((link.signal, link.frequency_mhz, link.speed_mbps), (Some(82), Some(5180), Some(866)));
+        assert_eq!(link.mac, "02:00:00:00:00:01");
+        assert_eq!(link.address, Some((Ipv4Addr::new(192, 168, 0, 20), 24)));
+        assert_eq!(link.gateway, Some(Ipv4Addr::new(192, 168, 0, 1)));
+        assert_eq!(link.dns, vec![Ipv4Addr::new(192, 168, 0, 1)]);
+        assert!(!link.manual && !link.manual_dns, "DHCP by default");
+    }
+
+    #[test]
+    fn no_link_while_offline() {
+        let (_guard, _server, mut dbus) = setup(seeded());
+        assert_eq!(snapshot(&mut dbus).link, None);
+    }
+
+    #[test]
+    fn a_manual_ip_is_saved_activated_again_and_keeps_the_password() {
+        let state = seeded();
+        let (_guard, _server, mut dbus) = setup(state.clone());
+        connect_casa(&mut dbus);
+        let manual = IpConfig::Manual {
+            address: Ipv4Addr::new(192, 168, 0, 30),
+            prefix: 24,
+            gateway: Ipv4Addr::new(192, 168, 0, 1),
+            dns: vec![Ipv4Addr::new(1, 1, 1, 1), Ipv4Addr::new(8, 8, 8, 8)],
+        };
+        assert_eq!(dbus.apply_ip(&manual, WAIT), Ok(true));
+        let link = snapshot(&mut dbus).link.expect("a link after the change");
+        assert_eq!(link.address, Some((Ipv4Addr::new(192, 168, 0, 30), 24)));
+        assert_eq!(link.dns, vec![Ipv4Addr::new(1, 1, 1, 1), Ipv4Addr::new(8, 8, 8, 8)]);
+        assert!(link.manual && link.manual_dns);
+        let s = state.lock().unwrap();
+        assert!(s.profiles.iter().flatten().any(|p| p.ssid == "Casa 5G" && p.psk.as_deref() == Some(FAKE_PSK)));
+        assert_eq!(s.active.iter().flatten().filter(|(ssid, ok)| ssid == "Casa 5G" && *ok).count(), 1, "one active connection");
+    }
+
+    #[test]
+    fn an_open_network_applies_without_secrets() {
+        let (_guard, _server, mut dbus) = setup(seeded());
+        assert_eq!(dbus.connect("Cafe Livre", None, false, WAIT), Ok(true));
+        let manual = IpConfig::Manual {
+            address: Ipv4Addr::new(192, 168, 0, 30),
+            prefix: 24,
+            gateway: Ipv4Addr::new(192, 168, 0, 1),
+            dns: vec![],
+        };
+        assert_eq!(dbus.apply_ip(&manual, WAIT), Ok(true), "GetSecrets has nothing: the change goes on");
+        assert_eq!(snapshot(&mut dbus).link.expect("a link").address, Some((Ipv4Addr::new(192, 168, 0, 30), 24)));
+    }
+
+    #[test]
+    fn manual_dns_keeps_the_dhcp_address() {
+        let (_guard, _server, mut dbus) = setup(seeded());
+        connect_casa(&mut dbus);
+        assert_eq!(dbus.apply_ip(&IpConfig::ManualDns { dns: vec![Ipv4Addr::new(9, 9, 9, 9)] }, WAIT), Ok(true));
+        let link = snapshot(&mut dbus).link.expect("a link");
+        assert_eq!(link.address, Some((Ipv4Addr::new(192, 168, 0, 20), 24)), "still DHCP");
+        assert_eq!(link.dns, vec![Ipv4Addr::new(9, 9, 9, 9)]);
+        assert!(!link.manual && link.manual_dns);
+    }
+
+    #[test]
+    fn back_to_automatic_drops_the_fixed_values() {
+        let (_guard, _server, mut dbus) = setup(seeded());
+        connect_casa(&mut dbus);
+        let manual = IpConfig::Manual {
+            address: Ipv4Addr::new(192, 168, 0, 30),
+            prefix: 24,
+            gateway: Ipv4Addr::new(192, 168, 0, 1),
+            dns: vec![Ipv4Addr::new(1, 1, 1, 1)],
+        };
+        assert_eq!(dbus.apply_ip(&manual, WAIT), Ok(true));
+        assert_eq!(dbus.apply_ip(&IpConfig::Auto, WAIT), Ok(true));
+        let link = snapshot(&mut dbus).link.expect("a link");
+        assert_eq!(link.address, Some((Ipv4Addr::new(192, 168, 0, 20), 24)));
+        assert_eq!(link.dns, vec![Ipv4Addr::new(192, 168, 0, 1)]);
+        assert!(!link.manual && !link.manual_dns);
+    }
+
+    #[test]
+    fn an_ip_change_without_a_connection_is_an_error() {
+        let (_guard, _server, dbus) = setup(seeded());
+        assert!(dbus.apply_ip(&IpConfig::Auto, WAIT).is_err());
     }
 }
 

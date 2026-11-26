@@ -6,7 +6,7 @@ mod layout;
 
 pub use layout::{Key, KeyKind, Layer};
 
-use super::types::Action;
+use super::types::{Action, NetField};
 use super::Core;
 
 /// The field the keyboard fills. `nav` says what the text does with it.
@@ -18,6 +18,8 @@ pub enum Purpose {
     WifiHidden,
     /// Password of a Wi-Fi network (the network is in `network.rs`'s pending target).
     WifiPassword,
+    /// A field of the Manual IP or Manual DNS form (`netconf`).
+    NetField(NetField),
 }
 
 /// How the text is shown and where the keyboard starts. `Password` hides the text until the show key is pressed.
@@ -65,6 +67,14 @@ impl Core {
 
     pub(super) fn open_keyboard(&mut self, purpose: Purpose, mode: Mode, max_len: usize) {
         self.keyboard = Some(Keyboard::new(purpose, mode, max_len));
+    }
+
+    /// Opens the keyboard with the field's current text in it, the caret at its end.
+    pub(super) fn open_keyboard_with(&mut self, purpose: Purpose, mode: Mode, max_len: usize, text: &str) {
+        let mut kb = Keyboard::new(purpose, mode, max_len);
+        kb.text = text.chars().take(max_len).collect();
+        kb.cursor = kb.text.len();
+        self.keyboard = Some(kb);
     }
 
     pub(super) fn close_keyboard(&mut self) {
