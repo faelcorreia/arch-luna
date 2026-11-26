@@ -4,7 +4,8 @@
 
 use super::address;
 use super::keyboard::{Done, Mode, Purpose};
-use super::types::{Action, Event, Focus, Request, Tab};
+use super::network::{Opened, PSK_MAX, SSID_MAX};
+use super::types::{Action, Event, Focus, Request, Tab, WifiAction};
 use super::Core;
 
 impl Core {
@@ -29,6 +30,9 @@ impl Core {
         if self.playing.is_some() {
             return Vec::new();
         }
+        if self.wifi_open() {
+            return self.apply_wifi_screen(action);
+        }
         match action {
             Action::TabPrev => self.switch_tab(-1),
             Action::TabNext => self.switch_tab(1),
@@ -50,6 +54,22 @@ impl Core {
             | Event::PairTimedOut { .. }
             | Event::ConfigDirty => self.apply_pair_event(event),
             Event::StreamEnded { started } => self.apply_stream_ended(started),
+            Event::Network(_) | Event::WifiResult { .. } | Event::BootNetworkTimeout => self.apply_network(event),
+        }
+    }
+
+    /// The Wi-Fi screen takes the controls. Its intents that need the keyboard open it here.
+    fn apply_wifi_screen(&mut self, action: Action) -> Vec<Request> {
+        match self.wifi_action(action) {
+            WifiAction::Requests(requests) => requests,
+            WifiAction::TypeName => {
+                self.open_keyboard(Purpose::WifiHidden, Mode::Text, SSID_MAX);
+                Vec::new()
+            }
+            WifiAction::TypePassword => {
+                self.open_keyboard(Purpose::WifiPassword, Mode::Password, PSK_MAX);
+                Vec::new()
+            }
         }
     }
 
@@ -61,6 +81,7 @@ impl Core {
             None => Vec::new(),
             Some(Done::Cancel) => {
                 self.close_keyboard();
+                self.wifi_typing_cancelled();
                 Vec::new()
             }
             Some(Done::Confirm(text)) => match purpose {
@@ -74,6 +95,25 @@ impl Core {
                         Vec::new()
                     }
                 }
+                // A hidden name goes on to its password (the keyboard is reopened for it).
+                Purpose::WifiHidden => {
+                    if self.wifi_name_done(&text) {
+                        self.open_keyboard(Purpose::WifiPassword, Mode::Password, PSK_MAX);
+                    } else {
+                        self.mark_keyboard_invalid();
+                    }
+                    Vec::new()
+                }
+                Purpose::WifiPassword => match self.wifi_password_done(&text) {
+                    Some(requests) => {
+                        self.close_keyboard();
+                        requests
+                    }
+                    None => {
+                        self.mark_keyboard_invalid();
+                        Vec::new()
+                    }
+                },
             },
         }
     }
@@ -147,6 +187,8 @@ impl Core {
     /// Accept on item `i` of the current list screen.
     fn activate(&mut self, i: usize) -> Vec<Request> {
         match self.tab {
+            // The Wi-Fi row opens the Wi-Fi screen; the other rows are in `settings.rs`.
+            Tab::Settings if i == 2 => self.open_wifi(Opened::Settings),
             Tab::Settings => self.activate_setting(i),
             Tab::Power => self.activate_power(i),
             Tab::Home => Vec::new(),
@@ -157,7 +199,7 @@ impl Core {
     pub(super) fn item_count(&self) -> usize {
         match self.tab {
             Tab::Home => self.home_row() + self.apps.len(),
-            Tab::Settings => 2,
+            Tab::Settings => 3,
             Tab::Power => 1,
         }
     }
@@ -257,6 +299,8 @@ mod tests {
         for _ in 0..5 {
             c.apply(Action::Down);
         }
+        assert_eq!(c.focus(), Focus::Item(2), "Settings has three items");
+        c.apply(Action::Up);
         assert_eq!(c.focus(), Focus::Item(1));
         c.apply(Action::Up);
         assert_eq!(c.focus(), Focus::Item(0));

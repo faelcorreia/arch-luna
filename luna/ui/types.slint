@@ -22,3 +22,12 @@ export struct KeyItem {
     span: int,
     focused: bool,
 }
+
+// One Wi-Fi network of the list: `bars` is the signal (1 to 4). The Wi-Fi screen reads it (`screens/wifi.slint`).
+export struct WifiItem {
+    ssid: string,
+    bars: int,
+    secured: bool,
+    saved: bool,
+    connected: bool,
+}

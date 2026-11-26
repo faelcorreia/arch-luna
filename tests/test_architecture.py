@@ -35,7 +35,13 @@ MAX_LINES = 400
 SIZE_EXCEPTION_RE = re.compile(r"^//+\s*arch: size-exception\s+\S")
 
 # Owners (paths relative to luna/src). They mirror the "Single owner per effect" table in ARCH.md.
-SLINT_OWNERS = {"ui_bridge/mod.rs", "ui_bridge/home.rs", "ui_bridge/settings.rs", "ui_bridge/power.rs"}
+SLINT_OWNERS = {
+    "ui_bridge/mod.rs",
+    "ui_bridge/home.rs",
+    "ui_bridge/settings.rs",
+    "ui_bridge/power.rs",
+    "ui_bridge/network.rs",
+}
 COMMAND_OWNERS = {
     "adapters/moonlight.rs",
     "adapters/audio.rs",
@@ -43,7 +49,14 @@ COMMAND_OWNERS = {
     "adapters/vault.rs",
     "adapters/diag.rs",
 }
-DBUS_OWNERS = {"adapters/network.rs", "adapters/bluetooth.rs", "adapters/power.rs"}
+DBUS_OWNERS = {
+    "adapters/network/nm.rs",
+    "adapters/network/proxies.rs",
+    "adapters/network/fake.rs",
+    "adapters/network/dbus_tests.rs",
+    "adapters/bluetooth.rs",
+    "adapters/power.rs",
+}
 
 # Shared files of core/: any domain file may import them. The rest of core/ are domains, and a domain
 # imports no other domain (only these shared files and the coordinator `nav`).

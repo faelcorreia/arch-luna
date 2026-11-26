@@ -5,6 +5,9 @@
 # Keys are xdotool key names (Down, Right, Return, Escape, Tab), sent in order. With SHOT_FAKE=1 Luna runs
 # fake-moonlight and a test Moonlight.conf (two paired hosts, one unpaired); the FAKE_* variables are read by the
 # fake (see fake-moonlight). SHOT_WAIT (seconds, default 1) is the pause after the keys, before the capture.
+# SHOT_NET_TIMEOUT (seconds, default 0 = no boot Wi-Fi screen) is network_timeout_s. SHOT_NET=fake runs the fake
+# NetworkManager (`cargo test serve_for_screenshots`) on the session bus and points Luna's system bus at it; it needs
+# the whole call under `dbus-run-session`. FAKE_NM_ONLINE=1 starts the fake connected to "Casa 5G".
 set -euo pipefail
 LANG_CODE="${1:?usage: shot.sh <pt_BR|en> <file.png> [key ...]}"
 OUT="${2:?usage: shot.sh <pt_BR|en> <file.png> [key ...]}"
@@ -28,6 +31,18 @@ else
   printf 'renderer = "software"\n' > "$TMP/config.toml"
 fi
 
+printf 'network_timeout_s = %s\n' "${SHOT_NET_TIMEOUT:-0}" >> "$TMP/config.toml"
+
+NM_PID=""
+if [ "${SHOT_NET:-}" = "fake" ]; then
+  [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] || { echo "SHOT_NET=fake needs dbus-run-session" >&2; exit 1; }
+  FAKE_NM_SECONDS=120 cargo test -q serve_for_screenshots -- --ignored >"$TMP/fake-nm.log" 2>&1 &
+  NM_PID=$!
+  # The fake claims its name a moment after the build; Luna reads the system bus, which is the session bus here.
+  sleep 4
+  export DBUS_SYSTEM_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS"
+fi
+
 HOME="$TMP/home" LUNA_CONFIG="$TMP/config.toml" "$BIN" >"$TMP/luna.log" 2>&1 &
 PID=$!
 sleep 5
@@ -42,4 +57,5 @@ sleep "${SHOT_WAIT:-1}"
 xwd -root -silent | magick xwd:- "png:$OUT"
 kill "$PID" 2>/dev/null || true
 wait "$PID" 2>/dev/null || true
+if [ -n "$NM_PID" ]; then kill "$NM_PID" 2>/dev/null || true; wait "$NM_PID" 2>/dev/null || true; fi
 echo "capture: $OUT"

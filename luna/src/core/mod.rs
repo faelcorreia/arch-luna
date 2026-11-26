@@ -9,6 +9,7 @@ mod address;
 mod hosts;
 mod keyboard;
 mod nav;
+mod network;
 mod overlay;
 mod pairing;
 mod power;
@@ -18,8 +19,9 @@ mod types;
 
 pub use hosts::{AppsState, APP_COLUMNS};
 pub use keyboard::{Key, KeyKind, Mode, Purpose};
+pub use network::{Opened, Status as WifiStatus};
 pub use pairing::PairState;
-pub use types::{Action, App, AppsError, Event, Focus, Host, Request};
+pub use types::{Action, App, AppsError, Connectivity, Event, Focus, Host, NetSnapshot, Network, Request, Secret};
 
 use types::Tab;
 
@@ -44,6 +46,8 @@ pub struct Core {
     config_dirty: bool,
     /// The virtual keyboard, while it is open (it takes the controls, like the pairing screen).
     keyboard: Option<keyboard::Keyboard>,
+    /// Wi-Fi: the last read of the network owner, the Wi-Fi screen and its connect attempt.
+    net: network::NetState,
 }
 
 impl Core {
@@ -66,6 +70,7 @@ impl Core {
             pairing: PairState::Idle,
             config_dirty: false,
             keyboard: None,
+            net: network::NetState::default(),
         }
     }
 }

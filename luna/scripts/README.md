@@ -8,6 +8,13 @@
   presses the xdotool keys given (`Down`, `Return`, `Escape`...), waits and saves the screen with `xwd` + `magick`.
   `SHOT_FAKE=1` runs `fake-moonlight` with a test `Moonlight.conf`; `FAKE_*` variables drive the fake (see its header).
   Runs inside the container: `luna/scripts/dev-container.sh 'scripts/shot.sh pt_BR /shots/pt_BR.png'`.
+  `SHOT_NET_TIMEOUT=10` turns on the boot Wi-Fi check (`network_timeout_s`; the default 0 keeps it off, so Home is
+  shown). `SHOT_NET=fake` runs the fake NetworkManager (`cargo test serve_for_screenshots -- --ignored`) on the session
+  bus and points Luna's system bus at it; it needs the call under `dbus-run-session`, and `FAKE_NM_ONLINE=1` starts it
+  connected to "Casa 5G". Wi-Fi screen: `Tab Down Down Down Return` opens it from Settings; `Return` on a secured
+  network opens the password keyboard. Example:
+  `luna/scripts/dev-container.sh 'dbus-run-session -- bash -c "SHOT_NET=fake SHOT_NET_TIMEOUT=10 SHOT_WAIT=8 scripts/shot.sh en /shots/boot.png"'`.
 - `flow-check.sh`: with `fake-moonlight`, checks that the window is minimized during a stream and comes back focused and
-  fullscreen with the app played, and that pairing writes `srvcert`. Exits 1 on the first failure. Inside the container:
+  fullscreen with the app played, and that pairing writes `srvcert`. Its config has `network_timeout_s = 0`, so the boot
+  Wi-Fi screen does not cover Home. Exits 1 on the first failure. Inside the container:
   `luna/scripts/dev-container.sh 'scripts/flow-check.sh'`.

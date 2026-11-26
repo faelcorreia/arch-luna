@@ -1,10 +1,12 @@
 import { Theme } from "../theme.slint";
 import { ListRow } from "../components/list_row.slint";
 
-// Settings: language (item 0) and text size (item 1). Left/right change the value; Enter toggles the language.
+// Settings: language (item 0), text size (item 1) and Wi-Fi (item 2, opens the Wi-Fi screen). Left/right change a
+// value; Enter toggles the language. `wifi-ssid` is the network in use ("" when there is none).
 export component Settings inherits VerticalLayout {
     in property <string> lang;
     in property <int> scale-pct: 100;
+    in property <string> wifi-ssid;
     in property <int> focus-index: 0;
     spacing: 16px * Theme.scale;
     ListRow {
@@ -16,6 +18,11 @@ export component Settings inherits VerticalLayout {
         label: @tr("Text size");
         value: "\{scale-pct}%";
         focused: focus-index == 1;
+    }
+    ListRow {
+        label: @tr("Wi-Fi");
+        value: wifi-ssid == "" ? @tr("Not connected") : wifi-ssid;
+        focused: focus-index == 2;
     }
     Rectangle { vertical-stretch: 1; }
 }

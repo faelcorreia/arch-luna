@@ -8,17 +8,17 @@ document defines what applies.
 
 | layer | folder/files | responsibility | forbidden |
 |---|---|---|---|
-| Core (state, screens, intents) | `luna/src/core/`: `mod.rs` (only composes: the state and `new`), `core/types.rs` (shared: `Action`, `Tab`, `Focus`, `Host`, `App`, `AppsError`, `Request`, `Event`), `core/nav.rs` (tabs, focus, dispatch to the screen; the coordinator), domains `core/hosts.rs` (Home: hosts and apps grid), `core/settings.rs` (language, text size), `core/power.rs` (power off intent), `core/overlay.rs` (overlay, pads), `core/pairing.rs` (PIN screen: wait, paired, failed), `core/stream.rs` (play and return; the stream flag `playing`), `core/keyboard.rs` (virtual keyboard: text, layer, the key in focus; its pages are `core/keyboard/layout.rs`, its tests `core/keyboard/tests.rs`), `core/address.rs` (host address check: IPv4, IPv6, name) | UI state, screens, intents, rules (pair, play, overlay); pure | I/O, `Command`, `zbus`, `slint`, `std::fs`, `std::process`, `std::net`; importing any other layer; a domain importing another domain (see Dependency direction) |
+| Core (state, screens, intents) | `luna/src/core/`: `mod.rs` (only composes: the state and `new`), `core/types.rs` (shared: `Action`, `Tab`, `Focus`, `Host`, `App`, `AppsError`, `Request`, `Event`), `core/nav.rs` (tabs, focus, dispatch to the screen; the coordinator), domains `core/hosts.rs` (Home: hosts and apps grid), `core/settings.rs` (language, text size), `core/power.rs` (power off intent), `core/overlay.rs` (overlay, pads), `core/pairing.rs` (PIN screen: wait, paired, failed), `core/stream.rs` (play and return; the stream flag `playing`), `core/keyboard.rs` (virtual keyboard: text, layer, the key in focus; its pages are `core/keyboard/layout.rs`, its tests `core/keyboard/tests.rs`), `core/address.rs` (host address check: IPv4, IPv6, name), `core/network.rs` (Wi-Fi: last read of the owner, the Wi-Fi screen at boot or from Settings, its list, connect, forget and the hidden network; tests `core/network/tests.rs`) | UI state, screens, intents, rules (pair, play, overlay); pure | I/O, `Command`, `zbus`, `slint`, `std::fs`, `std::process`, `std::net`; importing any other layer; a domain importing another domain (see Dependency direction) |
 | Input | `luna/src/input/`: `input/mod.rs` (gilrs thread), `input/pad.rs` (gamepad map), `input/repeat.rs` (direction repeat), `input/hold.rs` (Select+Start hold) | gilrs and keyboard become core actions (`Up/Down/Left/Right/Accept/Back/TabPrev/TabNext/Menu`, and `Space`/`Shift` from X/Y, used by the virtual keyboard); Select+Start 2 s detector | `slint`, `zbus`, `Command`; screen state |
-| Adapters (one module per effect) | `luna/src/adapters/`: `mod.rs`, `moonlight.rs` (today: list, pair, stream; the Moonlight owner), `adapters/moonlight/parse.rs` (pure parsing of `Moonlight.conf`, the apps CSV and `serverinfo`), `adapters/moonlight/pair_wait.rs` (waits for `moonlight pair` while the owner's queue stays open: cancel and timeout kill only that child), and the owners to come: `network.rs`, `bluetooth.rs`, `audio.rs`, `display.rs`, `vault.rs`, `core/power.rs`, `diag.rs` | system I/O (NetworkManager, BlueZ, pactl, xrandr, moonlight, vault, logind); receives a request from core and returns an event | `slint`; importing `ui_bridge` or `input`; drawing screens |
-| Drawing bridge | `luna/src/ui_bridge/`: `ui_bridge/mod.rs` (window, shell, input wiring, language switch, window minimized while a stream runs), `ui_bridge/home.rs`, `ui_bridge/settings.rs`, `ui_bridge/power.rs`, `ui_bridge/pair.rs` (one file per screen; the virtual keyboard is drawn in `ui_bridge/mod.rs`, where the shell is); and `luna/ui/` (see Drawing layout) | the only module tree that imports `slint`; draws core state, turns screen events into intents, controls the X11 window | system I/O, `Command`, `zbus`, business rules (these belong in core) |
+| Adapters (one module per effect) | `luna/src/adapters/`: `mod.rs`, `moonlight.rs` (today: list, pair, stream; the Moonlight owner), `adapters/moonlight/parse.rs` (pure parsing of `Moonlight.conf`, the apps CSV and `serverinfo`), `adapters/moonlight/pair_wait.rs` (waits for `moonlight pair` while the owner's queue stays open: cancel and timeout kill only that child), `adapters/network.rs` (the Wi-Fi owner: loop, `Nm` trait, boot timeout; `adapters/network/nm.rs` is NetworkManager over zbus, the only D-Bus code of the owner; `adapters/network/proxies.rs` holds the zbus proxies of the NM interfaces; `adapters/network/tests.rs` tests the loop with a fake `Nm`; the test fake NM is `adapters/network/fake.rs`, its D-Bus tests `adapters/network/dbus_tests.rs`), and the owners to come: `bluetooth.rs`, `audio.rs`, `display.rs`, `vault.rs`, `core/power.rs`, `diag.rs` | system I/O (NetworkManager, BlueZ, pactl, xrandr, moonlight, vault, logind); receives a request from core and returns an event | `slint`; importing `ui_bridge` or `input`; drawing screens |
+| Drawing bridge | `luna/src/ui_bridge/`: `ui_bridge/mod.rs` (window, shell, input wiring, language switch, window minimized while a stream runs), `ui_bridge/home.rs`, `ui_bridge/settings.rs`, `ui_bridge/power.rs`, `ui_bridge/pair.rs`, `ui_bridge/network.rs` (header icon, Settings row, Wi-Fi screen) (one file per screen; the virtual keyboard is drawn in `ui_bridge/mod.rs`, where the shell is); and `luna/ui/` (see Drawing layout) | the only module tree that imports `slint`; draws core state, turns screen events into intents, controls the X11 window | system I/O, `Command`, `zbus`, business rules (these belong in core) |
 | Config | `luna/src/config.rs` | reads `/etc/luna/config.toml` (or `LUNA_CONFIG`) and `~/.config/luna/prefs.toml`; atomic write of prefs | adapters; screen logic; core |
 | Process entry | `luna/src/main.rs` | wires the parts (config, core, input, adapters, bridge) and runs the loop | business rules; direct I/O |
 
 The drawing layer is the only one that paints the screen. Whoever needs drawing asks it.
 
 Drawing layout (`luna/ui/`): `app.slint` only mounts the screens (`MainWindow`, the keys, the footer); `screens/home.slint`,
-`screens/settings.slint`, `screens/power.slint` (one per tab), `screens/pair.slint` (pairing, drawn over the tabs); `components/` (`header.slint` with logo and tab bar,
+`screens/settings.slint`, `screens/power.slint` (one per tab), `screens/pair.slint` (pairing, drawn over the tabs), `screens/wifi.slint` (Wi-Fi, drawn over the window at boot or from Settings); `components/` (`header.slint` with logo and tab bar,
 `list_row.slint`, `host_card.slint`, `add_host_card.slint`, `app_tile.slint`, `keyboard.slint` (the virtual keyboard, shared by every text field); dialogs come in their slices);
 `types.slint` (the structs the bridge fills); `theme.slint` (tokens). Identifiers in Slint and Rust are English.
 
@@ -27,7 +27,7 @@ Drawing layout (`luna/ui/`): `app.slint` only mounts the screens (`MainWindow`, 
 Allowed, top to bottom: `main.rs` → `ui_bridge`, `input`, `adapters`, `config` → `core`. Adapters and input import from
 core only the request and event types. `config.rs` does not import adapters or core: it takes in and returns values.
 
-Inside `core/`: the domain files (`hosts`, `settings`, `power`, `overlay`, `pairing`, `stream`, `keyboard`, `address`, and the domains to come, e.g. `network`,
+Inside `core/`: the domain files (`hosts`, `settings`, `power`, `overlay`, `pairing`, `stream`, `keyboard`, `address`, `network`, and the domains to come, e.g.
 `bluetooth`, `audio`, `display`, `vault`, `toast`) import only `core/types.rs` and `core/nav.rs`; they do not import each other.
 `core/nav.rs` is the coordinator and may call them through `Core` methods; `mod.rs` only composes. The brake enforces the
 imports between domains.
@@ -51,7 +51,7 @@ Whoever produces the effect is the owner; everyone else asks it.
 | screen drawing (Slint) | `ui_bridge/mod.rs` (and the screen files `ui_bridge/home.rs`, `ui_bridge/settings.rs`, `ui_bridge/power.rs`) | the core emits state; the bridge redraws |
 | X11 window (map, top, focus, `_NET_ACTIVE_WINDOW`) | `ui_bridge/mod.rs` | signal from the core via the bridge |
 | Moonlight (`list`, `pair --pin N`, `stream`) | `adapters/moonlight.rs` | `Command` (allowlist) |
-| Wi-Fi (NetworkManager, `org.freedesktop.NetworkManager`) | `adapters/network.rs` | D-Bus (allowlist) |
+| Wi-Fi (NetworkManager, `org.freedesktop.NetworkManager`) | `adapters/network.rs` (D-Bus in `adapters/network/nm.rs`) | `Request::RefreshNetwork`, `WifiScan`, `WifiConnect`, `WifiForget` (D-Bus allowlist) |
 | Bluetooth (BlueZ, `org.bluez`) | `adapters/bluetooth.rs` | D-Bus (allowlist) |
 | audio (`pactl -f json`, `wpctl`; absorbs `moon-audio` in slice 15) | `adapters/audio.rs` | `Command` (allowlist) |
 | screen/HDMI (`moon-display`, `xrandr --query`) | `adapters/display.rs` | `Command` (allowlist) |
@@ -63,7 +63,7 @@ Whoever produces the effect is the owner; everyone else asks it.
 | user-facing text (i18n) | `.po` via `@tr` in `luna/ui/*.slint` | no text in Rust; an error is an enum translated in the `.slint` |
 
 Brake rule: `Command::new` only in the owners `moonlight`, `audio`, `display`, `vault` and `diag`; `zbus` only in the
-owners `network`, `bluetooth` and `power`; `slint` only in the drawing bridge (`ui_bridge/`). Creating a second place that
+owners `network` (`network/nm.rs`, `network/proxies.rs`, and the test files `network/fake.rs`, `network/dbus_tests.rs`), `bluetooth` and `power`; `slint` only in the drawing bridge (`ui_bridge/`). Creating a second place that
 produces an effect requires changing the owner first; a copy is allowed only as an exception declared in the file, with
 the reason.
 
@@ -77,6 +77,9 @@ the reason.
 | end of stream (`Event::StreamEnded`, `started` false if the process could not start) | `adapters/moonlight.rs` (process exited) | channel to the bridge (`ui_bridge/mod.rs`) | core (returns to the app screen, focused on the app that was played; the bridge shows the window again) | core |
 | PIN made for a pairing and its result (`Event::PairPin`, `Event::PairResult`, `Event::PairTimedOut`) | `adapters/moonlight.rs` (pair job) | channel to the bridge (`ui_bridge/mod.rs`) | core (pairing screen: PIN, then paired, failed or timed out) | core |
 | cancel of a pairing (`Request::CancelPair`, the user confirms B then A) | core (`core/pairing.rs`) | channel to the owner (`adapters/moonlight.rs`) | owner kills its `moonlight pair` child and sends no result (no `PairResult`, no `ConfigDirty`); core already went to Home | `adapters/moonlight.rs` |
+| Wi-Fi read (`Event::Network`: connectivity, Wi-Fi list, network in use) | `adapters/network.rs` (first read at start, after each request, and on each NetworkManager signal, which sends `RefreshNetwork` from `network/nm.rs`) | channel to the bridge (`ui_bridge/mod.rs`) | core (applies the read; the boot check reads the last one) | `adapters/network.rs` |
+| Wi-Fi connect end (`Event::WifiResult { ssid, connected }`, then `Event::ConfigDirty` on success) | `adapters/network.rs` (connect job) | channel to the bridge (`ui_bridge/mod.rs`) | core (status of the Wi-Fi screen; a connected boot screen goes home) | `adapters/network.rs` |
+| no link after the boot wait (`Event::BootNetworkTimeout`, `network_timeout_s`) | `adapters/network.rs` (timer after start, once) | channel to the bridge (`ui_bridge/mod.rs`) | core (opens the boot Wi-Fi screen only if its last read has no link and the screen was not skipped) | `adapters/network.rs` |
 | hosts and apps read (`Event::Hosts`, `Event::Apps`: conf, mDNS, `serverinfo`, `moonlight list`) | `adapters/moonlight.rs` (fresh read on each request, every 10 s when idle) | channel to the bridge (`ui_bridge/mod.rs`) | core (applies the read; it does not diff); a host chosen asks for its apps | `adapters/moonlight.rs` |
 
 Rule: a signal only wakes up; the state comes from re-reading the owner. The consumer does not trust the signal's
@@ -102,7 +105,9 @@ Not applicable: Luna does not use tmux. The session is `moon-session` on openbox
 - Boot: `moon-session` starts openbox, runs `moon-display auto` and enters `while :; do luna; sleep 1; done`.
   Until slice 19, the old path (`moon-start`, Meta+P) keeps working.
 - With `moonlight/conf.tar.enc` on the pendrive, the password screen comes before network and hosts. With no network
-  within 10 s (config), it opens Wi-Fi (skippable) and then Home.
+  within `network_timeout_s` (config, 10 s; 0 turns it off), it opens Wi-Fi (B skips it to Home, and it does not come
+  back) and then Home. A link that comes up while it is open goes to Home, and so does a connect that succeeds there.
+  From Settings (the "Wi-Fi" row) the same screen opens, and B goes back to the row.
 - Pair: Accept on an unpaired host opens the PIN screen. The owner makes a 4-digit PIN and runs `moonlight pair <host>
   --pin N`; the Moonlight window opens over Luna. When it exits, `srvcert` is read again: paired (ConfigDirty) or failed. While it waits, B asks "Cancel pairing?": A kills
   that `moonlight pair` child only and returns to Home (no result); B keeps waiting. After `pair_timeout_s` (config, default
@@ -126,7 +131,7 @@ Not applicable: Luna has no AI agent at runtime.
 | `/etc/luna/config.toml` (or `LUNA_CONFIG`) | `config.rs` | installed by `iso/build.sh`; read-only at runtime |
 | `~/.config/luna/prefs.toml` | `config.rs` | `config.rs` (atomic write) |
 | `~/.config/Moonlight Game Streaming Project/Moonlight.conf` (QSettings, `hosts` array; `srvcert` = paired) | `adapters/moonlight.rs` (read) | `moonlight` (pairing and hosts); `iso/build.sh` (initial values: `gamepadmouse=false`, `backgroundgamepad=false`) |
-| Wi-Fi profiles (`/etc/NetworkManager/system-connections`) | `adapters/network.rs` (D-Bus) | NetworkManager |
+| Wi-Fi profiles (`/etc/NetworkManager/system-connections`) | `adapters/network/nm.rs` (D-Bus) | NetworkManager |
 | BT pairings (`/var/lib/bluetooth`) | `adapters/bluetooth.rs` (D-Bus) | BlueZ |
 | `moonlight/conf.tar.enc` on the Ventoy partition | `adapters/vault.rs` | only `vault.rs` |
 
@@ -154,7 +159,7 @@ Hard requirement of the vault (decided by Rafael on 26/11, epic 4):
 - User-facing texts in pt-BR (main) and en, via `@tr` in the `.slint`, `.po` embedded in
   `i18n/pt_BR/LC_MESSAGES/luna.po`. No text originates in Rust.
 - External contracts stay as strings and do not change without migration: config keys (`moonlight_bin`,
-  `moonlight_conf`, `renderer`, `pair_timeout_s`, `gamepadmouse`, `backgroundgamepad`), environment variables (`LUNA_CONFIG`, `LUNA_DEBUG_OVERLAY`, `MOON_USB`,
+  `moonlight_conf`, `renderer`, `pair_timeout_s`, `network_timeout_s`, `gamepadmouse`, `backgroundgamepad`), environment variables (`LUNA_CONFIG`, `LUNA_DEBUG_OVERLAY`, `MOON_USB`,
   `MOON_ROOT`, `MOON_ISO_DATA`), format labels (`Salted__`, `srvcert`, `hostname`, `hosts`), Moonlight arguments
   (`list <host> --csv`, `pair <host> --pin N`, `stream <host> <app>`).
 

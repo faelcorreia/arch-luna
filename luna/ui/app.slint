@@ -1,14 +1,15 @@
 import { Theme } from "theme.slint";
-import { HostItem, AppItem, KeyItem } from "types.slint";
+import { HostItem, AppItem, KeyItem, WifiItem } from "types.slint";
 import { Header } from "components/header.slint";
 import { Keyboard } from "components/keyboard.slint";
 import { Home } from "screens/home.slint";
 import { Settings } from "screens/settings.slint";
 import { Power } from "screens/power.slint";
 import { Pair } from "screens/pair.slint";
+import { Wifi } from "screens/wifi.slint";
 
 export { Theme }
-export { HostItem, AppItem, KeyItem }
+export { HostItem, AppItem, KeyItem, WifiItem }
 
 // Tab order = Core::Tab (0 Home, 1 Settings, 2 Power off). Actions = Core::Action (fixed order).
 // `focus-index` is the item of the screen, or -1 when the focus is on the tab bar.
@@ -41,7 +42,17 @@ export component MainWindow inherits Window {
     in property <bool> kb-invalid: false;
     in property <bool> kb-shown: false;
     in property <int> kb-focus: 0;
+    in property <string> kb-target;
     in property <[KeyItem]> kb-keys;
+    // Network (Core::NetState). wifi-open: 0 closed, 1 at boot, 2 from Settings. The Wi-Fi screen covers the tabs.
+    in property <bool> net-online: false;
+    in property <bool> wifi-adapter: true;
+    in property <string> wifi-ssid;
+    in property <int> wifi-open: 0;
+    in property <int> wifi-focus: 0;
+    in property <int> wifi-status: 0;
+    in property <string> wifi-attempt;
+    in property <[WifiItem]> wifi-networks;
     // Input action (0 Up, 1 Down, 2 Left, 3 Right, 4 Accept, 5 Back, 6 TabPrev, 7 TabNext, 8 Menu).
     callback action(int);
     // Printable text typed on a physical keyboard.
@@ -77,6 +88,7 @@ export component MainWindow inherits Window {
             Header {
                 tab-index: root.tab-index;
                 focus-index: root.focus-index;
+                net-online: root.net-online;
             }
 
             if root.tab-index == 0: Home {
@@ -90,6 +102,7 @@ export component MainWindow inherits Window {
             if root.tab-index == 1: Settings {
                 lang: root.lang;
                 scale-pct: root.scale-pct;
+                wifi-ssid: root.wifi-ssid;
                 focus-index: root.focus-index;
             }
 
@@ -115,6 +128,18 @@ export component MainWindow inherits Window {
             pin: root.pair-pin;
         }
 
+        // The Wi-Fi screen covers the window (at boot, or from Settings) until B.
+        if root.wifi-open != 0: Wifi {
+            width: root.width;
+            height: root.height;
+            open: root.wifi-open;
+            adapter: root.wifi-adapter;
+            focus-index: root.wifi-focus;
+            status: root.wifi-status;
+            attempt: root.wifi-attempt;
+            networks: root.wifi-networks;
+        }
+
         // The virtual keyboard covers the screen while it is open.
         if root.kb-open: Keyboard {
             width: root.width;
@@ -126,6 +151,7 @@ export component MainWindow inherits Window {
             invalid: root.kb-invalid;
             shown: root.kb-shown;
             focus-key: root.kb-focus;
+            target: root.kb-target;
             keys: root.kb-keys;
         }
     }

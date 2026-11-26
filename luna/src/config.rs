@@ -25,6 +25,8 @@ pub struct SystemConfig {
     pub overlay_hold_ms: u64,
     /// How long `moonlight pair` may run before it is killed and the PC is reported as not answering (s).
     pub pair_timeout_s: u64,
+    /// Seconds without a network connection at boot before the Wi-Fi screen opens (0 turns it off).
+    pub network_timeout_s: u64,
 }
 
 impl Default for SystemConfig {
@@ -35,6 +37,7 @@ impl Default for SystemConfig {
             renderer: "auto".into(),
             overlay_hold_ms: 2000,
             pair_timeout_s: 120,
+            network_timeout_s: 10,
         }
     }
 }

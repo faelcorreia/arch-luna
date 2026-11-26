@@ -14,13 +14,16 @@ use super::Core;
 pub enum Purpose {
     /// "Add host by IP": a valid address goes on to the pairing.
     AddHost,
+    /// Name of a hidden Wi-Fi network: a valid name goes on to its password.
+    WifiHidden,
+    /// Password of a Wi-Fi network (the network is in `network.rs`'s pending target).
+    WifiPassword,
 }
 
 /// How the text is shown and where the keyboard starts. `Password` hides the text until the show key is pressed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
-    /// Plain text (the Wi-Fi network name, item 12).
-    #[allow(dead_code)]
+    /// Plain text (the name of a hidden Wi-Fi network).
     Text,
     Password,
     /// IPv4, IPv6 or a host name: starts on the symbols and digits page, letters one key away.

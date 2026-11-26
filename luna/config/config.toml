@@ -15,3 +15,7 @@ overlay_hold_ms = 2000
 
 # Seconds `moonlight pair` may run before Luna kills it and shows "The PC did not respond." (slice 33).
 pair_timeout_s = 120
+
+# Seconds without a network connection at boot before the Wi-Fi screen opens (item 12). It can be skipped (B) and
+# then Home opens. 0 turns the boot screen off (the Wi-Fi screen stays in Settings).
+network_timeout_s = 10

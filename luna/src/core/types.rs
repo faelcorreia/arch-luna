@@ -86,6 +86,66 @@ pub enum AppsError {
     Failed,
 }
 
+/// Network connectivity as NetworkManager reports it. Any link to a network counts as online (`online`): Moonlight
+/// streams over the LAN, and a network without internet (`Limited`) still reaches the PC.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Connectivity {
+    #[default]
+    Unknown,
+    Offline,
+    Portal,
+    Limited,
+    Full,
+}
+
+impl Connectivity {
+    pub fn online(self) -> bool {
+        matches!(self, Connectivity::Portal | Connectivity::Limited | Connectivity::Full)
+    }
+}
+
+/// A Wi-Fi network in range: open or WPA-PSK/SAE (enterprise and WEP are not offered).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Network {
+    pub ssid: String,
+    /// Signal strength, 0 to 100.
+    pub strength: u8,
+    pub secured: bool,
+    /// A profile for it already exists (connecting asks no password; X forgets it).
+    pub saved: bool,
+}
+
+/// What the network owner read: a fresh read, not a diff. `connected` is the SSID of the Wi-Fi link in use.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct NetSnapshot {
+    pub connectivity: Connectivity,
+    /// There is a Wi-Fi adapter (NetworkManager has a wireless device).
+    pub wifi: bool,
+    pub networks: Vec<Network>,
+    pub connected: Option<String>,
+}
+
+/// A secret (the Wi-Fi password). Its `Debug` prints `Secret(***)`, so a request logged with `{:?}` never shows it.
+/// It is read only with `expose`, at the last step before the D-Bus dictionary.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Secret(String);
+
+impl Secret {
+    pub fn new(value: impl Into<String>) -> Secret {
+        Secret(value.into())
+    }
+
+    pub fn expose(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::fmt::Debug for Secret {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Secret(***)")
+    }
+}
+
 /// Request to the effect owner. The core never executes; it only asks.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Request {
@@ -105,6 +165,25 @@ pub enum Request {
     CancelPair,
     /// Stream an app. Answer: `Event::StreamEnded` when the process exits.
     Stream { address: String, app: String },
+    /// Re-read the network (NetworkManager signals also send this). Answer: `Event::Network`.
+    RefreshNetwork,
+    /// Ask for a Wi-Fi scan, then re-read. Answer: `Event::Network`.
+    WifiScan,
+    /// Connect to a Wi-Fi network. `password` None is an open network, or a saved profile (no password asked).
+    /// The password goes only into the D-Bus dictionary of the owner, never in argv, env, files or logs.
+    /// Answer: `Event::WifiResult`, then `Event::ConfigDirty` on success, then `Event::Network`.
+    WifiConnect { ssid: String, password: Option<Secret>, hidden: bool },
+    /// Remove the saved profiles of a network. Answer: `Event::Network`.
+    WifiForget { ssid: String },
+}
+
+/// What an intent on the Wi-Fi screen asks for: requests to the owner, or a keyboard to open (`nav` opens it,
+/// because the keyboard is another domain).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WifiAction {
+    Requests(Vec<Request>),
+    TypeName,
+    TypePassword,
 }
 
 /// Result of an effect owner, sent back to the core. It is the owner's fresh read, not a diff.
@@ -122,6 +201,12 @@ pub enum Event {
     ConfigDirty,
     /// `moonlight stream` exited. `started` is false when the process could not be started at all.
     StreamEnded { started: bool },
+    /// The network owner's read (connectivity, Wi-Fi list, the network in use).
+    Network(NetSnapshot),
+    /// The Wi-Fi connect ended: `connected` is true only when the link is up.
+    WifiResult { ssid: String, connected: bool },
+    /// No connection `network_timeout_s` after boot: the Wi-Fi screen may open (the core checks its last read).
+    BootNetworkTimeout,
 }
 
 #[cfg(test)]

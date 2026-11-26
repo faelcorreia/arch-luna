@@ -136,3 +136,75 @@ msgstr "OK"
 
 msgid "D-pad: move · A: type · B: delete · X: space · Y: caps · LB/RB: cursor · Start: OK"
 msgstr "Direcional: mover · A: digitar · B: apagar · X: espaço · Y: maiúsculas · LB/RB: cursor · Start: OK"
+
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+msgid "Not connected"
+msgstr "Não conectado"
+
+msgid "Network connected"
+msgstr "Rede conectada"
+
+msgid "No network"
+msgstr "Sem rede"
+
+msgid "No network connection. Choose a Wi-Fi network, or skip."
+msgstr "Sem conexão de rede. Escolha uma rede Wi-Fi ou pule."
+
+msgid "No Wi-Fi adapter found."
+msgstr "Nenhum adaptador Wi-Fi encontrado."
+
+msgid "Connecting to the network:"
+msgstr "Conectando à rede:"
+
+msgid "Connected. Network in use:"
+msgstr "Conectado. Rede em uso:"
+
+msgid "Could not connect. Check the password and try again."
+msgstr "Não foi possível conectar. Confira a senha e tente de novo."
+
+msgid "No networks found yet. Scan again."
+msgstr "Nenhuma rede encontrada ainda. Buscar de novo."
+
+msgid "Connected"
+msgstr "Conectado"
+
+msgid "Saved"
+msgstr "Salva"
+
+msgid "Secured"
+msgstr "Protegida"
+
+msgid "Open"
+msgstr "Aberta"
+
+msgid "Hidden network"
+msgstr "Rede oculta"
+
+msgid "Scan again"
+msgstr "Buscar de novo"
+
+msgid "A: choose · B: skip"
+msgstr "A: escolher · B: pular"
+
+msgid "A: choose · B: back · X: forget the saved network"
+msgstr "A: escolher · B: voltar · X: esquecer a rede salva"
+
+msgid "Wi-Fi network name"
+msgstr "Nome da rede Wi-Fi"
+
+msgid "Wi-Fi password"
+msgstr "Senha do Wi-Fi"
+
+msgid "Name of the hidden network, 1 to 32 characters"
+msgstr "Nome da rede oculta, de 1 a 32 caracteres"
+
+msgid "Use 1 to 32 characters."
+msgstr "Use de 1 a 32 caracteres."
+
+msgid "Use 8 to 63 characters, or nothing for an open network."
+msgstr "Use de 8 a 63 caracteres, ou nada para rede aberta."
+
+msgid "Password for {}"
+msgstr "Senha de {}"

@@ -1,10 +1,11 @@
 //! Drawing bridge: the only module that imports slint. Draws the core state and turns screen and input
 //! events into intents. No system I/O and no business rules. One file per screen: `home`, `settings`, `power`,
-//! `pair`. This file holds the shell (window, tab bar and focus), the virtual keyboard (shared by the text fields;
+//! `pair`, `network` (header icon and the Wi-Fi screen). This file holds the shell (window, tab bar and focus), the virtual keyboard (shared by the text fields;
 //! it mirrors `Core::keyboard`), the input wiring, the language switch and the window itself (minimized while a
 //! stream runs).
 
 mod home;
+mod network;
 mod pair;
 mod power;
 mod settings;
@@ -69,7 +70,7 @@ pub fn run(
     renderer: &str,
     sink: impl FnMut(Request) + 'static,
     link: Link,
-    events: Receiver<Event>,
+    events: Vec<Receiver<Event>>,
 ) -> Result<(), slint::PlatformError> {
     if renderer != "auto" {
         slint::BackendSelector::new().renderer_name(renderer.to_string()).select()?;
@@ -130,8 +131,10 @@ pub fn run(
                     }),
                 }
             }
-            while let Ok(ev) = events.try_recv() {
-                bridge.update(&w, |c| c.apply_event(ev));
+            for events in &events {
+                while let Ok(ev) = events.try_recv() {
+                    bridge.update(&w, |c| c.apply_event(ev));
+                }
             }
         });
     }
@@ -149,6 +152,7 @@ fn draw(w: &MainWindow, core: &Core, applied_lang: &RefCell<String>) {
         Focus::Item(i) => i as i32,
     });
     home::draw(w, core);
+    network::draw(w, core);
     pair::draw(w, core);
     draw_keyboard(w, core);
     settings::draw(w, core);
@@ -176,6 +180,8 @@ fn draw_keyboard(w: &MainWindow, core: &Core) {
     // The numbers are read by the .slint (`Keyboard.purpose`, `Keyboard.mode`).
     w.set_kb_purpose(match kb.purpose() {
         Purpose::AddHost => 0,
+        Purpose::WifiHidden => 1,
+        Purpose::WifiPassword => 2,
     });
     w.set_kb_mode(match kb.mode() {
         Mode::Text => 0,
@@ -187,6 +193,7 @@ fn draw_keyboard(w: &MainWindow, core: &Core) {
     w.set_kb_invalid(kb.invalid());
     w.set_kb_shown(kb.shown());
     w.set_kb_focus(kb.focus() as i32);
+    w.set_kb_target(core.net().password_target().unwrap_or("").into());
     let items: Vec<KeyItem> = keys.iter().enumerate().map(|(i, k)| keyboard_key(k, i == kb.focus())).collect();
     w.set_kb_keys(ModelRc::new(VecModel::from(items)));
 }

@@ -16,8 +16,8 @@ mkdir -p "$TMP/home/.config/luna"
 printf 'lang = "en"\ntext_scale = 100\n' > "$TMP/home/.config/luna/prefs.toml"
 CONF="$TMP/Moonlight.conf"
 "$HERE/fake-moonlight" write-conf "$CONF"
-printf 'renderer = "software"\nmoonlight_bin = "%s"\nmoonlight_conf = "%s"\n' "$HERE/fake-moonlight" "$CONF" \
-  > "$TMP/config.toml"
+printf 'renderer = "software"\nmoonlight_bin = "%s"\nmoonlight_conf = "%s"\nnetwork_timeout_s = 0\n' \
+  "$HERE/fake-moonlight" "$CONF" > "$TMP/config.toml"
 export FAKE_MOONLIGHT_CONF="$CONF" FAKE_MOONLIGHT_LOG="$TMP/calls.log" FAKE_STREAM_SECONDS=6
 
 HOME="$TMP/home" LUNA_CONFIG="$TMP/config.toml" "$BIN" >"$TMP/luna.log" 2>&1 &

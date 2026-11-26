@@ -18,7 +18,7 @@ exec docker run --rm --name luna-dev \
   archlinux:latest bash -c '
     set -euo pipefail
     pacman -Sy --noconfirm --needed rust gcc pkgconf fontconfig freetype2 libxkbcommon libxkbcommon-x11 \
-      libxcb libx11 libxcursor libxrandr libxi mesa xorg-server-xvfb xorg-xwd xdotool xorg-xprop openbox imagemagick gettext inter-font ttf-dejavu >/dev/null
+      libxcb libx11 libxcursor libxrandr libxi mesa xorg-server-xvfb xorg-xwd xdotool xorg-xprop openbox imagemagick gettext inter-font ttf-dejavu dbus expat >/dev/null
     Xvfb :99 -screen 0 1920x1080x24 -nolisten tcp >/tmp/xvfb.log 2>&1 &
     for _ in $(seq 50); do [ -S /tmp/.X11-unix/X99 ] && break; sleep 0.1; done
     openbox >/tmp/openbox.log 2>&1 &
