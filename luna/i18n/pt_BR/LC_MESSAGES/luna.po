@@ -385,3 +385,123 @@ msgstr "Não é um endereço IPv4 válido."
 
 msgid "Type"
 msgstr "Tipo"
+
+msgid "A: choose · B: back"
+msgstr "A: escolher · B: voltar"
+
+msgid "Address"
+msgstr "Endereço"
+
+msgid "Audio"
+msgstr "Áudio"
+
+msgid "A: yes · B: no"
+msgstr "A: sim · B: não"
+
+msgid "Battery"
+msgstr "Bateria"
+
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+msgid "Confirm the pairing on the device."
+msgstr "Confirme o pareamento no aparelho."
+
+msgid "Confirm this code on the device:"
+msgstr "Confirme este código no aparelho:"
+
+msgid "Connect"
+msgstr "Conectar"
+
+msgid "Connecting…"
+msgstr "Conectando…"
+
+msgid "Controller"
+msgstr "Controle"
+
+msgid "Controllers"
+msgstr "Controles"
+
+msgid "Could not connect."
+msgstr "Não conectou."
+
+msgid "Could not disconnect."
+msgstr "Não desconectou."
+
+msgid "Could not forget the device."
+msgstr "Não foi possível esquecer o aparelho."
+
+msgid "Could not pair. Put the device in pairing mode and try again."
+msgstr "Não pareou. Coloque o aparelho em modo de pareamento e tente de novo."
+
+msgid "Disconnect"
+msgstr "Desconectar"
+
+msgid "Disconnecting…"
+msgstr "Desconectando…"
+
+msgid "Forget"
+msgstr "Esquecer"
+
+msgid "Forget this device?"
+msgstr "Esquecer este aparelho?"
+
+msgid "Forgetting…"
+msgstr "Esquecendo…"
+
+msgid "Keyboard and mouse"
+msgstr "Teclado e mouse"
+
+msgid "New"
+msgstr "Novo"
+
+msgid "No"
+msgstr "Não"
+
+msgid "No adapter"
+msgstr "Sem adaptador"
+
+msgid "No Bluetooth adapter"
+msgstr "Nenhum adaptador Bluetooth"
+
+msgid "Off"
+msgstr "Desligado"
+
+msgid "On"
+msgstr "Ligado"
+
+msgid "Other"
+msgstr "Outros"
+
+msgid "Pair"
+msgstr "Parear"
+
+msgid "Pairing…"
+msgstr "Pareando…"
+
+msgid "Pair with this device"
+msgstr "Parear com este aparelho"
+
+msgid "Search for devices"
+msgstr "Buscar aparelhos"
+
+msgid "Show devices without a name"
+msgstr "Mostrar sem nome"
+
+msgid "State"
+msgstr "Estado"
+
+msgid "Stop search"
+msgstr "Parar busca"
+
+msgid "Type this code on the device:"
+msgstr "Digite este código no aparelho:"
+
+msgid "Yes"
+msgstr "Sim"
+
+msgid "Type this code on the device, then press Enter:"
+msgstr "Digite este código no aparelho e aperte Enter:"
+
+msgid "A: done · B: cancel"
+msgstr "A: pronto · B: cancelar"

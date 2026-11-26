@@ -1,6 +1,7 @@
 import { Theme } from "../theme.slint";
 import { WifiItem } from "../types.slint";
 import { ListRow } from "../components/list_row.slint";
+import { RowsView } from "../components/rows_view.slint";
 
 // Wi-Fi screen: opened at boot (no link after `network_timeout_s`; B skips to Home) or from Settings (B goes back).
 // `open` 1 boot, 2 Settings. `status` 0 idle, 1 connecting, 2 connected, 3 failed (Core::WifiStatus). Items: the
@@ -18,7 +19,6 @@ export component Wifi inherits Rectangle {
     // Row geometry: 84 px rows with 10 px between them (the ListRow height).
     property <length> row-h: 84px * Theme.scale;
     property <length> pitch: 94px * Theme.scale;
-    property <length> scroll: max(0px, focus-index * pitch + row-h - list.height);
 
     VerticalLayout {
         padding: 48px * Theme.scale;
@@ -86,11 +86,12 @@ export component Wifi inherits Rectangle {
 
         // The list scrolls: rows sit at a fixed pitch and the offset keeps the focused row inside the view, so the
         // focus is never off screen (with the bottom edge of the focused row at the bottom of the list).
-        list := Rectangle {
+        list := RowsView {
             vertical-stretch: 1;
-            clip: true;
+            pitch: root.pitch;
+            focus-row: focus-index;
             for net[i] in networks: Rectangle {
-                y: i * root.pitch - root.scroll;
+                y: i * root.pitch - list.scroll;
                 width: parent.width;
                 height: root.row-h;
                 border-radius: 14px;
@@ -139,14 +140,14 @@ export component Wifi inherits Rectangle {
                 }
             }
             ListRow {
-                y: networks.length * root.pitch - root.scroll;
+                y: networks.length * root.pitch - list.scroll;
                 width: parent.width;
                 label: @tr("Hidden network");
                 value: "";
                 focused: focus-index == networks.length;
             }
             ListRow {
-                y: (networks.length + 1) * root.pitch - root.scroll;
+                y: (networks.length + 1) * root.pitch - list.scroll;
                 width: parent.width;
                 label: @tr("Scan again");
                 value: "";

@@ -1,6 +1,10 @@
 //! Shared types of the core: intents, tabs, focus, the data the owners send, and the requests back to them.
 //! This file imports nothing from the core; every domain file may import it.
 
+mod bluetooth;
+
+pub use bluetooth::{BtDevice, BtOp, BtSnapshot, DeviceKind, PromptKind};
+
 use std::net::Ipv4Addr;
 
 /// Input intent (see the input layer table in ARCH.md).
@@ -269,6 +273,26 @@ pub enum Request {
     NetApply(IpConfig),
     /// Probe the gateway, DNS and the PC (TCP connect only, no ICMP). Answer: `Event::NetProbes`.
     NetProbe { gateway: Option<Ipv4Addr>, host: Option<String> },
+    /// Re-read the Bluetooth adapter and devices. Answer: `Event::Bluetooth`.
+    BtRefresh,
+    /// Start (true) or stop (false) a search. The owner stops it by itself after 30 s. Answer: `Event::Bluetooth`.
+    BtScan(bool),
+    /// Connect a known device. Answer: `Event::BtOpResult`, then `Event::Bluetooth`.
+    BtConnect { address: String },
+    /// Disconnect a device. Answer: `Event::BtOpResult`, then `Event::Bluetooth`.
+    BtDisconnect { address: String },
+    /// Pair, trust and connect a device. The owner shows the passkey or the confirmation (`Event::BtPrompt`).
+    /// Answer: `Event::BtOpResult`, then `Event::ConfigDirty` on success, then `Event::Bluetooth`.
+    BtPair { address: String },
+    /// Forget a device (remove its pairing). Answer: `Event::BtOpResult`, then `Event::Bluetooth`.
+    BtForget { address: String },
+    /// The answer to a confirmation prompt (A yes, B no). The owner replies to the device.
+    BtReply { accept: bool },
+    /// B during a pairing that shows a passkey: the owner cancels it on the device. Answer: `Event::BtOpResult`.
+    BtCancelPair { address: String },
+    /// A device of the audio kind connected: it should become the audio output. PLACEHOLDER: nothing handles it
+    /// yet; `adapters/audio.rs` (item 15) takes it.
+    PreferAudioSink { address: String },
 }
 
 /// What an intent on the Wi-Fi screen asks for: requests to the owner, or a keyboard to open (`nav` opens it,
@@ -313,6 +337,16 @@ pub enum Event {
     NetApplied { ok: bool },
     /// The probes of the connection test (the Internet line is the NetworkManager check, not a probe).
     NetProbes { gateway: Outcome, dns: Outcome, host: Outcome },
+    /// The Bluetooth read (adapter, devices), sent after each request and on each search tick.
+    Bluetooth(BtSnapshot),
+    /// The result of an operation on a device (`ok` false: it failed; the device list is read again after it).
+    BtOpResult { address: String, op: BtOp, ok: bool },
+    /// A code for the passkey screen (see `PromptKind`). A confirmation or a typed code waits for `Request::BtReply`
+    /// (the owner's agent is waiting). Its name is the device's, from the last read.
+    BtPrompt { address: String, code: String, kind: PromptKind },
+    /// A device connected or disconnected (a transition seen by a read). The core keeps the last one; item 30
+    /// (toasts) hooks in here.
+    BtConnection { address: String, name: String, kind: DeviceKind, connected: bool },
 }
 
 #[cfg(test)]

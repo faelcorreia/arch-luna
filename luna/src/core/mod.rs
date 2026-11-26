@@ -6,6 +6,7 @@
 //! This file only composes: the state and its constructor.
 
 mod address;
+mod bluetooth;
 mod hosts;
 mod keyboard;
 mod nav;
@@ -18,14 +19,15 @@ mod settings;
 mod stream;
 mod types;
 
+pub use bluetooth::{DeviceAction, Row as BtRow, View as BtView};
 pub use hosts::{AppsState, APP_COLUMNS};
 pub use keyboard::{Key, KeyKind, Mode, Purpose};
 pub use netconf::{FormError, FormKind, NetconfState, View as NetconfView};
 pub use network::{Opened, Status as WifiStatus};
 pub use pairing::PairState;
 pub use types::{
-    ActiveLink, Action, App, AppsError, Check, Connectivity, Event, Focus, Host, IpConfig, LinkKind, NetField, NetSnapshot,
-    Network, Outcome, Reason, Request, Secret,
+    ActiveLink, Action, App, AppsError, BtDevice, BtOp, BtSnapshot, Check, Connectivity, DeviceKind, Event, Focus, Host, PromptKind,
+    IpConfig, LinkKind, NetField, NetSnapshot, Network, Outcome, Reason, Request, Secret,
 };
 
 use types::Tab;
@@ -55,6 +57,8 @@ pub struct Core {
     net: network::NetState,
     /// The Network screen (Settings row 3): details, Configure IP and the connection test.
     netconf: netconf::NetconfState,
+    /// Settings > Bluetooth: the list, the device screen and the passkey prompt.
+    bt: bluetooth::BtState,
 }
 
 impl Core {
@@ -79,6 +83,7 @@ impl Core {
             keyboard: None,
             net: network::NetState::default(),
             netconf: netconf::NetconfState::default(),
+            bt: bluetooth::BtState::default(),
         }
     }
 }

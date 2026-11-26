@@ -28,8 +28,14 @@ impl Core {
         if self.keyboard_open() {
             return self.apply_keyboard_action(action);
         }
+        if self.bt_prompt_open() {
+            return self.apply_bt_prompt(action);
+        }
         if self.playing.is_some() {
             return Vec::new();
+        }
+        if self.bt_open() {
+            return self.apply_bt_screen(action);
         }
         if self.wifi_open() {
             return self.apply_wifi_screen(action);
@@ -60,6 +66,9 @@ impl Core {
             Event::StreamEnded { started } => self.apply_stream_ended(started),
             Event::Network(_) | Event::WifiResult { .. } | Event::BootNetworkTimeout => self.apply_network(event),
             Event::NetApplied { .. } | Event::NetProbes { .. } => self.apply_netconf_event(event),
+            Event::Bluetooth(_) | Event::BtOpResult { .. } | Event::BtPrompt { .. } | Event::BtConnection { .. } => {
+                self.apply_bt_event(event)
+            }
         }
     }
 
@@ -212,6 +221,7 @@ impl Core {
             // The Wi-Fi row opens the Wi-Fi screen; the other rows are in `settings.rs`.
             Tab::Settings if i == 2 => self.open_wifi(Opened::Settings),
             Tab::Settings if i == 3 => self.open_netconf(),
+            Tab::Settings if i == 4 => self.open_bluetooth(),
             Tab::Settings => self.activate_setting(i),
             Tab::Power => self.activate_power(i),
             Tab::Home => Vec::new(),
@@ -222,7 +232,7 @@ impl Core {
     pub(super) fn item_count(&self) -> usize {
         match self.tab {
             Tab::Home => self.home_row() + self.apps.len(),
-            Tab::Settings => 4,
+            Tab::Settings => 5,
             Tab::Power => 1,
         }
     }

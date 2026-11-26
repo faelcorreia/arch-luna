@@ -1,0 +1,18 @@
+import { Theme } from "../theme.slint";
+
+// A scrolled list of rows at a fixed pitch. The viewport is a whole number of rows, so no row is cut at either edge,
+// and the offset `scroll` is a whole number of rows too, so the focused row (`focus-row`) is always in view. The rows
+// are the children; each one is placed at `i * pitch - list.scroll` by its parent (`list` is this element's id there).
+export component RowsView inherits Rectangle {
+    in property <length> pitch;
+    in property <int> focus-row: 0;
+    // Offset of the rows, a multiple of the pitch. Visible rows are the ones the viewport holds.
+    out property <length> scroll: max(0px, (focus-row + 1 - floor(self.height / root.pitch)) * root.pitch);
+
+    Rectangle {
+        width: parent.width;
+        height: max(0px, floor(parent.height / root.pitch) * root.pitch);
+        clip: true;
+        @children
+    }
+}

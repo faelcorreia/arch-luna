@@ -32,6 +32,20 @@ export struct WifiItem {
     connected: bool,
 }
 
+// One row of the Bluetooth list (Core::BtRow, see screens/bluetooth.slint): `kind` 0 group header (`icon` is the
+// group), 1 device, 2 footer (`state`: 0 search, 1 stop search, 2 unnamed devices off, 3 on). Devices: `icon` 0
+// controller, 1 audio, 2 keyboard and mouse, 3 other; `state` 0 new, 1 paired, 2 connected; `battery` -1 none;
+// `bars` 0 (no signal) to 4.
+export struct BtItem {
+    kind: int,
+    title: string,
+    icon: int,
+    state: int,
+    battery: int,
+    bars: int,
+    focused: bool,
+}
+
 // One line of the connection test (Core::Check): `kind` 0 gateway, 1 DNS, 2 Internet, 3 PC. `state` 0 waiting,
 // 1 ok, 2 failed, 3 nothing to test (Core::Outcome). `reason` is the failure (Core::Reason, 0 none); `ms` the latency
 // of the PC line (-1 none).

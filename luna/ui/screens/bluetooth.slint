@@ -1,0 +1,240 @@
+import { Theme } from "../theme.slint";
+import { BtItem } from "../types.slint";
+import { ListRow } from "../components/list_row.slint";
+import { InfoLine } from "../components/info_line.slint";
+import { RowsView } from "../components/rows_view.slint";
+
+// Bluetooth (Settings row 4), drawn over the window until B. `open`: 1 list, 2 device, 3 Forget question
+// (Core::BtView). List rows (`rows`, Core::BtRow): group headers, devices, then the search and the unnamed option;
+// `focus-index` is the row. Device kinds (`icon`): 0 controller, 1 audio, 2 keyboard and mouse, 3 other. States:
+// 0 new, 1 paired, 2 connected. `busy` and `failed` are Core::BtOp codes (1 pair, 2 connect, 3 disconnect, 4 forget).
+// `actions` (Core::DeviceAction): 0 connect, 1 disconnect, 2 pair, 3 forget.
+export component Bluetooth inherits Rectangle {
+    in property <int> open: 1;
+    in property <bool> adapter: true;
+    in property <int> focus-index: 0;
+    in property <[BtItem]> rows;
+    in property <string> name;
+    in property <string> address;
+    in property <int> kind: 3;
+    in property <int> battery: -1;
+    in property <int> device-state: 0;
+    in property <[int]> actions;
+    in property <int> busy: 0;
+    in property <int> failed: 0;
+
+    background: @linear-gradient(180deg, Theme.background-top 0%, Theme.background-base 100%);
+
+    // Row geometry: 84 px rows at a 94 px pitch; headers take a slot too, so the focus offset is row times pitch.
+    property <length> row-h: 84px * Theme.scale;
+    property <length> pitch: 94px * Theme.scale;
+
+    VerticalLayout {
+        padding: 48px * Theme.scale;
+        spacing: 16px * Theme.scale;
+
+        Text {
+            text: open == 1 ? @tr("Bluetooth") : name;
+            color: Theme.moon;
+            font-size: 40px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+
+        if open == 1 && !adapter: Text {
+            text: @tr("No Bluetooth adapter");
+            color: Theme.shadow;
+            font-size: 30px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+            vertical-stretch: 1;
+        }
+
+        if open == 1 && adapter: list := RowsView {
+            vertical-stretch: 1;
+            pitch: root.pitch;
+            focus-row: root.focus-index;
+            for row[i] in rows: Rectangle {
+                y: i * root.pitch - list.scroll;
+                width: parent.width;
+                height: root.row-h;
+                // A group header is a label only.
+                if row.kind == 0: Text {
+                    text: row.icon == 0 ? @tr("Controllers") : row.icon == 1 ? @tr("Audio") : row.icon == 2 ? @tr("Keyboard and mouse") : @tr("Other");
+                    color: Theme.shadow;
+                    font-size: 24px * Theme.scale;
+                    font-family: Theme.font;
+                    vertical-alignment: bottom;
+                    x: 8px * Theme.scale;
+                }
+                // A device: icon, name and state, the battery when it reports one, and the signal while a search sees it.
+                if row.kind == 1: Rectangle {
+                    background: Theme.steel;
+                    border-radius: 14px;
+                    border-width: 3px;
+                    border-color: row.focused ? Theme.glow : Theme.steel;
+                    HorizontalLayout {
+                        padding-left: 24px * Theme.scale;
+                        padding-right: 28px * Theme.scale;
+                        spacing: 20px * Theme.scale;
+                        Image {
+                            source: row.icon == 0 ? @image-url("../icons/gamepad-2.svg") : row.icon == 1 ? @image-url("../icons/headphones.svg") : row.icon == 2 ? @image-url("../icons/keyboard.svg") : @image-url("../icons/bluetooth.svg");
+                            colorize: row.state == 0 ? Theme.shadow : Theme.moon;
+                            width: 40px * Theme.scale;
+                            height: 40px * Theme.scale;
+                            image-fit: contain;
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 1;
+                            Text {
+                                text: row.title;
+                                color: Theme.moon;
+                                font-size: 26px * Theme.scale;
+                                font-family: Theme.font;
+                                overflow: elide;
+                            }
+                            Text {
+                                text: row.state == 2 ? @tr("Connected") : row.state == 1 ? @tr("Paired") : @tr("New");
+                                color: row.state == 2 ? Theme.glow : Theme.shadow;
+                                font-size: 22px * Theme.scale;
+                                font-family: Theme.font;
+                            }
+                        }
+                        if row.battery >= 0: Text {
+                            text: "\{row.battery} %";
+                            color: Theme.shadow;
+                            font-size: 22px * Theme.scale;
+                            font-family: Theme.font;
+                            vertical-alignment: center;
+                        }
+                        if row.bars > 0: VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 36px * Theme.scale;
+                                height: 30px * Theme.scale;
+                                for bar[b] in [1, 2, 3, 4]: Rectangle {
+                                    x: b * 9px * Theme.scale;
+                                    width: 6px * Theme.scale;
+                                    height: (8px + 6px * b) * Theme.scale;
+                                    y: parent.height - self.height;
+                                    border-radius: 2px;
+                                    background: row.bars > b ? Theme.moon : Theme.blue;
+                                }
+                            }
+                        }
+                    }
+                }
+                // Footers: the search, and the option that shows devices with no name.
+                if row.kind == 2: ListRow {
+                    label: row.state == 0 ? @tr("Search for devices") : row.state == 1 ? @tr("Stop search") : @tr("Show devices without a name");
+                    value: row.state == 2 ? @tr("Off") : row.state == 3 ? @tr("On") : "";
+                    focused: row.focused;
+                }
+            }
+        }
+
+        // The device: its type, address, battery and state, the operation in progress or its failure, then the actions.
+        if open == 2: Rectangle {
+            background: Theme.steel;
+            border-radius: 14px;
+            VerticalLayout {
+                padding: 22px * Theme.scale;
+                spacing: 2px * Theme.scale;
+                InfoLine { label: @tr("Type"); value: kind == 0 ? @tr("Controller") : kind == 1 ? @tr("Audio") : kind == 2 ? @tr("Keyboard and mouse") : @tr("Other"); }
+                InfoLine { label: @tr("Address"); value: address; }
+                if battery >= 0: InfoLine { label: @tr("Battery"); value: "\{battery} %"; }
+                InfoLine { label: @tr("State"); value: device-state == 2 ? @tr("Connected") : device-state == 1 ? @tr("Paired") : @tr("New"); }
+            }
+        }
+        if open == 2 && busy == 1: Text {
+            text: @tr("Pairing…");
+            color: Theme.glow;
+            font-size: 26px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+        if open == 2 && busy == 2: Text {
+            text: @tr("Connecting…");
+            color: Theme.glow;
+            font-size: 26px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+        if open == 2 && busy == 3: Text {
+            text: @tr("Disconnecting…");
+            color: Theme.glow;
+            font-size: 26px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+        if open == 2 && busy == 4: Text {
+            text: @tr("Forgetting…");
+            color: Theme.glow;
+            font-size: 26px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+        if open == 2 && busy == 0 && failed == 1: Text {
+            text: @tr("Could not pair. Put the device in pairing mode and try again.");
+            color: Theme.alert;
+            font-size: 24px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        if open == 2 && busy == 0 && failed == 2: Text {
+            text: @tr("Could not connect.");
+            color: Theme.alert;
+            font-size: 24px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+        if open == 2 && busy == 0 && failed == 3: Text {
+            text: @tr("Could not disconnect.");
+            color: Theme.alert;
+            font-size: 24px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+        if open == 2 && busy == 0 && failed == 4: Text {
+            text: @tr("Could not forget the device.");
+            color: Theme.alert;
+            font-size: 24px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+        if open == 2: VerticalLayout {
+            spacing: 14px * Theme.scale;
+            for action[i] in actions: ListRow {
+                label: action == 0 ? @tr("Connect") : action == 1 ? @tr("Disconnect") : action == 2 ? @tr("Pair") : @tr("Forget");
+                value: "";
+                focused: focus-index == i;
+            }
+        }
+
+        // Forget: the question defaults to No (focus 1).
+        if open == 3: Text {
+            text: @tr("Forget this device?");
+            color: Theme.moon;
+            font-size: 32px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+            vertical-stretch: 1;
+        }
+        if open == 3: VerticalLayout {
+            spacing: 14px * Theme.scale;
+            ListRow { label: @tr("Yes"); value: ""; focused: focus-index == 0; }
+            ListRow { label: @tr("No"); value: ""; focused: focus-index == 1; }
+        }
+
+        Text {
+            text: open == 1 && !adapter ? @tr("B: back") : open == 3 ? @tr("A: yes · B: no") : @tr("A: choose · B: back");
+            color: Theme.shadow;
+            font-size: 22px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+    }
+}

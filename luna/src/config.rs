@@ -27,6 +27,10 @@ pub struct SystemConfig {
     pub pair_timeout_s: u64,
     /// Seconds without a network connection at boot before the Wi-Fi screen opens (0 turns it off).
     pub network_timeout_s: u64,
+    /// How long a Bluetooth pairing may take (passkey, confirmation and BlueZ's steps) (s).
+    pub bt_pair_timeout_s: u64,
+    /// How long a Bluetooth connect or disconnect may take (s).
+    pub bt_connect_timeout_s: u64,
 }
 
 impl Default for SystemConfig {
@@ -38,6 +42,8 @@ impl Default for SystemConfig {
             overlay_hold_ms: 2000,
             pair_timeout_s: 120,
             network_timeout_s: 10,
+            bt_pair_timeout_s: 60,
+            bt_connect_timeout_s: 20,
         }
     }
 }

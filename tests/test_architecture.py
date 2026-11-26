@@ -42,6 +42,7 @@ SLINT_OWNERS = {
     "ui_bridge/power.rs",
     "ui_bridge/network.rs",
     "ui_bridge/netconf.rs",
+    "ui_bridge/bluetooth.rs",
 }
 COMMAND_OWNERS = {
     "adapters/moonlight.rs",
@@ -56,7 +57,12 @@ DBUS_OWNERS = {
     "adapters/network/fake.rs",
     "adapters/network/dbus_tests.rs",
     "adapters/network/fake/ip.rs",
-    "adapters/bluetooth.rs",
+    "adapters/bluetooth/bluez.rs",
+    "adapters/bluetooth/agent.rs",
+    "adapters/bluetooth/proxies.rs",
+    "adapters/bluetooth/fake.rs",
+    "adapters/bluetooth/fake/device.rs",
+    "adapters/bluetooth/dbus_tests.rs",
     "adapters/power.rs",
 }
 

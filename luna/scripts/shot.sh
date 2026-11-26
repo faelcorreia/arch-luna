@@ -8,6 +8,8 @@
 # SHOT_NET_TIMEOUT (seconds, default 0 = no boot Wi-Fi screen) is network_timeout_s. SHOT_NET=fake runs the fake
 # NetworkManager (`cargo test serve_for_screenshots`) on the session bus and points Luna's system bus at it; it needs
 # the whole call under `dbus-run-session`. FAKE_NM_ONLINE=1 starts the fake connected to "Casa 5G".
+# SHOT_BT=fake runs the fake BlueZ (`serve_for_bt_screenshots`) on the session bus, the same way; without it Luna has
+# no system bus and shows "No Bluetooth adapter". Bluetooth screen: `Tab Down Down Down Down Return` opens it.
 set -euo pipefail
 LANG_CODE="${1:?usage: shot.sh <pt_BR|en> <file.png> [key ...]}"
 OUT="${2:?usage: shot.sh <pt_BR|en> <file.png> [key ...]}"
@@ -43,6 +45,15 @@ if [ "${SHOT_NET:-}" = "fake" ]; then
   export DBUS_SYSTEM_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS"
 fi
 
+BT_PID=""
+if [ "${SHOT_BT:-}" = "fake" ]; then
+  [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] || { echo "SHOT_BT=fake needs dbus-run-session" >&2; exit 1; }
+  FAKE_BT_SECONDS=120 cargo test -q serve_for_bt_screenshots -- --ignored >"$TMP/fake-bt.log" 2>&1 &
+  BT_PID=$!
+  sleep 4
+  export DBUS_SYSTEM_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS"
+fi
+
 HOME="$TMP/home" LUNA_CONFIG="$TMP/config.toml" "$BIN" >"$TMP/luna.log" 2>&1 &
 PID=$!
 sleep 5
@@ -58,4 +69,5 @@ xwd -root -silent | magick xwd:- "png:$OUT"
 kill "$PID" 2>/dev/null || true
 wait "$PID" 2>/dev/null || true
 if [ -n "$NM_PID" ]; then kill "$NM_PID" 2>/dev/null || true; wait "$NM_PID" 2>/dev/null || true; fi
+if [ -n "$BT_PID" ]; then kill "$BT_PID" 2>/dev/null || true; wait "$BT_PID" 2>/dev/null || true; fi
 echo "capture: $OUT"

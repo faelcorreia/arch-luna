@@ -1,0 +1,56 @@
+import { Theme } from "../theme.slint";
+
+// Pairing with a device, drawn over the window while BlueZ waits. `kind` is Core::PromptKind: 0 show (the code is typed
+// on the device, B cancels), 1 confirm (A yes, B no), 2 typed (Luna's code, typed on the device, then A is done and
+// B rejects). An empty `code` is a pairing with no code.
+export component Passkey inherits Rectangle {
+    in property <string> name;
+    in property <string> code;
+    in property <int> kind: 0;
+
+    background: @linear-gradient(180deg, Theme.background-top 0%, Theme.background-base 100%);
+
+    VerticalLayout {
+        padding: 48px * Theme.scale;
+        spacing: 24px * Theme.scale;
+        alignment: center;
+
+        Text {
+            text: @tr("Pair with this device");
+            color: Theme.shadow;
+            font-size: 24px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: name;
+            color: Theme.moon;
+            font-size: 40px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+        Text {
+            text: kind == 1 ? (code == "" ? @tr("Confirm the pairing on the device.") : @tr("Confirm this code on the device:")) : kind == 2 ? @tr("Type this code on the device, then press Enter:") : @tr("Type this code on the device:");
+            color: Theme.moon;
+            font-size: 32px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        if code != "": Text {
+            text: code;
+            color: Theme.glow;
+            font-size: 96px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: kind == 1 ? @tr("A: yes · B: no") : kind == 2 ? @tr("A: done · B: cancel") : @tr("B: cancel");
+            color: Theme.shadow;
+            font-size: 22px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+    }
+}

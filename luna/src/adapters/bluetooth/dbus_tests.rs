@@ -1,0 +1,265 @@
+//! D-Bus tests of the owner against the fake BlueZ (`bluetooth/fake.rs`). Run under `dbus-run-session`. The agent
+//! is served on the main connection; a pairing's confirmation is answered from a thread of the test, as the user
+//! would answer it (A or B), and the passkey shows up as an `Event::BtPrompt`.
+
+use super::agent::{Answers, Link};
+use super::bluez::Dbus;
+use super::fake::{self, PairMode, Shared, SERIAL};
+use super::Bluez;
+use crate::core::{BtSnapshot, Event, PromptKind};
+use std::sync::mpsc::{self, Receiver};
+use std::sync::{Arc, MutexGuard};
+use std::thread;
+use std::time::Duration;
+use zbus::blocking::Connection;
+
+const WAIT: Duration = Duration::from_secs(5);
+const HEADSET: &str = "00:11:22:33:44:03";
+const SPEAKER: &str = "00:11:22:33:44:04";
+const UNNAMED: &str = "00:11:22:33:44:05";
+const XBOX: &str = "00:11:22:33:44:01";
+const FAR: &str = "00:11:22:33:44:07";
+const LEGACY_KEYS: &str = "00:11:22:33:44:08";
+const LEGACY_PAD: &str = "00:11:22:33:44:09";
+
+/// The owner's main connection (it serves the agent), a job's connection, the events it sends and the answers.
+struct Rig {
+    _guard: MutexGuard<'static, ()>,
+    _server: Connection,
+    main: Dbus,
+    job: Dbus,
+    events: Receiver<Event>,
+    answers: Arc<Answers>,
+}
+
+fn rig(state: Shared) -> Rig {
+    let guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let server = fake::serve(state).expect("fake BlueZ on the session bus (run under dbus-run-session)");
+    let (tx, rx) = mpsc::channel();
+    let answers = Arc::new(Answers::new());
+    let link = Link { events: tx, answers: answers.clone(), wait: WAIT };
+    let main = Dbus::on(Connection::session().expect("session bus"), link).expect("agent served");
+    let job = Dbus::job_on(Connection::session().expect("session bus"));
+    Rig { _guard: guard, _server: server, main, job, events: rx, answers }
+}
+
+/// Waits for the next prompt (bounded), and answers it as the user would: a confirmation or a typed code gets the
+/// answer; a code only shown gets none.
+fn answer_prompt(events: Receiver<Event>, answers: Arc<Answers>, accept: bool) -> thread::JoinHandle<Option<Event>> {
+    thread::spawn(move || {
+        let prompt = events.recv_timeout(WAIT).ok()?;
+        if let Event::BtPrompt { kind, .. } = &prompt {
+            if *kind != PromptKind::Show {
+                answers.answer(accept);
+            }
+        }
+        Some(prompt)
+    })
+}
+
+/// The events receiver, taken out of the rig (a test that answers a prompt on another thread owns it).
+fn take_events(r: &mut Rig) -> Receiver<Event> {
+    std::mem::replace(&mut r.events, mpsc::channel().1)
+}
+
+fn snapshot(r: &mut Rig) -> BtSnapshot {
+    r.main.snapshot().expect("snapshot")
+}
+
+fn device<'a>(s: &'a BtSnapshot, address: &str) -> Option<&'a crate::core::BtDevice> {
+    s.devices.iter().find(|d| d.address == address)
+}
+
+#[test]
+fn reads_the_adapter_and_the_known_devices_with_their_kind_and_battery() {
+    let state = fake::seeded();
+    let mut r = rig(state);
+    let s = snapshot(&mut r);
+    assert!(s.adapter && s.powered && !s.discovering);
+    let xbox = device(&s, XBOX).expect("paired controller is listed");
+    assert_eq!(xbox.kind, crate::core::DeviceKind::Controller);
+    assert_eq!(xbox.battery, Some(80));
+    assert!(xbox.paired && xbox.trusted && !xbox.connected);
+    assert!(device(&s, "00:11:22:33:44:02").is_some_and(|d| d.connected));
+    assert!(device(&s, HEADSET).is_none(), "a device in range is listed only during a search");
+}
+
+#[test]
+fn the_agent_is_registered_with_bluez_on_the_first_read() {
+    let state = fake::seeded();
+    let mut r = rig(state.clone());
+    snapshot(&mut r);
+    assert!(state.lock().unwrap().agent.is_some(), "the main connection registers the agent");
+}
+
+#[test]
+fn a_search_lists_the_devices_in_range_with_their_signal_and_stops() {
+    let state = fake::seeded();
+    let mut r = rig(state);
+    r.main.set_discovery(true).expect("search on");
+    let s = snapshot(&mut r);
+    assert!(s.discovering);
+    let headset = device(&s, HEADSET).expect("in range while searching");
+    assert_eq!(headset.rssi, Some(-55));
+    assert_eq!(headset.kind, crate::core::DeviceKind::Audio);
+    assert_eq!(device(&s, UNNAMED).map(|d| d.name.clone()), Some(String::new()), "a device with no name is listed too");
+    r.main.set_discovery(false).expect("search off");
+    let s = snapshot(&mut r);
+    assert!(!s.discovering && device(&s, HEADSET).is_none());
+}
+
+#[test]
+fn connect_and_disconnect_change_the_connected_state() {
+    let state = fake::seeded();
+    let mut r = rig(state.clone());
+    r.job.connect(XBOX).expect("connect");
+    assert!(device(&snapshot(&mut r), XBOX).is_some_and(|d| d.connected));
+    r.job.disconnect(XBOX).expect("disconnect");
+    assert!(device(&snapshot(&mut r), XBOX).is_some_and(|d| !d.connected));
+    assert!(state.lock().unwrap().log.iter().any(|l| l == "connect 00:11:22:33:44:01"));
+}
+
+#[test]
+fn a_confirmed_pairing_pairs_trusts_and_connects_the_headset() {
+    let state = fake::seeded();
+    let mut r = rig(state.clone());
+    r.main.set_discovery(true).unwrap();
+    snapshot(&mut r);
+    let prompt = answer_prompt(take_events(&mut r), r.answers.clone(), true);
+    r.job.pair(HEADSET).expect("pair ok");
+    let Some(Event::BtPrompt { address, code, kind }) = prompt.join().unwrap() else { panic!("no prompt") };
+    assert_eq!((address.as_str(), code.as_str(), kind), (HEADSET, "123456", PromptKind::Confirm));
+    let s = snapshot(&mut r);
+    let headset = device(&s, HEADSET).expect("paired device");
+    assert!(headset.paired && headset.trusted && headset.connected, "pair, trust and connect");
+    let log = state.lock().unwrap().log.clone();
+    assert!(log.contains(&format!("agent RequestConfirmation {HEADSET}")));
+}
+
+#[test]
+fn a_passkey_is_shown_to_the_owner_and_the_pairing_goes_on() {
+    let state = fake::seeded();
+    let mut r = rig(state);
+    r.main.set_discovery(true).unwrap();
+    snapshot(&mut r);
+    r.job.pair(SPEAKER).expect("passkey pairing ok");
+    let shown = r.events.recv_timeout(WAIT).expect("the passkey");
+    assert_eq!(
+        shown,
+        Event::BtPrompt { address: SPEAKER.into(), code: "654321".into(), kind: PromptKind::Show },
+        "a passkey typed on the device is shown, no answer is asked"
+    );
+    assert!(device(&snapshot(&mut r), SPEAKER).is_some_and(|d| d.paired));
+}
+
+#[test]
+fn a_confirmation_answered_no_fails_the_pairing() {
+    let state = fake::seeded();
+    let mut r = rig(state);
+    r.main.set_discovery(true).unwrap();
+    snapshot(&mut r);
+    let prompt = answer_prompt(take_events(&mut r), r.answers.clone(), false);
+    assert!(r.job.pair(UNNAMED).is_err(), "the agent rejected: BlueZ reports the pairing failed");
+    assert!(prompt.join().unwrap().is_some());
+    assert!(device(&snapshot(&mut r), UNNAMED).is_some_and(|d| !d.paired));
+}
+
+/// A legacy keyboard asks for a PIN: Luna makes the code, shows it as typed-on-the-device, and gives the same code to
+/// BlueZ on A. The fake records the code BlueZ got back.
+#[test]
+fn a_legacy_keyboard_gets_the_code_luna_shows_when_the_user_says_it_is_typed() {
+    let state = fake::seeded();
+    let mut r = rig(state.clone());
+    r.main.set_discovery(true).unwrap();
+    snapshot(&mut r);
+    let prompt = answer_prompt(take_events(&mut r), r.answers.clone(), true);
+    r.job.pair(LEGACY_KEYS).expect("pairing with the typed PIN");
+    let Some(Event::BtPrompt { code, kind, .. }) = prompt.join().unwrap() else { panic!("no prompt") };
+    assert_eq!(kind, PromptKind::Type, "the code is typed on the device, A when done");
+    assert_eq!(code.len(), 6);
+    assert!(state.lock().unwrap().log.contains(&format!("pin {code}")), "BlueZ got the code that was shown");
+    assert!(device(&snapshot(&mut r), LEGACY_KEYS).is_some_and(|d| d.paired));
+}
+
+/// A legacy controller asks for a passkey: the same round trip, with the code as a number.
+#[test]
+fn a_legacy_controller_gets_the_passkey_luna_shows() {
+    let state = fake::seeded();
+    let mut r = rig(state.clone());
+    r.main.set_discovery(true).unwrap();
+    snapshot(&mut r);
+    let prompt = answer_prompt(take_events(&mut r), r.answers.clone(), true);
+    r.job.pair(LEGACY_PAD).expect("pairing with the passkey");
+    let Some(Event::BtPrompt { code, kind, .. }) = prompt.join().unwrap() else { panic!("no prompt") };
+    assert_eq!(kind, PromptKind::Type);
+    assert!(state.lock().unwrap().log.contains(&format!("passkey {code}")), "BlueZ got the passkey that was shown");
+}
+
+/// B on a typed code rejects it: BlueZ gets an error and the device stays unpaired.
+#[test]
+fn a_typed_code_rejected_with_b_fails_the_pairing() {
+    let state = fake::seeded();
+    let mut r = rig(state);
+    r.main.set_discovery(true).unwrap();
+    snapshot(&mut r);
+    let prompt = answer_prompt(take_events(&mut r), r.answers.clone(), false);
+    assert!(r.job.pair(LEGACY_KEYS).is_err());
+    assert!(prompt.join().unwrap().is_some());
+    assert!(device(&snapshot(&mut r), LEGACY_KEYS).is_some_and(|d| !d.paired));
+}
+
+#[test]
+fn a_device_not_in_pairing_mode_fails_without_asking_the_agent() {
+    let state = fake::seeded();
+    let mut r = rig(state.clone());
+    r.main.set_discovery(true).unwrap();
+    snapshot(&mut r);
+    assert!(r.job.pair(FAR).is_err());
+    let log = state.lock().unwrap().log.clone();
+    assert!(log.contains(&format!("pair {FAR}")) && !log.iter().any(|l| l.contains(FAR) && l.starts_with("agent")));
+    assert_eq!(PairMode::NotInRange, state.lock().unwrap().devices.iter().find(|d| d.address == FAR).unwrap().pair);
+}
+
+#[test]
+fn forget_removes_the_pairing_and_the_device_leaves_the_known_list() {
+    let state = fake::seeded();
+    let mut r = rig(state);
+    r.main.forget(XBOX).expect("forget");
+    assert!(device(&snapshot(&mut r), XBOX).is_none());
+}
+
+#[test]
+fn cancel_asks_bluez_to_stop_the_pairing_of_the_device() {
+    let state = fake::seeded();
+    let mut r = rig(state.clone());
+    r.job.cancel_pair(HEADSET).expect("cancel");
+    assert!(state.lock().unwrap().log.contains(&format!("cancel {HEADSET}")));
+}
+
+#[test]
+fn without_an_adapter_the_read_is_empty_and_the_operations_fail_quietly() {
+    let state = fake::without_adapter();
+    let mut r = rig(state);
+    let s = snapshot(&mut r);
+    assert_eq!(s, BtSnapshot::default());
+    assert!(r.main.set_discovery(true).is_err());
+    assert!(r.job.connect(XBOX).is_err());
+}
+
+#[test]
+fn with_no_bluez_on_the_bus_the_read_is_quiet() {
+    let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let mut dbus = Dbus::job_on(Connection::session().expect("session bus"));
+    assert_eq!(dbus.snapshot().expect("a quiet read, not an error"), BtSnapshot::default());
+}
+
+/// Serves the fake BlueZ for `scripts/shot.sh` (`SHOT_BT=fake`), for `FAKE_BT_SECONDS` (default 120). Run it under
+/// `dbus-run-session`: `cargo test serve_for_bt_screenshots -- --ignored`.
+#[test]
+#[ignore]
+fn serve_for_bt_screenshots() {
+    let state = fake::seeded();
+    let _server = fake::serve(state).expect("fake BlueZ on the session bus");
+    let secs: u64 = std::env::var("FAKE_BT_SECONDS").ok().and_then(|v| v.parse().ok()).unwrap_or(120);
+    thread::sleep(Duration::from_secs(secs));
+}

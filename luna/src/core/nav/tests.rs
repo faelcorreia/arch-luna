@@ -62,12 +62,14 @@ fn tabs_cycle_and_reset_focus() {
 fn focus_stays_inside_the_tab_and_up_leaves_to_the_tab_bar() {
     let mut c = Core::new("pt_BR", 100);
     c.apply(Action::TabNext);
-    for _ in 0..5 {
+    for _ in 0..6 {
         c.apply(Action::Down);
     }
-    assert_eq!(c.focus(), Focus::Item(3), "Settings has four items");
+    assert_eq!(c.focus(), Focus::Item(4), "Settings has five items");
     c.apply(Action::Down);
-    assert_eq!(c.focus(), Focus::Item(3), "and the focus stops at the last one");
+    assert_eq!(c.focus(), Focus::Item(4), "and the focus stops at the last one");
+    c.apply(Action::Up);
+    assert_eq!(c.focus(), Focus::Item(3));
     c.apply(Action::Up);
     assert_eq!(c.focus(), Focus::Item(2));
     c.apply(Action::Up);

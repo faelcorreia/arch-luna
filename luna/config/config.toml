@@ -19,3 +19,9 @@ pair_timeout_s = 120
 # Seconds without a network connection at boot before the Wi-Fi screen opens (item 12). It can be skipped (B) and
 # then Home opens. 0 turns the boot screen off (the Wi-Fi screen stays in Settings).
 network_timeout_s = 10
+
+# Seconds a Bluetooth pairing may take (passkey or confirmation included) before it is given up (item 13).
+bt_pair_timeout_s = 60
+
+# Seconds a Bluetooth connect or disconnect may take (item 13).
+bt_connect_timeout_s = 20

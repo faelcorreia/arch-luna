@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { HostItem, AppItem, KeyItem, WifiItem, TestItem } from "types.slint";
+import { HostItem, AppItem, KeyItem, WifiItem, TestItem, BtItem } from "types.slint";
 import { Header } from "components/header.slint";
 import { Keyboard } from "components/keyboard.slint";
 import { Home } from "screens/home.slint";
@@ -9,9 +9,11 @@ import { Pair } from "screens/pair.slint";
 import { Wifi } from "screens/wifi.slint";
 import { Netconf } from "screens/netconf.slint";
 import { NetForm } from "screens/netform.slint";
+import { Bluetooth } from "screens/bluetooth.slint";
+import { Passkey } from "screens/passkey.slint";
 
 export { Theme }
-export { HostItem, AppItem, KeyItem, WifiItem, TestItem }
+export { HostItem, AppItem, KeyItem, WifiItem, TestItem, BtItem }
 
 // Tab order = Core::Tab (0 Home, 1 Settings, 2 Power off). Actions = Core::Action (fixed order).
 // `focus-index` is the item of the screen, or -1 when the focus is on the tab bar.
@@ -78,6 +80,28 @@ export component MainWindow inherits Window {
     in property <int> net-error: 0;
     in property <bool> net-testing: false;
     in property <[TestItem]> net-lines;
+    // Bluetooth (Core::BtState). bt-state: the Settings row (0 no adapter, 1 not connected, 2 connected). bt-open:
+    // 0 closed, 1 list, 2 device, 3 Forget question. The device fields are the one on screen; the prompt is the passkey
+    // or the confirmation of a pairing (drawn over everything but the keyboard).
+    in property <int> bt-state: 1;
+    in property <int> bt-open: 0;
+    in property <bool> bt-adapter: true;
+    in property <bool> bt-scanning: false;
+    in property <int> bt-focus: 0;
+    in property <[BtItem]> bt-rows;
+    in property <string> bt-name;
+    in property <string> bt-address;
+    in property <int> bt-kind: 3;
+    in property <int> bt-battery: -1;
+    in property <int> bt-device-state: 0;
+    in property <[int]> bt-actions;
+    in property <int> bt-busy: 0;
+    in property <int> bt-failed: 0;
+    in property <bool> bt-prompt-open: false;
+    in property <string> bt-prompt-name;
+    in property <string> bt-prompt-code;
+    // 0 show (B cancels), 1 confirm (A yes, B no), 2 typed on the device (A done, B rejects): Core::PromptKind.
+    in property <int> bt-prompt-kind: 0;
     // Input action (0 Up, 1 Down, 2 Left, 3 Right, 4 Accept, 5 Back, 6 TabPrev, 7 TabNext, 8 Menu).
     callback action(int);
     // Printable text typed on a physical keyboard.
@@ -129,6 +153,7 @@ export component MainWindow inherits Window {
                 scale-pct: root.scale-pct;
                 wifi-ssid: root.wifi-ssid;
                 net-summary: root.net-summary;
+                bt-state: root.bt-state;
                 focus-index: root.focus-index;
             }
 
@@ -198,6 +223,33 @@ export component MainWindow inherits Window {
             focus-index: root.netconf-focus;
             error: root.net-error;
             apply: root.net-apply;
+        }
+
+        // The Bluetooth screen covers the window until B (the list, a device, or the Forget question).
+        if root.bt-open != 0: Bluetooth {
+            width: root.width;
+            height: root.height;
+            open: root.bt-open;
+            adapter: root.bt-adapter;
+            focus-index: root.bt-focus;
+            rows: root.bt-rows;
+            name: root.bt-name;
+            address: root.bt-address;
+            kind: root.bt-kind;
+            battery: root.bt-battery;
+            device-state: root.bt-device-state;
+            actions: root.bt-actions;
+            busy: root.bt-busy;
+            failed: root.bt-failed;
+        }
+
+        // The passkey or the confirmation of a pairing covers the screen while BlueZ waits for it.
+        if root.bt-prompt-open: Passkey {
+            width: root.width;
+            height: root.height;
+            name: root.bt-prompt-name;
+            code: root.bt-prompt-code;
+            kind: root.bt-prompt-kind;
         }
 
         // The virtual keyboard covers the screen while it is open.

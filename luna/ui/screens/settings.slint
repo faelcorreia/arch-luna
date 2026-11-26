@@ -1,14 +1,16 @@
 import { Theme } from "../theme.slint";
 import { ListRow } from "../components/list_row.slint";
 
-// Settings: language (item 0), text size (item 1), Wi-Fi (item 2, opens the Wi-Fi screen) and Network (item 3, opens
-// the Network screen). Left/right change a value; Enter toggles the language. `wifi-ssid` is the network in use ("" when
+// Settings: language (item 0), text size (item 1), Wi-Fi (item 2, opens the Wi-Fi screen), Network (item 3, opens
+// the Network screen) and Bluetooth (item 4, opens the Bluetooth screen). Left/right change a value; Enter toggles the language. `wifi-ssid` is the network in use ("" when
 // there is none); `net-summary` is its IPv4 address ("" when there is none).
 export component Settings inherits VerticalLayout {
     in property <string> lang;
     in property <int> scale-pct: 100;
     in property <string> wifi-ssid;
     in property <string> net-summary;
+    // Bluetooth: 0 no adapter, 1 not connected, 2 connected (Core::BtState).
+    in property <int> bt-state: 1;
     in property <int> focus-index: 0;
     spacing: 16px * Theme.scale;
     ListRow {
@@ -30,6 +32,11 @@ export component Settings inherits VerticalLayout {
         label: @tr("Network");
         value: net-summary == "" ? @tr("Not connected") : net-summary;
         focused: focus-index == 3;
+    }
+    ListRow {
+        label: @tr("Bluetooth");
+        value: bt-state == 0 ? @tr("No adapter") : bt-state == 1 ? @tr("Not connected") : @tr("Connected");
+        focused: focus-index == 4;
     }
     Rectangle { vertical-stretch: 1; }
 }

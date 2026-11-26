@@ -156,8 +156,6 @@ timeout 5 xset s off; timeout 5 xset -dpms; timeout 5 xset s noblank
 timeout 5 setxkbmap -layout br -variant abnt2
 # hybrid laptop: outputs wired to another GPU (e.g. HDMI on the NVIDIA) only show up after turning on the providers
 for p in $(timeout 5 xrandr --listproviders | awk '/^Provider [1-9]/{sub(":","",$2);print $2}'); do timeout 5 xrandr --setprovideroutputsource $p 0 2>/dev/null; done
-# optional hardware: no Bluetooth adapter must not block the session, so it runs in the background
-timeout 5 bluetoothctl power on >/dev/null 2>&1 &
 timeout -k 2 10 moon-display auto
 openbox >/tmp/openbox.log 2>&1 &
 sleep 1
