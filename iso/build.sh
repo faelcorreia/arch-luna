@@ -217,7 +217,7 @@ case $1 in
     [ -n "${MOON_USB:-}" ] && { echo "$MOON_USB"; exit 0; }
     for d in $(blkid -t LABEL=Ventoy -o device); do
       mkdir -p /mnt/usb; mount "$d" /mnt/usb 2>/dev/null || continue
-      if ls /mnt/usb/archlinux-moonlight*.iso /mnt/usb/archlinux-baseline*.iso >/dev/null 2>&1; then echo /mnt/usb; exit 0; fi
+      if ls /mnt/usb/arch-luna*.iso /mnt/usb/archlinux-moonlight*.iso /mnt/usb/archlinux-baseline*.iso >/dev/null 2>&1; then echo /mnt/usb; exit 0; fi
       umount /mnt/usb
     done
     exit 1 ;;
@@ -373,7 +373,7 @@ BP
 grep -q 'moon-start\|bash_profile' profiledef.sh || true
 sed -i "s|^file_permissions=(|file_permissions=(\n  [\"/usr/local/bin/moon-start\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-session\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-display\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-tui\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-diag\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-audio\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-usb\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-save\"]=\"0:0:755\"|" profiledef.sh
 [ "${FAST:-0}" = 1 ] && sed -i "s/^airootfs_image_tool_options=.*/airootfs_image_tool_options=('-zlz4')/" profiledef.sh
-sed -i 's|^iso_name=.*|iso_name="archlinux-moonlight"|; s|^iso_label=.*|iso_label="MOONLIGHT_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"|; s|^iso_application=.*|iso_application="Moonlight live (Arch Linux)"|' profiledef.sh
+sed -i 's|^iso_name=.*|iso_name="arch-luna"|; s|^iso_label=.*|iso_label="ARCHLUNA_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"|; s|^iso_application=.*|iso_application="Arch Luna - streaming gaming Linux (Moonlight live)"|' profiledef.sh
 grep -n '^iso_\|bootmodes\|file_permissions' profiledef.sh
 sed -i 's/^root:x:0:0:root:\/root:.*/root:x:0:0:root:\/root:\/bin\/bash/' $A/etc/passwd 2>/dev/null || true
 mkdir -p $A/etc/initcpio/install $A/etc/initcpio/hooks

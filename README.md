@@ -1,6 +1,25 @@
-# moonlight-arch-iso
+<p align="center">
+  <img src="assets/arch-luna-logo-1200.png" alt="Arch Luna — Streaming Gaming Linux" width="560">
+</p>
 
-Projeto mínimo de Linux com Moonlight para rodar de forma dedicada em dispositivos: liga, abre o
+<h1 align="center">Arch Luna</h1>
+<p align="center"><em>Streaming gaming Linux — boot, connect, play.</em></p>
+
+> [!WARNING]
+> **Everything here was created by AI.**
+>
+> Every script, every config, every line of this README — and even the logo — was written and
+> designed by artificial intelligence, with a human steering the way. It was built with care and
+> tested where it could be, but it has not been audited, and it may break, misbehave, or simply not
+> fit your hardware.
+>
+> **Use it at your own risk.** You are free to boot it, study it, fork it, and make it yours — just
+> do so knowing that no warranty comes along for the ride (see [LICENSE](LICENSE)).
+> Back up what matters, keep a spare USB stick nearby, and enjoy the game. 🌙
+
+---
+
+**Arch Luna** (antes `moonlight-arch-iso`) é um Linux mínimo com Moonlight para rodar de forma dedicada em dispositivos: liga, abre o
 Moonlight em tela cheia, sem senha, com controle (USB e Bluetooth), Wi-Fi por menu, áudio HDMI e
 HDMI em espelho (padrão) ou estendido (F9). Roda ao vivo (sem instalador, sem SSH), de pendrive ou pela rede (PXE).
 
@@ -84,7 +103,7 @@ Bluetooth > Parear: a busca roda em segundo plano (60s) e a lista abre na hora; 
 (teste, lz4, reaproveita o cache de pacotes, uns 3 min, ISO maior). Roda num container Arch
 (`archlinux:latest`, `--privileged`), sem depender do host. Dados em `/mnt/Data/Apps/moonlight-iso/`
 (`out/`, `work/` — do root, apague por container —, `pkgcache/`).
-A ISO sai como `archlinux-moonlight-<data>-x86_64.iso` (label `MOONLIGHT_<ano><mês>`).
+A ISO sai como `arch-luna-<data>-x86_64.iso` (label `ARCHLUNA_<ano><mês>`). Logo em `assets/` (`arch-luna-logo.png` com fundo transparente; `-original.jpg` é a fonte).
 
 ## Limites conhecidos
 
