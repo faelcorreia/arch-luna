@@ -1,0 +1,1 @@
+BOOT_IMAGE=/arch/boot/x86_64/vmlinuz-linux initrd=initramfs-linux.img archisobasedir=arch archiso_nfs_srv=192.168.0.10:/srv/arch ip=dhcp quiet

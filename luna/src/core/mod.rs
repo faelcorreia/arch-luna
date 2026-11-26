@@ -19,12 +19,14 @@ mod pairing;
 mod power;
 mod settings;
 mod stream;
+mod system;
 mod toast;
 mod types;
 
 pub use audio::Row as AudioRow;
 pub use bluetooth::{DeviceAction, Row as BtRow, View as BtView};
 pub use display::Row as DisplayRow;
+pub use system::DiagState;
 pub use hosts::{AppsState, APP_COLUMNS};
 pub use keyboard::{Key, KeyKind, Mode, Purpose};
 pub use netconf::{FormError, FormKind, NetconfState, View as NetconfView};
@@ -32,9 +34,9 @@ pub use network::{Opened, Status as WifiStatus};
 pub use pairing::PairState;
 pub use toast::{Kind as ToastKind, Toast};
 pub use types::{
-    ActiveLink, Action, App, AppsError, AudioSnapshot, BtDevice, BtOp, BtSnapshot, Check, Connectivity, DeviceKind, DisplayMode,
-    DisplayOutput, DisplaySnapshot, Event, Focus, Host, HdmiProfile, IpConfig, LinkKind, NetField, NetSnapshot, Network, Outcome,
-    PromptKind, Reason, Request, Secret, Sink, SinkKind,
+    ActiveLink, Action, App, AppsError, AudioSnapshot, BootMode, BtDevice, BtOp, BtSnapshot, Check, Connectivity, Decode, DeviceKind,
+    DiagError, DisplayMode, DisplayOutput, DisplaySnapshot, Event, Focus, Gpu, Host, HdmiProfile, IpConfig, LinkKind, NetField,
+    NetSnapshot, Network, Outcome, PromptKind, ReportPlace, Reason, Request, Secret, Sink, SinkKind, Support, SystemInfo, VaultState,
 };
 
 use types::Tab;
@@ -77,6 +79,9 @@ pub struct Core {
     /// Settings > Display: the mode and the outputs (`display.rs`).
     display: display::DisplayState,
     /// Toasts: the queue on screen and the baselines of the network and the output (`toast.rs`).
+    /// Settings > System: the facts of the machine, the screen and the diagnostics (`system.rs`).
+    system: system::SystemState,
+    /// Toasts: the queue on screen and the baselines of the network and the output (`toast.rs`).
     toasts: toast::State,
 }
 
@@ -108,6 +113,7 @@ impl Core {
             bt: bluetooth::BtState::default(),
             audio: audio::AudioState::default(),
             display: display::DisplayState::default(),
+            system: system::SystemState::default(),
             toasts: toast::State::default(),
         }
     }

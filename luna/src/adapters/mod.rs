@@ -2,6 +2,7 @@
 
 pub mod audio;
 pub mod bluetooth;
+pub mod diag;
 pub mod display;
 pub mod moonlight;
 pub mod netprobe;

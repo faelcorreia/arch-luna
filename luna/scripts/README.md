@@ -8,6 +8,10 @@
   presses the xdotool keys given (`Down`, `Return`, `Escape`...), waits and saves the screen with `xwd` + `magick`.
   `SHOT_FAKE=1` runs `fake-moonlight` with a test `Moonlight.conf`; `FAKE_*` variables drive the fake (see its header).
   Runs inside the container: `luna/scripts/dev-container.sh 'scripts/shot.sh pt_BR /shots/pt_BR.png'`.
+  `SHOT_SCALE=150` sets the text size of the preferences (100, 125 or 150; default 100). System screen (Settings row 8,
+  item 29): `Tab Down Down Down Down Down Down Down Down Down Return`; Up and Down scroll its facts, Return runs `moon-diag`
+  (not installed in the container: "moon-diag is not installed"). Without `vainfo` the decode is unknown; the warning shows
+  when every codec is known not to decode (`pacman -S libva-utils` in the container, with no VA-API driver).
   `SHOT_NET_TIMEOUT=10` turns on the boot Wi-Fi check (`network_timeout_s`; the default 0 keeps it off, so Home is
   shown). `SHOT_NET=fake` runs the fake NetworkManager (`cargo test serve_for_screenshots -- --ignored`) on the session
   bus and points Luna's system bus at it; it needs the call under `dbus-run-session`, and `FAKE_NM_ONLINE=1` starts it

@@ -12,6 +12,8 @@
 # no system bus and shows "No Bluetooth adapter". Bluetooth screen: `Tab Down Down Down Down Return` opens it.
 # With SHOT_BT=fake, FAKE_BT_APPEAR=1 brings a controller into range, which the auto-pairing pairs (the notice on
 # Home). Settings row 5 (pairing of controllers): `Tab Down Down Down Down Down Down`.
+# SHOT_SCALE (100, 125 or 150, default 100) is the text size of the preferences. System screen (Settings row 8):
+# `Tab Down Down Down Down Down Down Down Down Down Return`; Enter there runs moon-diag.
 # SHOT_TOASTS=1 starts Luna with LUNA_TOAST_DEMO=1: three toasts at start (controller, device, output), and a shorter
 # wait before the capture, since a toast lasts 4 s. Use SHOT_FAKE=1 with it to have hosts under them.
 set -euo pipefail
@@ -31,7 +33,7 @@ fi
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/home/.config/luna"
-printf 'lang = "%s"\ntext_scale = 100\n' "$LANG_CODE" > "$TMP/home/.config/luna/prefs.toml"
+printf 'lang = "%s"\ntext_scale = %s\n' "$LANG_CODE" "${SHOT_SCALE:-100}" > "$TMP/home/.config/luna/prefs.toml"
 if [ -n "${SHOT_FAKE:-}" ]; then
   CONF="$TMP/Moonlight.conf"
   "$HERE/fake-moonlight" write-conf "$CONF"

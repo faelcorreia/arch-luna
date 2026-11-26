@@ -1,0 +1,8 @@
+00:02.0 VGA compatible controller: Intel Corporation TigerLake-LP GT2 [Iris Xe Graphics] (rev 01)
+	Subsystem: Dell Device 0a5c
+	Kernel driver in use: i915
+	Kernel modules: i915
+01:00.0 3D controller: NVIDIA Corporation GA107M [GeForce RTX 3050 Mobile] (rev a1)
+	Subsystem: Dell Device 0a5c
+	Kernel driver in use: nvidia
+	Kernel modules: nvidia

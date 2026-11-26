@@ -45,6 +45,7 @@ SLINT_OWNERS = {
     "ui_bridge/bluetooth.rs",
     "ui_bridge/audio.rs",
     "ui_bridge/display.rs",
+    "ui_bridge/system.rs",
     "ui_bridge/toast.rs",
 }
 # `timed.rs` is the runner the audio and display owners use (no effect of its own).

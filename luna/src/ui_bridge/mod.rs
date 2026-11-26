@@ -15,6 +15,7 @@ mod overlay;
 mod pair;
 mod power;
 mod settings;
+mod system;
 mod toast;
 
 use crate::core::{Action, Core, Event, Focus, Key, KeyKind, Mode, NetField, Purpose, Request};
@@ -189,6 +190,7 @@ fn draw(w: &MainWindow, core: &Core, applied_lang: &RefCell<String>) {
     bluetooth::draw(w, core);
     audio::draw(w, core);
     display::draw(w, core);
+    system::draw(w, core);
     pair::draw(w, core);
     draw_keyboard(w, core);
     settings::draw(w, core);

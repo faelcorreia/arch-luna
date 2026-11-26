@@ -50,6 +50,9 @@ fn main() {
         initial: DisplayMode::from_pref(&prefs.display_mode, &prefs.display_output),
     };
     let (display_tx, display_events) = adapters::display::spawn(display);
+    // Settings > System: the facts of the machine and `moon-diag` (time limits inside the owner).
+    let diag = adapters::diag::Settings { moon_diag: sys.moon_diag.clone() };
+    let (diag_tx, diag_events) = adapters::diag::spawn(diag);
 
     // Owner of prefs: writing goes through config.rs. Power off has no owner yet (slice 18).
     // Moonlight (hosts, pairing, apps, stream) goes to its owner thread.
@@ -97,6 +100,9 @@ fn main() {
         Request::DisplayRefresh | Request::DisplayApply(_) => {
             let _ = display_tx.send(req);
         }
+        Request::SystemRefresh | Request::GenerateDiagnostics => {
+            let _ = diag_tx.send(req);
+        }
         Request::RefreshHosts
         | Request::ListApps { .. }
         | Request::Pair { .. }
@@ -111,7 +117,7 @@ fn main() {
     let input_link = input::spawn(sys.overlay_hold_ms);
     // Test hook (ARCH.md, `LUNA_DEBUG_OVERLAY=<seconds>`): the overlay opens that long after a stream starts.
     let debug_overlay = std::env::var("LUNA_DEBUG_OVERLAY").ok().and_then(|s| s.parse::<u64>().ok()).map(std::time::Duration::from_secs);
-    let events = vec![moonlight_events, network_events, probe_events, bt_events, audio_events, display_events];
+    let events = vec![moonlight_events, network_events, probe_events, bt_events, audio_events, display_events, diag_events];
     if let Err(e) = ui_bridge::run(core, &sys.renderer, sink, input_link, events, debug_overlay) {
         eprintln!("luna: {e}");
         std::process::exit(1);

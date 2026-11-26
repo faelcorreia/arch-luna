@@ -595,3 +595,76 @@ msgstr "Fechar o jogo no PC"
 
 msgid "Arrows: move · Enter: choose · Esc: back to game"
 msgstr "Setas: mover · Enter: escolher · Esc: voltar ao jogo"
+
+# Settings > System (item 29). Values come as data; "unknown" is what the screen shows when a fact could not be read.
+msgid "System"
+msgstr "Sistema"
+
+msgid "unknown"
+msgstr "desconhecido"
+
+msgid "Arch Luna"
+msgstr "Arch Luna"
+
+msgid "Kernel"
+msgstr "Kernel"
+
+msgid "CPU"
+msgstr "CPU"
+
+msgid "Memory"
+msgstr "Memória"
+
+msgid "{} MiB total"
+msgstr "{} MiB no total"
+
+msgid "{} MiB free of {} MiB"
+msgstr "{} MiB livres de {} MiB"
+
+msgid "GPU"
+msgstr "GPU"
+
+msgid "{} (driver unknown)"
+msgstr "{} (driver desconhecido)"
+
+msgid "{} (driver {})"
+msgstr "{} (driver {})"
+
+msgid "Resolution"
+msgstr "Resolução"
+
+msgid "Boot mode"
+msgstr "Modo de boot"
+
+msgid "Ventoy USB"
+msgstr "Pendrive Ventoy"
+
+msgid "PXE (network)"
+msgstr "PXE (rede)"
+
+msgid "Vault"
+msgstr "Cofre"
+
+msgid "None"
+msgstr "Nenhum"
+
+msgid "No hardware decoding: Moonlight will fall back to software decoding."
+msgstr "Sem decodificação por hardware: o Moonlight vai usar decodificação por software."
+
+msgid "Generate diagnostics"
+msgstr "Gerar diagnóstico"
+
+msgid "Running..."
+msgstr "Gerando..."
+
+msgid "Saved on the Ventoy pendrive as diag.txt"
+msgstr "Salvo no pendrive Ventoy como diag.txt"
+
+msgid "Saved in {}"
+msgstr "Salvo em {}"
+
+msgid "moon-diag is not installed"
+msgstr "moon-diag não está instalado"
+
+msgid "Could not generate the diagnostics"
+msgstr "Não foi possível gerar o diagnóstico"

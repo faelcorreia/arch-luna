@@ -89,4 +89,8 @@ pub enum Request {
     /// Apply a screen mode with `moon-display`. Answer: `Event::DisplayResult`, then `Event::ConfigDirty` on success,
     /// then `Event::Display`.
     DisplayApply(DisplayMode),
+    /// Read the System facts (`adapters/diag.rs`). Answer: `Event::System`.
+    SystemRefresh,
+    /// Run `moon-diag` (time limit). Answer: `Event::Diagnostics`.
+    GenerateDiagnostics,
 }

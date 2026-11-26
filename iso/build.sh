@@ -59,6 +59,8 @@ libxrandr
 nvidia-open
 nvidia-utils
 libva-nvidia-driver
+libva-utils
+pciutils
 PK
 sort -u packages.x86_64 -o packages.x86_64
 sed -i "/^arch-install-scripts$/d" packages.x86_64
@@ -218,7 +220,8 @@ esac
 EOF
 cat > $A/usr/local/bin/moon-diag <<'EOF'
 #!/bin/bash
-# Collects diagnostics and saves them to the Ventoy pendrive (the one with the ISO), besides /tmp/diag.txt
+# Collects diagnostics and saves them to the Ventoy pendrive (the one with the ISO), besides /tmp/diag.txt.
+# The last line of stdout says where it went: "report: pendrive" or "report: local <path>" (read by Luna, adapters/diag/parse.rs).
 f=/tmp/diag.txt
 {
   echo "== wpctl"; wpctl status
@@ -231,8 +234,8 @@ f=/tmp/diag.txt
   echo "== moonlight.log"; tail -60 /tmp/moonlight.log
   echo "== openbox.log"; cat /tmp/openbox.log
 } > $f 2>&1
-if U=$(moon-usb up); then cp $f $U/diag.txt; moon-usb down; echo "Salvo no pendrive: diag.txt"; sleep 3; exit; fi
-echo "Pendrive nao encontrado; arquivo em $f"; sleep 5
+if U=$(moon-usb up); then cp $f $U/diag.txt; moon-usb down; echo "report: pendrive"; sleep 3; exit; fi
+echo "report: local $f"; sleep 5
 EOF
 cat > $A/usr/local/bin/moon-save <<'EOF'
 #!/bin/bash
@@ -390,6 +393,8 @@ grep -h HOOKS $A/etc/mkinitcpio.conf.d/*.conf
 # Luna: built from /luna (read-only mount); target and cargo cache are outside /work, so an unchanged luna/ does not recompile
 (cd /luna && cargo build --release --locked)
 mkdir -p $A/usr/local/bin $A/etc/luna
+# Arch Luna version for Settings > System: the build date, and the short commit when the build knows it (docker-build.sh).
+echo "$(date +%Y-%m-%d)${MOON_GIT:+ $MOON_GIT}" > $A/etc/luna/version
 install -m 755 /luna-target/release/luna $A/usr/local/bin/luna
 install -m 644 /luna/config/config.toml $A/etc/luna/config.toml
 mkarchiso -v -w /work -o /out /profile

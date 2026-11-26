@@ -1,0 +1,8 @@
+00:01.0 Host bridge: Advanced Micro Devices, Inc. [AMD] Renoir/Cezanne Root Complex (rev 00)
+	Kernel driver in use: ryzen_smu
+c4:00.0 VGA compatible controller: Advanced Micro Devices, Inc. [AMD/ATI] Renoir (rev c1)
+	Subsystem: Lenovo Device 3a2f
+	Kernel driver in use: amdgpu
+	Kernel modules: amdgpu
+c4:00.1 Audio device: Advanced Micro Devices, Inc. [AMD/ATI] Renoir Radeon High Definition Audio Controller
+	Kernel driver in use: snd_hda_intel

@@ -5,11 +5,13 @@ mod audio;
 mod bluetooth;
 mod display;
 mod request;
+mod system;
 
 pub use audio::{AudioSnapshot, HdmiProfile, Sink, SinkKind};
 pub use bluetooth::{BtDevice, BtOp, BtSnapshot, DeviceKind, PromptKind};
 pub use display::{DisplayMode, DisplaySnapshot, Output as DisplayOutput};
 pub use request::Request;
+pub use system::{BootMode, Decode, DiagError, Gpu, ReportPlace, Support, SystemInfo, VaultState};
 
 use std::net::Ipv4Addr;
 
@@ -305,6 +307,10 @@ pub enum Event {
     Display(DisplaySnapshot),
     /// The result of a screen mode change.
     DisplayResult { ok: bool },
+    /// The facts of Settings > System (`adapters/diag.rs`), after `Request::SystemRefresh`.
+    System(SystemInfo),
+    /// The result of `moon-diag`: where the report went, or why it was not written.
+    Diagnostics(Result<ReportPlace, DiagError>),
     #[cfg_attr(not(test), allow(dead_code))] // settings saved: emitted by the vault (item 17)
     SettingsSaved,
 }

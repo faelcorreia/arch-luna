@@ -1,0 +1,1 @@
+BOOT_IMAGE=/arch/boot/x86_64/vmlinuz-linux archisobasedir=arch archisolabel=ARCH_202611 quiet

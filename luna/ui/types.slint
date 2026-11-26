@@ -72,6 +72,12 @@ export struct DisplayItem {
     mode: string,
 }
 
+// A GPU of the System screen (Core::Gpu): its name and its kernel driver ("" when unknown).
+export struct GpuItem {
+    name: string,
+    driver: string,
+}
+
 // A toast (Core::Toast): kind is the code of Core::ToastKind (see ui/components/toasts.slint); name is the controller,
 // device, output or network ("" when none); battery is the charge in percent, -1 when it is not known.
 export struct ToastItem {

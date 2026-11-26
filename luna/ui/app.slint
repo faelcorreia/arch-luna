@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { HostItem, AppItem, KeyItem, WifiItem, TestItem, BtItem, RowItem, DisplayItem, ToastItem } from "types.slint";
+import { HostItem, AppItem, KeyItem, WifiItem, TestItem, BtItem, RowItem, DisplayItem, GpuItem, ToastItem } from "types.slint";
 import { Header } from "components/header.slint";
 import { Keyboard } from "components/keyboard.slint";
 import { Home } from "screens/home.slint";
@@ -13,11 +13,12 @@ import { Bluetooth } from "screens/bluetooth.slint";
 import { Passkey } from "screens/passkey.slint";
 import { Audio } from "screens/audio.slint";
 import { Display } from "screens/display.slint";
+import { System } from "screens/system.slint";
 import { Overlay } from "screens/overlay.slint";
 import { Toasts } from "components/toasts.slint";
 
 export { Theme }
-export { HostItem, AppItem, KeyItem, WifiItem, TestItem, BtItem, RowItem, DisplayItem, ToastItem }
+export { HostItem, AppItem, KeyItem, WifiItem, TestItem, BtItem, RowItem, DisplayItem, GpuItem, ToastItem }
 
 // Tab order = Core::Tab (0 Home, 1 Settings, 2 Power off). Actions = Core::Action (fixed order).
 // `focus-index` is the item of the screen, or -1 when the focus is on the tab bar.
@@ -127,6 +128,25 @@ export component MainWindow inherits Window {
     in property <[RowItem]> display-rows;
     in property <int> display-code: 0;
     in property <string> display-name;
+    // System (Core::SystemState, Settings row 8): the facts, the decode per codec, the diagnostics line (codes in
+    // ui_bridge/system.rs). system-version is the Settings row's value too.
+    in property <bool> system-open: false;
+    in property <string> system-version;
+    in property <string> system-kernel;
+    in property <string> system-cpu;
+    in property <int> system-ram-total: -1;
+    in property <int> system-ram-free: -1;
+    in property <[GpuItem]> system-gpus;
+    in property <int> decode-h264: 0;
+    in property <int> decode-hevc: 0;
+    in property <int> decode-av1: 0;
+    in property <bool> system-no-decode: false;
+    in property <string> system-resolution;
+    in property <string> system-ip;
+    in property <int> system-boot: 0;
+    in property <int> system-scroll: 0;
+    in property <int> system-diag: 0;
+    in property <string> system-report;
     // Overlay during a stream (Core::overlay_menu_open, Core::overlay_focus): the menu covers the window while it is up.
     in property <bool> overlay-open: false;
     in property <int> overlay-focus: 0;
@@ -187,6 +207,7 @@ export component MainWindow inherits Window {
                 audio-value: root.audio-value;
                 display-code: root.display-code;
                 display-name: root.display-name;
+                system-version: root.system-version;
                 focus-index: root.focus-index;
             }
 
@@ -307,6 +328,28 @@ export component MainWindow inherits Window {
             focus-index: root.display-focus;
             outputs: root.display-outputs;
             rows: root.display-rows;
+        }
+
+        // The System screen covers the window until B (Settings row 8).
+        if root.system-open: System {
+            width: root.width;
+            height: root.height;
+            version: root.system-version;
+            kernel: root.system-kernel;
+            cpu: root.system-cpu;
+            ram-total: root.system-ram-total;
+            ram-free: root.system-ram-free;
+            gpus: root.system-gpus;
+            decode-h264: root.decode-h264;
+            decode-hevc: root.decode-hevc;
+            decode-av1: root.decode-av1;
+            no-decode: root.system-no-decode;
+            resolution: root.system-resolution;
+            ip: root.system-ip;
+            boot: root.system-boot;
+            scroll: root.system-scroll;
+            diag: root.system-diag;
+            report: root.system-report;
         }
 
         // The passkey or the confirmation of a pairing covers the screen while BlueZ waits for it.
