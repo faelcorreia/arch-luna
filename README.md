@@ -23,6 +23,9 @@
 Moonlight em tela cheia, sem senha, com controle (USB e Bluetooth), Wi-Fi por menu, áudio HDMI e
 HDMI em espelho (padrão) ou estendido (F9). Roda ao vivo (sem instalador, sem SSH), de pendrive ou pela rede (PXE).
 
+**É só o cliente.** O Arch Luna recebe o stream; o jogo roda em outro PC, o *host*. Para o host,
+recomenda-se o [Sunshine](https://github.com/LizardByte/Sunshine) (aberto, compatível com o Moonlight).
+
 ## Pendrive
 
 ```
@@ -31,6 +34,9 @@ sudo dd if=<iso> of=/dev/sdX bs=4M conv=fsync status=progress
 ```
 
 # PXE — Moonlight pela rede
+
+> [!CAUTION]
+> **PXE é completamente experimental**: ainda não foi testado num notebook real. Para uso normal, use o pendrive.
 
 Boot do notebook pela LAN (cabo), sem pendrive: o notebook baixa o kernel e uma imagem
 Arch mínima (live, em tela cheia, só com o Moonlight) deste PC e roda tudo na RAM.
