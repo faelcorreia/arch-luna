@@ -101,13 +101,18 @@ fn main() {
         | Request::ListApps { .. }
         | Request::Pair { .. }
         | Request::CancelPair
-        | Request::Stream { .. } => {
+        | Request::Stream { .. }
+        | Request::EndStream
+        | Request::QuitGame { .. } => {
             let _ = moonlight_tx.send(req);
         }
     };
 
     let input_link = input::spawn(sys.overlay_hold_ms);
-    if let Err(e) = ui_bridge::run(core, &sys.renderer, sink, input_link, vec![moonlight_events, network_events, probe_events, bt_events, audio_events, display_events]) {
+    // Test hook (ARCH.md, `LUNA_DEBUG_OVERLAY=<seconds>`): the overlay opens that long after a stream starts.
+    let debug_overlay = std::env::var("LUNA_DEBUG_OVERLAY").ok().and_then(|s| s.parse::<u64>().ok()).map(std::time::Duration::from_secs);
+    let events = vec![moonlight_events, network_events, probe_events, bt_events, audio_events, display_events];
+    if let Err(e) = ui_bridge::run(core, &sys.renderer, sink, input_link, events, debug_overlay) {
         eprintln!("luna: {e}");
         std::process::exit(1);
     }

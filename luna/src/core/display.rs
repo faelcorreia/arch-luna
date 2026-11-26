@@ -80,6 +80,11 @@ impl Core {
         self.display.open
     }
 
+    /// Closes the Display screen without moving the focus (the overlay does it when it closes or the stream ends).
+    pub(super) fn close_display(&mut self) {
+        self.display.open = false;
+    }
+
     /// The preference of the mode, read at start (`config.rs`).
     pub(super) fn set_display_mode(&mut self, mode: DisplayMode) {
         self.display.mode = mode;

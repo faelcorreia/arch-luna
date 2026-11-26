@@ -5,9 +5,11 @@
 
 mod pair_wait;
 mod parse;
+mod stream_wait;
 
 use crate::core::{App, AppsError, Event, Request};
 use pair_wait::{wait_pair, PairWait};
+use stream_wait::wait_stream;
 use mdns_sd::{Receiver as MdnsReceiver, ServiceDaemon, ServiceEvent};
 use parse::{parse_apps_csv, parse_conf, status_is_ok, ConfHost};
 use std::collections::{BTreeMap, VecDeque};
@@ -15,7 +17,7 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -76,8 +78,16 @@ fn run(settings: Settings, jobs: Receiver<Request>, out: Sender<Event>) {
                 Err(()) => false,
             },
             Ok(Request::Stream { address, app }) => {
-                let started = stream(&settings.bin, &address, &app);
+                let (started, quit) = stream(&settings.bin, &address, &app, &jobs, &mut waiting);
+                if let Some(host) = quit {
+                    quit_game(&settings.bin, &host);
+                }
                 out.send(Event::StreamEnded { started }).is_ok()
+            }
+            // Asked without a stream running (the overlay asks only while one runs): the quit alone.
+            Ok(Request::QuitGame { address }) => {
+                quit_game(&settings.bin, &address);
+                true
             }
             // Other requests belong to other owners.
             Ok(_) => true,
@@ -267,25 +277,57 @@ fn pair(
 }
 
 
-/// Runs `moonlight stream <host> "<app>"` and waits for it. Returns `false` only when the process could not be
-/// started; the exit code is not used.
-fn stream(bin: &str, address: &str, app: &str) -> bool {
+/// Runs `moonlight stream <host> "<app>"` and waits for it (`wait_stream`). Returns whether the process started
+/// (`false` only when it could not be started; the exit code is not used) and the host to quit after it, if asked.
+fn stream(
+    bin: &str,
+    address: &str,
+    app: &str,
+    jobs: &Receiver<Request>,
+    waiting: &mut VecDeque<Request>,
+) -> (bool, Option<String>) {
     if address.starts_with('-') || app.starts_with('-') {
-        return false; // never let a value be read as an option
+        return (false, None); // never let a value be read as an option
     }
     match Command::new(bin)
         .args(stream_args(address, app))
         .stdin(Stdio::null())
         .stdout(moonlight_log())
         .stderr(moonlight_log())
-        .status()
+        .spawn()
     {
-        Ok(_) => true,
+        Ok(mut child) => (true, wait_stream(&mut child, jobs, waiting, terminate)),
         Err(e) => {
             eprintln!("luna: moonlight {bin}: {e}");
-            false
+            (false, None)
         }
     }
+}
+
+/// SIGTERM to the local `moonlight stream` (the game keeps running on the PC).
+fn terminate(child: &Child) {
+    let _ = Command::new("kill").args(["-TERM", &child.id().to_string()]).status();
+}
+
+/// `moonlight quit <host>`: the game closes on the PC. Its output goes to the Moonlight log.
+fn quit_game(bin: &str, address: &str) {
+    if address.starts_with('-') {
+        return;
+    }
+    let status = Command::new(bin)
+        .args(quit_args(address))
+        .stdin(Stdio::null())
+        .stdout(moonlight_log())
+        .stderr(moonlight_log())
+        .status();
+    if let Err(e) = status {
+        eprintln!("luna: moonlight {bin}: {e}");
+    }
+}
+
+/// Arguments of `moonlight quit`: the host.
+pub fn quit_args(address: &str) -> [&str; 2] {
+    ["quit", address]
 }
 
 /// Arguments of `moonlight pair`: the PIN is shown on screen for the user, so it is not a secret.
@@ -324,74 +366,10 @@ fn moonlight_log() -> Stdio {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
+mod tests;
 
-    #[test]
-    fn unreachable_or_bad_addresses_are_offline() {
-        assert!(!serverinfo_ok(""));
-        assert!(!serverinfo_ok("-x"));
-        assert!(!serverinfo_ok("127.0.0.1:1x"), "a broken address does not panic");
-    }
-
-    #[test]
-    fn list_of_a_missing_binary_is_a_failure() {
-        assert_eq!(list_apps("/nonexistent/moonlight", "10.0.0.1"), Err(AppsError::Failed));
-    }
-
-    #[test]
-    fn pair_and_stream_arguments_are_fixed_positions() {
-        assert_eq!(pair_args("10.0.0.1", "0421"), ["pair", "10.0.0.1", "--pin", "0421"]);
-        assert_eq!(stream_args("10.0.0.1", "Steam, Big Picture"), ["stream", "10.0.0.1", "Steam, Big Picture"]);
-    }
-
-    #[test]
-    fn pin_has_four_digits() {
-        for _ in 0..50 {
-            let pin = make_pin();
-            assert_eq!(pin.len(), 4, "{pin}");
-            assert!(pin.bytes().all(|b| b.is_ascii_digit()), "{pin}");
-        }
-    }
-
-    #[test]
-    fn a_stream_that_cannot_start_reports_it() {
-        assert!(!stream("/nonexistent/moonlight", "10.0.0.1", "Desktop"));
-        assert!(!stream("/bin/true", "10.0.0.1", "-x"), "an app that looks like an option is refused");
-        assert!(stream("/bin/true", "10.0.0.1", "Desktop"));
-    }
-
-    #[test]
-    fn paired_only_with_a_srvcert_in_the_conf() {
-        let dir = std::env::temp_dir().join(format!("luna-pair-test-{}", std::process::id()));
-        fs::create_dir_all(&dir).unwrap();
-        let conf = dir.join("Moonlight.conf");
-        fs::write(&conf, "[hosts]\n1\\hostname=A\n1\\localaddress=10.0.0.4\n1\\srvcert=x\n2\\hostname=B\n2\\localaddress=10.0.0.5\n")
-            .unwrap();
-        assert!(is_paired(Some(&conf), "10.0.0.4"));
-        assert!(!is_paired(Some(&conf), "10.0.0.5"));
-        assert!(!is_paired(Some(&conf), "10.0.0.6"));
-        assert!(!is_paired(None, "10.0.0.4"));
-        let _ = fs::remove_dir_all(&dir);
-    }
-
-    /// `wait_pair` on real children: cancel and timeout kill the child (and keep the other requests in order), and a
-    /// child that exits in time is left alone.
-    #[test]
-    fn pair_child_is_killed_on_cancel_or_timeout_only() {
-        let sleep = || Command::new("/bin/sleep").arg("30").spawn().unwrap();
-        let (tx, rx) = mpsc::channel();
-        tx.send(Request::RefreshHosts).unwrap();
-        tx.send(Request::CancelPair).unwrap();
-        let (mut child, mut waiting) = (sleep(), VecDeque::new());
-        assert_eq!(wait_pair(&mut child, &rx, &mut waiting, Duration::from_secs(30)), PairWait::Cancelled);
-        assert!(child.try_wait().unwrap().is_some());
-        assert_eq!(waiting, VecDeque::from([Request::RefreshHosts]));
-        let (_keep, quiet) = mpsc::channel::<Request>();
-        let mut child = sleep();
-        assert_eq!(wait_pair(&mut child, &quiet, &mut VecDeque::new(), Duration::from_millis(300)), PairWait::TimedOut);
-        assert!(child.try_wait().unwrap().is_some());
-        let mut child = Command::new("/bin/true").spawn().unwrap();
-        assert_eq!(wait_pair(&mut child, &quiet, &mut VecDeque::new(), Duration::from_secs(30)), PairWait::Exited);
-    }
+/// A real child for the tests of the owner's waits (spawned here, the owner of the processes).
+#[cfg(test)]
+fn spawn_child(program: &str, args: &[&str]) -> Child {
+    Command::new(program).args(args).spawn().unwrap()
 }

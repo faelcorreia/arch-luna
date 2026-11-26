@@ -11,6 +11,7 @@ mod display;
 mod home;
 mod netconf;
 mod network;
+mod overlay;
 mod pair;
 mod power;
 mod settings;
@@ -33,7 +34,7 @@ struct Bridge {
     applied_lang: RefCell<String>,
     armed_tx: Sender<bool>,
     armed_sent: Cell<bool>,
-    /// The window is minimized because a stream runs.
+    /// The window is minimized: a stream runs and the overlay is down (Moonlight has the screen).
     minimized: Cell<bool>,
     /// The toasts last drawn: the model is replaced only when they change (the entry animation runs once).
     toasts_drawn: RefCell<Vec<crate::core::Toast>>,
@@ -50,7 +51,7 @@ impl Bridge {
     }
 
     /// Mirrors the core on screen, tells input if the overlay arm state changed, and minimizes the window while a
-    /// stream runs (Moonlight has the screen) and restores it when the stream ends.
+    /// stream runs with the overlay down (Moonlight has the screen). Opening the overlay restores it on top.
     fn sync(&self, w: &MainWindow) {
         let core = self.core.borrow();
         draw(w, &core, &self.applied_lang);
@@ -60,12 +61,12 @@ impl Bridge {
             self.armed_sent.set(armed);
             let _ = self.armed_tx.send(armed);
         }
-        let streaming = core.playing().is_some();
-        if streaming != self.minimized.get() {
-            self.minimized.set(streaming);
+        let hidden = core.luna_hidden();
+        if hidden != self.minimized.get() {
+            self.minimized.set(hidden);
             // Minimized, not unmapped: on X11 a window that was unmapped came back at its old size while the
             // fullscreen flag stayed on, and a minimized one keeps both.
-            w.window().set_minimized(streaming);
+            w.window().set_minimized(hidden);
         }
     }
 }
@@ -80,6 +81,7 @@ pub fn run(
     sink: impl FnMut(Request) + 'static,
     link: Link,
     events: Vec<Receiver<Event>>,
+    debug_overlay: Option<Duration>,
 ) -> Result<(), slint::PlatformError> {
     if renderer != "auto" {
         slint::BackendSelector::new().renderer_name(renderer.to_string()).select()?;
@@ -130,6 +132,9 @@ pub fn run(
     let poll = slint::Timer::default();
     {
         let bridge = bridge.clone();
+        // Test hook (`LUNA_DEBUG_OVERLAY`, ARCH.md): the overlay opens once, that long after a stream starts.
+        let mut stream_began: Option<Duration> = None;
+        let mut hook_done = false;
         poll.start(slint::TimerMode::Repeated, Duration::from_millis(10), move || {
             let Some(w) = weak.upgrade() else { return };
             // The core's clock for the retries and the toasts (no effect; read by the policy and the queue only).
@@ -137,6 +142,15 @@ pub fn run(
             let expired = bridge.core.borrow_mut().expire_toasts();
             if expired {
                 bridge.update(&w, |_| Vec::new());
+            }
+            if let Some(after) = debug_overlay.filter(|_| !hook_done) {
+                if bridge.core.borrow().playing().is_some() {
+                    let began = *stream_began.get_or_insert(started.elapsed());
+                    if started.elapsed() >= began + after {
+                        hook_done = true;
+                        bridge.update(&w, |c| c.overlay_requested());
+                    }
+                }
             }
             while let Ok(ev) = rx.try_recv() {
                 match ev {
@@ -179,6 +193,7 @@ fn draw(w: &MainWindow, core: &Core, applied_lang: &RefCell<String>) {
     draw_keyboard(w, core);
     settings::draw(w, core);
     power::draw(w, core);
+    overlay::draw(w, core);
 
     // Switches the language live when it changes.
     let lang = settings::lang_code(core);

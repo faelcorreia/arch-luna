@@ -50,6 +50,8 @@ pub struct Core {
     /// The last stream could not start (moonlight missing or not executable).
     stream_failed: bool,
     overlay_open: bool,
+    /// The focus in the overlay menu (an index into `overlay::MenuItem::ALL`).
+    overlay_focus: usize,
     pads: usize,
     /// Setting "Pair controllers by themselves" (Settings row 5, on by default; `bluetooth/autopair.rs`).
     auto_pad: bool,
@@ -90,6 +92,7 @@ impl Core {
             playing: None,
             stream_failed: false,
             overlay_open: false,
+            overlay_focus: 0,
             pads: 0,
             auto_pad: true,
             clock: std::time::Duration::ZERO,

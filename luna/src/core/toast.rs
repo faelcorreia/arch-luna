@@ -2,7 +2,8 @@
 //! the network comes or goes, and settings are saved. Up to `VISIBLE` toasts are on screen, `LIFETIME` each; the rest
 //! wait in order (`PENDING_MAX` of them, the others are dropped). The same event (kind and name) within `DEDUPE` is
 //! dropped. Toasts never take focus or input: the bridge only draws them (`ui_bridge/toast.rs`). A toast raised during
-//! a stream is dropped, not queued: no overlay window draws it over Moonlight yet (item 16 may cover that).
+//! a stream is dropped, not queued, while the Luna window is hidden behind Moonlight; with the overlay up (item 16)
+//! the toasts show normally.
 //!
 //! Sources, one per kind of device: controllers come only from the input layer (gilrs knows the name and the charge,
 //! and a controller over Bluetooth is also a gamepad, so its Bluetooth transition is not toasted: one toast per
@@ -166,10 +167,10 @@ impl Core {
         }
     }
 
-    /// Puts a toast on screen, waits for a slot, or drops it: nothing while a stream runs, nothing for the same event
+    /// Puts a toast on screen, waits for a slot, or drops it: nothing while the window is hidden for a stream, nothing for the same event
     /// within `DEDUPE`, nothing past `PENDING_MAX` waiting. Focus and input are not touched.
     fn push_toast(&mut self, kind: Kind, name: &str, battery: Option<u8>) {
-        if self.playing.is_some() {
+        if self.luna_hidden() {
             return;
         }
         let now = self.clock;

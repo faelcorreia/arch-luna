@@ -4,7 +4,9 @@
 #   fake-moonlight pair <host> --pin N   waits FAKE_PAIR_SECONDS (default 0); with FAKE_PAIR_FAIL set exits 1
 #                                        and writes nothing; otherwise exits 0 and, if FAKE_MOONLIGHT_CONF names a
 #                                        conf that has the host, adds its srvcert (the paired state)
-#   fake-moonlight stream <host> <app>    runs FAKE_STREAM_SECONDS (default 1), exits 0
+#   fake-moonlight stream <host> <app>    runs FAKE_STREAM_SECONDS (default 1), exits 0; with DISPLAY set (and xterm)
+#                                         a fullscreen xterm titled "Fake stream" stands for the game, until SIGTERM
+#                                         (FAKE_NO_WINDOW=1 turns the window off)
 #   fake-moonlight quit <host>            exits 0
 #   fake-moonlight write-conf <file>      writes a test Moonlight.conf: two paired hosts and one unpaired
 # Every call is appended to $FAKE_MOONLIGHT_LOG when that variable is set.
@@ -42,7 +44,16 @@ case "$cmd" in
     ;;
   stream)
     echo "fake-moonlight: streaming ${3:-?} from ${2:-?}"
-    sleep "${FAKE_STREAM_SECONDS:-1}"
+    secs="${FAKE_STREAM_SECONDS:-1}"
+    if [ -n "${DISPLAY:-}" ] && [ -z "${FAKE_NO_WINDOW:-}" ] && command -v xterm >/dev/null 2>&1; then
+      # A fullscreen window stands for the game on the PC (the overlay tests raise Luna over it). SIGTERM closes it.
+      xterm -fullscreen -title "Fake stream" -e sh -c "sleep $secs" &
+      win=$!
+      trap 'kill "$win" 2>/dev/null || true; exit 143' TERM INT
+      wait "$win" 2>/dev/null || true
+    else
+      sleep "$secs"
+    fi
     ;;
   quit)
     echo "fake-moonlight: quit ${2:-?}"

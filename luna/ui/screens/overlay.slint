@@ -1,0 +1,62 @@
+import { Theme } from "../theme.slint";
+import { ListRow } from "../components/list_row.slint";
+import { RowsView } from "../components/rows_view.slint";
+
+// Overlay during a stream (item 16): the Luna window over Moonlight, opaque, with the menu of Core::MenuItem in
+// order (Back to game, Audio, Display, Bluetooth, End stream, Quit game on the PC, Power off). `focus-index` is the
+// row in focus. The Audio, Display and Bluetooth screens opened from it draw over this one (`app.slint`).
+export component Overlay inherits Rectangle {
+    in property <int> focus-index: 0;
+
+    background: @linear-gradient(180deg, Theme.background-top 0%, Theme.background-base 100%);
+
+    // Row geometry: 84 px rows at a 94 px pitch (the same as the other lists).
+    property <length> row-h: 84px * Theme.scale;
+    property <length> pitch: 94px * Theme.scale;
+
+    VerticalLayout {
+        padding: 48px * Theme.scale;
+        spacing: 16px * Theme.scale;
+
+        Text {
+            text: @tr("Menu");
+            color: Theme.moon;
+            font-size: 40px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+
+        list := RowsView {
+            vertical-stretch: 1;
+            pitch: root.pitch;
+            focus-row: root.focus-index;
+            for label[i] in [
+                @tr("Back to game"),
+                @tr("Audio"),
+                @tr("Display"),
+                @tr("Bluetooth"),
+                @tr("End stream"),
+                @tr("Quit game on the PC"),
+                @tr("Power off"),
+            ]: Rectangle {
+                y: i * root.pitch - list.scroll;
+                width: parent.width;
+                height: root.row-h;
+                ListRow {
+                    width: parent.width;
+                    label: label;
+                    value: "";
+                    focused: i == root.focus-index;
+                }
+            }
+        }
+
+        Text {
+            text: @tr("Arrows: move · Enter: choose · Esc: back to game");
+            color: Theme.shadow;
+            font-size: 18px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+    }
+}

@@ -13,6 +13,7 @@ import { Bluetooth } from "screens/bluetooth.slint";
 import { Passkey } from "screens/passkey.slint";
 import { Audio } from "screens/audio.slint";
 import { Display } from "screens/display.slint";
+import { Overlay } from "screens/overlay.slint";
 import { Toasts } from "components/toasts.slint";
 
 export { Theme }
@@ -126,6 +127,9 @@ export component MainWindow inherits Window {
     in property <[RowItem]> display-rows;
     in property <int> display-code: 0;
     in property <string> display-name;
+    // Overlay during a stream (Core::overlay_menu_open, Core::overlay_focus): the menu covers the window while it is up.
+    in property <bool> overlay-open: false;
+    in property <int> overlay-focus: 0;
     // Input action (0 Up, 1 Down, 2 Left, 3 Right, 4 Accept, 5 Back, 6 TabPrev, 7 TabNext, 8 Menu).
     callback action(int);
     // Printable text typed on a physical keyboard.
@@ -197,6 +201,13 @@ export component MainWindow inherits Window {
                 font-family: Theme.font;
                 horizontal-alignment: center;
             }
+        }
+
+        // The overlay menu (item 16) covers the window during a stream. Toasts come after it, so they show over it.
+        if root.overlay-open: Overlay {
+            width: root.width;
+            height: root.height;
+            focus-index: root.overlay-focus;
         }
 
         // Toasts sit under the header, at the top right. They come before the screens, so a screen drawn over the tabs

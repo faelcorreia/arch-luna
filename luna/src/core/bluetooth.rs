@@ -205,6 +205,9 @@ impl Core {
         vec![Request::BtRefresh]
     }
 
+    /// Closes the Bluetooth screens without moving the focus (the overlay closes them).
+    pub(super) fn close_bluetooth_screens(&mut self) { self.bt.open = false; self.bt.view = View::List; }
+
     fn close_bluetooth(&mut self) {
         self.bt.open = false;
         self.bt.view = View::List;

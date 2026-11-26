@@ -580,3 +580,18 @@ msgstr "Configurações salvas"
 
 msgid "Battery {}%"
 msgstr "Bateria {}%"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "Back to game"
+msgstr "Voltar ao jogo"
+
+msgid "End stream"
+msgstr "Encerrar transmissão"
+
+msgid "Quit game on the PC"
+msgstr "Fechar o jogo no PC"
+
+msgid "Arrows: move · Enter: choose · Esc: back to game"
+msgstr "Setas: mover · Enter: escolher · Esc: voltar ao jogo"

@@ -1,12 +1,44 @@
-//! Overlay during a stream (Select+Start held 2 s). Holds the overlay state and the number of connected
-//! gamepads. The stream flag lives in `stream.rs` (`playing`); the bridge forwards `overlay_armed` to input.
+//! Overlay during a stream (Select+Start held 2 s, `OverlayRequested`): the Luna window comes up over Moonlight with
+//! a menu (Back to game, Audio, Display, Bluetooth, End stream, Quit game on the PC, Power off). This file holds the
+//! menu's items and state, the connected gamepads, and the overlay flag; the routing of the controls is in `nav.rs`
+//! (it also drives the Audio, Display and Bluetooth screens opened from the menu). The stream flag lives in
+//! `stream.rs` (`playing`); the bridge forwards `overlay_armed` to input and shows or hides the window. Tests in
+//! `core/overlay/tests.rs`.
 
 use super::types::Request;
 use super::Core;
 
+/// The menu, top to bottom.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MenuItem {
+    /// Closes the overlay: the stream is back in front, Moonlight has the controls.
+    Back,
+    Audio,
+    Display,
+    Bluetooth,
+    /// SIGTERM to the local `moonlight stream`; the game keeps running on the PC.
+    EndStream,
+    /// End the stream, then `moonlight quit <host>`.
+    QuitGame,
+    /// The power-off intent (the same as the Power tab).
+    PowerOff,
+}
+
+impl MenuItem {
+    pub const ALL: [MenuItem; 7] = [
+        MenuItem::Back,
+        MenuItem::Audio,
+        MenuItem::Display,
+        MenuItem::Bluetooth,
+        MenuItem::EndStream,
+        MenuItem::QuitGame,
+        MenuItem::PowerOff,
+    ];
+}
+
 impl Core {
-    /// Connected gamepads (hotplug). No effect on screen yet.
-    #[allow(dead_code)] // read by the overlay screen (slice 16)
+    /// Connected gamepads (hotplug). The auto-pairing policy reads the count itself; this is for the tests.
+    #[allow(dead_code)] // read by the tests of the auto-pairing policy
     pub fn pads(&self) -> usize {
         self.pads
     }
@@ -22,41 +54,30 @@ impl Core {
         self.playing.is_some()
     }
 
-    #[allow(dead_code)] // read by the overlay screen (slice 16)
+    /// The overlay is up (the Luna window is over Moonlight).
     pub fn overlay_open(&self) -> bool {
         self.overlay_open
     }
 
-    /// Select+Start held: does nothing without a running stream.
-    pub fn overlay_requested(&mut self) -> Vec<super::types::Request> {
-        if self.playing.is_some() {
+    /// The focus in the overlay menu: an index into `MenuItem::ALL`.
+    pub fn overlay_focus(&self) -> usize {
+        self.overlay_focus
+    }
+
+    /// The Luna window is hidden (minimized, so Moonlight has the screen) while a stream runs and the overlay is down.
+    pub fn luna_hidden(&self) -> bool {
+        self.playing.is_some() && !self.overlay_open
+    }
+
+    /// Select+Start held: opens the overlay while a stream runs (on the menu's first item), and does nothing otherwise.
+    pub fn overlay_requested(&mut self) -> Vec<Request> {
+        if self.playing.is_some() && !self.overlay_open {
             self.overlay_open = true;
+            self.overlay_focus = 0;
         }
         Vec::new()
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn overlay_only_opens_with_stream_running() {
-        let mut c = Core::new("pt_BR", 100);
-        assert!(!c.overlay_armed());
-        c.overlay_requested();
-        assert!(!c.overlay_open(), "without a stream the request is ignored");
-        c.playing = Some("Desktop".into());
-        assert!(c.overlay_armed());
-        c.overlay_requested();
-        assert!(c.overlay_open());
-    }
-
-    #[test]
-    fn connected_pads_are_stored() {
-        let mut c = Core::new("pt_BR", 100);
-        assert_eq!(c.pads(), 0);
-        c.set_pads(2);
-        assert_eq!(c.pads(), 2);
-    }
-}
+mod tests;

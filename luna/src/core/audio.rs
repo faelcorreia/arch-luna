@@ -81,6 +81,11 @@ impl Core {
         self.audio.open
     }
 
+    /// Closes the Audio screen without moving the focus (the overlay does it when it closes or the stream ends).
+    pub(super) fn close_audio(&mut self) {
+        self.audio.open = false;
+    }
+
     /// The preference of the output, read at start (`config.rs`).
     pub(super) fn set_sink_pref(&mut self, name: &str) {
         self.audio.sink_pref = name.to_string();

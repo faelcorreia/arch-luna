@@ -6,6 +6,7 @@ use super::address;
 use super::keyboard::{Done, Mode, Purpose};
 use super::netconf::field_max_len;
 use super::network::{Opened, PSK_MAX, SSID_MAX};
+use super::overlay::MenuItem;
 use super::types::{Action, Event, Focus, NetconfAction, Request, Tab, WifiAction};
 use super::Core;
 
@@ -36,6 +37,10 @@ impl Core {
         }
         if self.bt_prompt_open() {
             return self.apply_bt_prompt(action);
+        }
+        // The overlay takes the controls while it is up (the stream keeps them otherwise).
+        if self.overlay_open() {
+            return self.apply_overlay(action);
         }
         if self.playing.is_some() {
             return Vec::new();
@@ -86,7 +91,10 @@ impl Core {
             | Event::PairResult { .. }
             | Event::PairTimedOut { .. }
             | Event::ConfigDirty => self.apply_pair_event(event),
-            Event::StreamEnded { started } => self.apply_stream_ended(started),
+            Event::StreamEnded { started } => {
+                self.close_overlay();
+                self.apply_stream_ended(started)
+            }
             Event::Network(_) | Event::WifiResult { .. } | Event::BootNetworkTimeout => self.apply_network(event),
             Event::NetApplied { .. } | Event::NetProbes { .. } => self.apply_netconf_event(event),
             Event::Bluetooth(_) | Event::BtOpResult { .. } | Event::BtPrompt { .. } | Event::BtConnection { .. } => {
@@ -96,6 +104,61 @@ impl Core {
             Event::Display(_) | Event::DisplayResult { .. } => self.apply_display_event(event),
             Event::SettingsSaved => Vec::new(),
         }
+    }
+
+    /// The overlay takes the controls: its menu, or the Audio, Display or Bluetooth screen opened from it (B there
+    /// returns to the menu). B on the menu is Back to game.
+    fn apply_overlay(&mut self, action: Action) -> Vec<Request> {
+        if self.bt_open() {
+            return self.apply_bt_screen(action);
+        }
+        if self.audio_open() {
+            return self.apply_audio_screen(action);
+        }
+        if self.display_open() {
+            return self.apply_display_screen(action);
+        }
+        match action {
+            Action::Up => self.overlay_focus = self.overlay_focus.saturating_sub(1),
+            Action::Down => self.overlay_focus = (self.overlay_focus + 1).min(MenuItem::ALL.len() - 1),
+            Action::Back => self.close_overlay(),
+            Action::Accept => return self.overlay_accept(),
+            _ => {}
+        }
+        Vec::new()
+    }
+
+    /// Accept on the menu's item: Back to game closes it; the screens open; End stream and Quit game ask the owner
+    /// (the overlay stays up until the stream has ended); Power off is the Power tab's intent.
+    fn overlay_accept(&mut self) -> Vec<Request> {
+        match MenuItem::ALL[self.overlay_focus] {
+            MenuItem::Back => self.close_overlay(),
+            MenuItem::Audio => return self.open_audio(),
+            MenuItem::Display => return self.open_display(),
+            MenuItem::Bluetooth => return self.open_bluetooth(),
+            MenuItem::EndStream => return vec![Request::EndStream],
+            MenuItem::QuitGame => {
+                if let Some(address) = self.selected.clone() {
+                    return vec![Request::QuitGame { address }];
+                }
+            }
+            MenuItem::PowerOff => return vec![Request::PowerOff],
+        }
+        Vec::new()
+    }
+
+    /// The overlay menu is what the window shows (not one of the screens opened from it).
+    pub fn overlay_menu_open(&self) -> bool {
+        self.overlay_open() && !self.audio_open() && !self.display_open() && !self.bt_open()
+    }
+
+    /// Closes the overlay and the screens opened from it (Back to game, or the stream ended).
+    pub(super) fn close_overlay(&mut self) {
+        self.overlay_open = false;
+        self.overlay_focus = 0;
+        self.close_audio();
+        self.close_display();
+        self.close_bluetooth_screens();
     }
 
     /// The Wi-Fi screen takes the controls. Its intents that need the keyboard open it here.

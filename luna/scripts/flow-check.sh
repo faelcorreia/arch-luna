@@ -59,3 +59,126 @@ xdotool key Return; sleep 0.8
 xdotool key Right; sleep 0.8
 kill -0 "$PID" 2>/dev/null || fail "luna exited after pairing"
 echo "ok: pairing closed, Luna still running"
+
+# Overlay during a stream (item 16). Select+Start held is a test hook here: LUNA_DEBUG_OVERLAY=<s> opens the overlay
+# that long into the stream. Luna is raised over the fake stream window (a fullscreen xterm), so it is on top of the
+# stacking order and has the focus; Back to game hides it and gives the focus back to the stream window.
+kill "$PID" 2>/dev/null || true
+wait "$PID" 2>/dev/null || true
+top_window() { xprop -root _NET_CLIENT_LIST_STACKING | sed 's/.*# //' | tr -d ' ' | tr ',' '\n' | tail -n 1; }
+fake_window() { xdotool search --name '^Fake stream$' 2>/dev/null | head -n 1 || true; }
+hex() { printf '0x%x' "$1"; }
+
+# Starts Luna with fake-moonlight: the stream runs $1 seconds and the overlay opens $2 seconds into it. Sets LPID.
+# A new config per run would be no different, so all runs share $TMP/config.toml and the pairing conf (already paired).
+overlay_run() {
+  : > "$TMP/calls.log"
+  FAKE_STREAM_SECONDS="$1" LUNA_DEBUG_OVERLAY="$2" HOME="$TMP/home" LUNA_CONFIG="$TMP/config.toml" \
+    "$BIN" >"$TMP/luna-overlay.log" 2>&1 &
+  LPID=$!
+  sleep 5
+  for key in Down Return Down Return; do xdotool key "$key"; sleep 0.8; done
+  grep -q "^stream 127.0.0.1 Desktop$" "$TMP/calls.log" || fail "overlay: moonlight was not asked to stream Desktop"
+}
+# Stops Luna and any fake stream a scenario left running (a stream that Back to game kept going).
+overlay_stop() {
+  kill "$LPID" 2>/dev/null || true
+  wait "$LPID" 2>/dev/null || true
+  pkill -f "Fake stream" 2>/dev/null || true
+  pkill -f "fake-moonlight stream" 2>/dev/null || true
+  sleep 1
+}
+keys() { for key in "$@"; do xdotool key "$key"; sleep 0.6; done; }
+
+# A: the overlay raises Luna over the stream; Back to game hides Luna and gives the stream the focus back.
+overlay_run 40 3
+sleep 1
+[ -z "$(visible)" ] || fail "overlay: Luna is visible during the stream before the overlay"
+sleep 4
+WIN="$(visible)"
+[ -n "$WIN" ] || fail "overlay: Luna is not up after the overlay request"
+[ "$(xdotool getactivewindow)" = "$WIN" ] || fail "overlay: Luna is up without the focus"
+[ "$(top_window)" = "$(hex "$WIN")" ] || fail "overlay: Luna is not on top of the stream window"
+kill -0 "$LPID" 2>/dev/null || fail "overlay: luna exited"
+echo "ok: overlay raises Luna on top with the focus"
+keys Return # Back to game
+sleep 1.5
+[ -z "$(visible)" ] || fail "overlay: Luna still visible after Back to game"
+FAKE="$(fake_window)"
+[ -n "$FAKE" ] || fail "overlay: the fake stream window is gone after Back to game"
+[ "$(xdotool getactivewindow)" = "$FAKE" ] || fail "overlay: the stream did not get the focus back"
+echo "ok: Back to game hides Luna and gives the focus to the stream window"
+overlay_stop
+
+# B: the overlay's End stream ends the local stream (SIGTERM): the stream window closes, nothing is quit on the PC,
+# and Luna is back, on the apps.
+overlay_run 40 3
+sleep 4
+keys Down Down Down Down Return # End stream
+sleep 2
+[ -z "$(fake_window)" ] || fail "end stream: the stream window is still there"
+WIN="$(visible)"
+[ -n "$WIN" ] || fail "end stream: Luna is not visible after the stream ended"
+[ "$(xdotool getactivewindow)" = "$WIN" ] || fail "end stream: Luna has no focus after the stream ended"
+! grep -q "^quit " "$TMP/calls.log" || fail "end stream: moonlight quit was called (the game must keep running)"
+kill -0 "$LPID" 2>/dev/null || fail "end stream: luna exited"
+echo "ok: End stream ends the local stream and Luna is back on top with the focus"
+overlay_stop
+
+# C: Quit game on the PC ends the stream and then runs `moonlight quit <host>`.
+overlay_run 40 3
+sleep 4
+keys Down Down Down Down Down Return # Quit game on the PC
+sleep 2
+grep -q "^quit 127.0.0.1$" "$TMP/calls.log" || fail "quit game: moonlight quit was not called for the host"
+[ -z "$(fake_window)" ] || fail "quit game: the stream window is still there"
+[ -n "$(visible)" ] || fail "quit game: Luna is not visible after the quit"
+echo "ok: Quit game ends the stream and asks moonlight quit for the host"
+overlay_stop
+
+# D: a stream that ends with the overlay up closes the overlay and Luna is back on the apps.
+overlay_run 9 3
+sleep 4
+[ -n "$(visible)" ] || fail "stream ended: Luna not up with the overlay"
+sleep 7
+[ -z "$(fake_window)" ] || fail "stream ended: the stream window is still there"
+[ -n "$(visible)" ] || fail "stream ended: Luna is not visible when the stream ended with the overlay up"
+[ "$(xdotool getactivewindow)" = "$(visible)" ] || fail "stream ended: Luna has no focus when the stream ended"
+kill -0 "$LPID" 2>/dev/null || fail "stream ended: luna exited"
+echo "ok: a stream that ends with the overlay up leaves Luna on the apps, focused"
+overlay_stop
+
+# E: pairing (item 4 epic notes): a pairing that does not finish in pair_timeout_s is killed and Luna goes on; B then
+# yes cancels a pairing and kills its child only. Each has its own unpaired conf, so the first run's srvcert is not there.
+PCONF="$TMP/Moonlight-pair.conf"
+"$HERE/fake-moonlight" write-conf "$PCONF"
+printf 'renderer = "software"\nmoonlight_bin = "%s"\nmoonlight_conf = "%s"\nnetwork_timeout_s = 0\npair_timeout_s = 2\n' \
+  "$HERE/fake-moonlight" "$PCONF" > "$TMP/config-pair.toml"
+pair_run() {
+  : > "$TMP/calls.log"
+  FAKE_MOONLIGHT_CONF="$PCONF" FAKE_PAIR_SECONDS=30 HOME="$TMP/home" LUNA_CONFIG="$TMP/config-pair.toml" \
+    "$BIN" >"$TMP/luna-pair.log" 2>&1 &
+  LPID=$!
+  sleep 5
+  keys Down Right Right Return # the unpaired box (a fresh Luna starts on the tab bar): pair
+  sleep 1
+  grep -q "pair 192.0.2.2 --pin [0-9]\{4\}" "$TMP/calls.log" || fail "pairing: moonlight was not asked to pair"
+}
+pair_run
+sleep 4
+kill -0 "$LPID" 2>/dev/null || fail "pairing timeout: luna exited"
+! pgrep -f "fake-moonlight pair 192.0.2.2" >/dev/null || fail "pairing timeout: the pairing child was not killed"
+! grep -qF "3\\srvcert=" "$PCONF" || fail "pairing timeout: srvcert was written"
+echo "ok: a pairing past pair_timeout_s is killed and Luna goes on"
+keys Return # close the timed-out screen
+overlay_stop
+
+pair_run
+keys Escape Return # B, then yes: cancel
+sleep 1
+kill -0 "$LPID" 2>/dev/null || fail "pairing cancel: luna exited"
+! pgrep -f "fake-moonlight pair 192.0.2.2" >/dev/null || fail "pairing cancel: the pairing child was not killed"
+! grep -qF "3\\srvcert=" "$PCONF" || fail "pairing cancel: srvcert was written"
+echo "ok: B then yes cancels a pairing, kills its child and writes nothing"
+overlay_stop
+echo "flow-check: all checks passed"

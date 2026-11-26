@@ -4,10 +4,12 @@
 mod audio;
 mod bluetooth;
 mod display;
+mod request;
 
 pub use audio::{AudioSnapshot, HdmiProfile, Sink, SinkKind};
 pub use bluetooth::{BtDevice, BtOp, BtSnapshot, DeviceKind, PromptKind};
 pub use display::{DisplayMode, DisplaySnapshot, Output as DisplayOutput};
+pub use request::Request;
 
 use std::net::Ipv4Addr;
 
@@ -243,86 +245,6 @@ impl std::fmt::Debug for Secret {
     }
 }
 
-/// Request to the effect owner. The core never executes; it only asks.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Request {
-    /// Preferences changed: `config.rs` writes them (atomic write). `audio_sink` is the chosen output ("" none);
-    /// `display_mode` is auto, mirror, extend or only, with `display_output` for only.
-    SavePrefs { lang: String, text_scale: u32, auto_pad: bool, audio_sink: String, display_mode: String, display_output: String },
-    /// Power-off intent. No effect until the owner `adapters/power.rs` exists.
-    PowerOff,
-    /// Re-read the hosts (conf, mDNS, online check). Answer: `Event::Hosts`.
-    RefreshHosts,
-    /// List the apps of a host. Answer: `Event::Apps` with the same address.
-    ListApps { address: String },
-    /// Pair a host. The owner makes the PIN (`Event::PairPin`), runs `moonlight pair`, re-reads `srvcert`
-    /// (`Event::PairResult`), and then re-reads the hosts (`Event::Hosts`).
-    Pair { address: String },
-    /// The user confirmed the cancel of the pairing in progress. The owner kills its `moonlight pair` child
-    /// (only that one) and sends no result: no `PairResult`, no `ConfigDirty`.
-    CancelPair,
-    /// Stream an app. Answer: `Event::StreamEnded` when the process exits.
-    Stream { address: String, app: String },
-    /// Re-read the network (NetworkManager signals also send this). Answer: `Event::Network`.
-    RefreshNetwork,
-    /// Ask for a Wi-Fi scan, then re-read. Answer: `Event::Network`.
-    WifiScan,
-    /// Connect to a Wi-Fi network. `password` None is an open network, or a saved profile (no password asked).
-    /// The password goes only into the D-Bus dictionary of the owner, never in argv, env, files or logs.
-    /// Answer: `Event::WifiResult`, then `Event::ConfigDirty` on success, then `Event::Network`.
-    WifiConnect { ssid: String, password: Option<Secret>, hidden: bool },
-    /// Remove the saved profiles of a network. Answer: `Event::Network`.
-    WifiForget { ssid: String },
-    /// Set the IPv4 of the connection in use and reactivate it. Answer: `Event::NetApplied`, then `Event::ConfigDirty`
-    /// on success, then `Event::Network`.
-    NetApply(IpConfig),
-    /// Probe the gateway, DNS and the PC (TCP connect only, no ICMP). Answer: `Event::NetProbes`.
-    NetProbe { gateway: Option<Ipv4Addr>, host: Option<String> },
-    /// Re-read the Bluetooth adapter and devices. Answer: `Event::Bluetooth`.
-    BtRefresh,
-    /// Start (true) or stop (false) a search. The owner stops it by itself after 30 s. Answer: `Event::Bluetooth`.
-    BtScan(bool),
-    /// Connect a known device. Answer: `Event::BtOpResult`, then `Event::Bluetooth`.
-    BtConnect { address: String },
-    /// Disconnect a device. Answer: `Event::BtOpResult`, then `Event::Bluetooth`.
-    BtDisconnect { address: String },
-    /// Pair, trust and connect a device. The owner shows the passkey or the confirmation (`Event::BtPrompt`).
-    /// Answer: `Event::BtOpResult`, then `Event::ConfigDirty` on success, then `Event::Bluetooth`.
-    BtPair { address: String },
-    /// Forget a device (remove its pairing). Answer: `Event::BtOpResult`, then `Event::Bluetooth`.
-    BtForget { address: String },
-    /// The answer to a confirmation prompt (A yes, B no). The owner replies to the device.
-    BtReply { accept: bool },
-    /// B during a pairing that shows a passkey: the owner cancels it on the device. Answer: `Event::BtOpResult`.
-    BtCancelPair { address: String },
-    /// Keep (true) or stop (false) the search of the auto-pairing of controllers (item 14). It stays on until asked
-    /// off; the owner reads the devices on each tick. Answer: `Event::Bluetooth`.
-    BtAutoScan(bool),
-    /// Pair a controller the auto search found. The owner's agent accepts its Just Works or confirmation only (a typed
-    /// code still goes to the screen). Answer: `Event::BtOpResult`, then `Event::ConfigDirty` on success, then `Event::Bluetooth`.
-    BtAutoPair { address: String },
-    /// A device of the audio kind connected: it should become the audio output. PLACEHOLDER: nothing handles it
-    /// yet; `adapters/audio.rs` (item 15) takes it.
-    PreferAudioSink { address: String },
-    /// Re-read the audio (sinks, default, volume, HDMI profiles). Answer: `Event::Audio`.
-    AudioRefresh,
-    /// Make a sink the output and remember it as the preference; the owner unmutes it and plays the test sound.
-    /// Answer: `Event::AudioResult`, then `Event::ConfigDirty` on success, then `Event::Audio`.
-    AudioSetSink { name: String },
-    /// Turn on an HDMI profile of a card. Answer: `Event::AudioResult`, then `Event::Audio`.
-    AudioSetProfile { card: String, profile: String },
-    /// Volume of the default output, in percent (0 to 150). Answer: `Event::AudioResult`, then `Event::Audio`.
-    AudioSetVolume(u32),
-    /// Mute (true) or unmute the default output. Answer: `Event::AudioResult`, then `Event::Audio`.
-    AudioSetMute(bool),
-    /// Play the short test sound on the default output. Answer: `Event::AudioResult`.
-    AudioTestSound,
-    /// Re-read the outputs (`xrandr --query`). Answer: `Event::Display`.
-    DisplayRefresh,
-    /// Apply a screen mode with `moon-display`. Answer: `Event::DisplayResult`, then `Event::ConfigDirty` on success,
-    /// then `Event::Display`.
-    DisplayApply(DisplayMode),
-}
 
 /// What an intent on the Wi-Fi screen asks for: requests to the owner, or a keyboard to open (`nav` opens it,
 /// because the keyboard is another domain).

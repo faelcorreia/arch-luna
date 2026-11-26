@@ -196,6 +196,20 @@ fn settings_saved_gives_its_toast() {
     assert_eq!(c.toasts().iter().map(|t| t.kind).collect::<Vec<_>>(), [Kind::SettingsSaved]);
 }
 
+/// With the overlay up (item 16) Luna is in front of Moonlight, so the toasts show as on any screen.
+#[test]
+fn toasts_show_while_the_overlay_is_up_during_a_stream() {
+    let mut c = Core::new("en", 100);
+    at(&mut c, 0.0);
+    c.playing = Some("Desktop".into());
+    c.overlay_requested();
+    pad(&mut c, "Pad");
+    assert_eq!(c.toasts().iter().map(|t| t.kind).collect::<Vec<_>>(), [Kind::ControllerConnected]);
+    c.apply(Action::Back); // Back to game: hidden again
+    pad(&mut c, "Other");
+    assert_eq!(c.toasts().len(), 1, "dropped while hidden");
+}
+
 #[test]
 fn no_toast_is_raised_or_kept_during_a_stream() {
     let mut c = Core::new("en", 100);

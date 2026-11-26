@@ -18,7 +18,11 @@
   `luna/scripts/dev-container.sh 'dbus-run-session -- bash -c "SHOT_NET=fake SHOT_NET_TIMEOUT=10 SHOT_WAIT=8 scripts/shot.sh en /shots/boot.png"'`.
 - `flow-check.sh`: with `fake-moonlight`, checks that the window is minimized during a stream and comes back focused and
   fullscreen with the app played, and that pairing writes `srvcert`. Its config has `network_timeout_s = 0`, so the boot
-  Wi-Fi screen does not cover Home. Exits 1 on the first failure. Inside the container:
+  Wi-Fi screen does not cover Home. Item 16 (overlay): `LUNA_DEBUG_OVERLAY` opens the overlay in the stream; the checks
+  are that Luna is on top with the focus (`_NET_CLIENT_LIST_STACKING`, `getactivewindow`), Back to game hides it and gives
+  the stream the focus, End stream closes the stream window without `moonlight quit`, Quit game calls `moonlight quit`,
+  and a stream that ends with the overlay up leaves Luna focused. Pairing: a pairing past `pair_timeout_s` is killed, and
+  B then yes cancels one. Exits 1 on the first failure. Inside the container:
   `luna/scripts/dev-container.sh 'scripts/flow-check.sh'`.
 - Item 14 (auto-pairing): `SHOT_BT=fake` shows Home with the "No controller" banner; add `FAKE_BT_APPEAR=1` for the
   "Controller paired" notice. Settings row 5 is `Tab Down Down Down Down Down Down`.
@@ -29,3 +33,5 @@
   the default output, the saved preferences (`prefs.toml` in a temporary HOME), volume, mute, the test sound, Back to HDMI,
   the Display modes, a preference at start, and a new HDMI output while Luna runs. Screens go to `/shots`. Settings row 6
   (Audio) is `Tab` then seven `Down`; row 7 (Display) is one more `Down`.
+- Item 16 (overlay over the stream): `SHOT_FAKE=1 LUNA_DEBUG_OVERLAY=2 FAKE_STREAM_SECONDS=30 SHOT_WAIT=4 scripts/shot.sh en /shots/overlay-en.png Down Return Down Return`
+  (and `pt_BR`) starts a stream of Desktop; the overlay opens 2 s into it, over the fake stream window (a fullscreen xterm).
