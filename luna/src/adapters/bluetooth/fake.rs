@@ -129,11 +129,13 @@ pub fn seeded() -> Shared {
     legacy_pad.near = true;
     legacy_pad.rssi = -75;
     legacy_pad.pair = PairMode::TypePasskey;
+    // A controller that comes into range during a search (item 14): not seen until its `near` is set.
+    let appearing = dev("00:11:22:33:44:0A", "Wireless Controller", "input-gaming", 0x002508);
     Arc::new(Mutex::new(State {
         adapter: true,
         powered: true,
         discovering: false,
-        devices: vec![xbox, pad, keys, fone, speaker, unnamed, far, legacy_keys, legacy_pad],
+        devices: vec![xbox, pad, keys, fone, speaker, unnamed, far, legacy_keys, legacy_pad, appearing],
         agent: None,
         log: Vec::new(),
         conn: None,

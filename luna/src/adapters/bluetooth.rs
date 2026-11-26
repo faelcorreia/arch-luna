@@ -3,6 +3,8 @@
 //! disconnect run on their own threads with their own bus connection, so the loop keeps answering while BlueZ is
 //! busy; a pairing's passkey or confirmation comes from the agent (`bluetooth/agent.rs`) and is answered by
 //! `Request::BtReply`. A read after each operation sends the connect/disconnect transitions (`Event::BtConnection`).
+//! The search of the auto-pairing of controllers (`Request::BtAutoScan`, item 14) stays on until it is asked off, and
+//! its pairing (`Request::BtAutoPair`) lets the agent accept a Just Works or a confirmation of that device alone.
 //! The D-Bus calls are in `bluetooth/bluez.rs`; this file talks to them through the `Bluez` trait, so the loop is
 //! tested with a fake (`bluetooth/tests.rs`). A test fake of BlueZ is in `bluetooth/fake.rs`.
 
@@ -19,7 +21,7 @@ mod tests;
 
 pub use agent::Answers;
 
-use crate::core::{BtDevice, BtOp, BtSnapshot, Event, Request};
+use crate::core::{BtDevice, BtOp, BtSnapshot, DeviceKind, Event, Request};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -106,6 +108,31 @@ pub fn spawn(settings: Settings) -> (Sender<Request>, Receiver<Event>) {
     (req_tx, ev_rx)
 }
 
+/// The searches the owner runs: the user's (`until`, stopped by the owner after `scan_for`) and the one that
+/// auto-pairing keeps on (`auto`, until the core asks it off). Discovery runs while either is on.
+#[derive(Default)]
+struct Search {
+    until: Option<Instant>,
+    auto: bool,
+}
+
+impl Search {
+    fn on(&self) -> bool {
+        self.auto || self.until.is_some()
+    }
+}
+
+/// Changes the searches, and asks BlueZ for discovery only when the running state changes.
+fn change_search(bt: &mut dyn Bluez, search: &mut Search, change: impl FnOnce(&mut Search)) {
+    let was = search.on();
+    change(search);
+    if search.on() != was {
+        if let Err(e) = bt.set_discovery(search.on()) {
+            eprintln!("luna: bluetooth search: {e}");
+        }
+    }
+}
+
 /// Runs until the requests are closed. Sends the first read at once and starts the reconnection of the paired and
 /// trusted devices, then answers each request.
 pub fn serve(ctx: &Ctx, bt: &mut dyn Bluez, jobs: &Receiver<Request>, out: &Sender<Event>) {
@@ -113,24 +140,22 @@ pub fn serve(ctx: &Ctx, bt: &mut dyn Bluez, jobs: &Receiver<Request>, out: &Send
         return;
     }
     reconnect_known(ctx, out);
-    let mut scan_until: Option<Instant> = None;
+    let mut search = Search::default();
     loop {
-        let wait = match scan_until {
+        let wait = match search.until {
+            _ if search.auto => TICK,
             Some(until) => TICK.min(until.saturating_duration_since(Instant::now())),
             None => IDLE,
         };
         match jobs.recv_timeout(wait) {
             Ok(req) => {
-                if !handle(req, ctx, bt, out, &mut scan_until) {
+                if !handle(req, ctx, bt, out, &mut search) {
                     return;
                 }
             }
             Err(RecvTimeoutError::Timeout) => {
-                if scan_until.is_some_and(|until| Instant::now() >= until) {
-                    scan_until = None;
-                    if let Err(e) = bt.set_discovery(false) {
-                        eprintln!("luna: bluetooth search stop: {e}");
-                    }
+                if search.until.is_some_and(|until| Instant::now() >= until) {
+                    change_search(bt, &mut search, |s| s.until = None);
                 }
                 if !publish(bt, ctx, out) {
                     return;
@@ -142,15 +167,29 @@ pub fn serve(ctx: &Ctx, bt: &mut dyn Bluez, jobs: &Receiver<Request>, out: &Send
 }
 
 /// Answers one request. False when the core is gone. Requests of other owners are ignored.
-fn handle(req: Request, ctx: &Ctx, bt: &mut dyn Bluez, out: &Sender<Event>, scan_until: &mut Option<Instant>) -> bool {
+fn handle(req: Request, ctx: &Ctx, bt: &mut dyn Bluez, out: &Sender<Event>, search: &mut Search) -> bool {
     match req {
         Request::BtRefresh => publish(bt, ctx, out),
         Request::BtScan(on) => {
-            *scan_until = on.then(|| Instant::now() + ctx.settings.scan_for);
-            if let Err(e) = bt.set_discovery(on) {
-                eprintln!("luna: bluetooth search: {e}");
-            }
+            let until = on.then(|| Instant::now() + ctx.settings.scan_for);
+            change_search(bt, search, |s| s.until = until);
             publish(bt, ctx, out)
+        }
+        Request::BtAutoScan(on) => {
+            change_search(bt, search, |s| s.auto = on);
+            publish(bt, ctx, out)
+        }
+        Request::BtAutoPair { address } => {
+            let timeout = ctx.settings.pair_timeout;
+            // The agent accepts this device's confirmation while the pairing runs (cleared when it ends).
+            let answers = ctx.answers.clone();
+            answers.set_auto(Some(address.clone()));
+            job(ctx, out, timeout, BtOp::Pair, address.clone(), move |w| {
+                let result = w.pair(&address);
+                answers.set_auto(None);
+                result
+            }, true);
+            true
         }
         Request::BtConnect { address } => {
             let timeout = ctx.settings.connect_timeout;
@@ -248,6 +287,9 @@ fn publish(bt: &mut dyn Bluez, ctx: &Ctx, out: &Sender<Event>) -> bool {
         eprintln!("luna: bluetooth read: {e}");
         BtSnapshot::default()
     });
+    // The agent answers for the gamepads of this read (they cannot type a code).
+    let gamepads = snapshot.devices.iter().filter(|d| d.kind == DeviceKind::Controller).map(|d| d.address.clone()).collect();
+    ctx.answers.set_gamepads(gamepads);
     let mut known = ctx.known.lock().unwrap_or_else(|e| e.into_inner());
     for event in transitions(known.as_ref(), &snapshot) {
         if out.send(event).is_err() {

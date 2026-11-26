@@ -182,10 +182,12 @@ pub(super) fn parse(objects: &Objects) -> BtSnapshot {
             let props = ifaces.get(DEVICE_IFACE)?;
             let address = get::<String>(props, "Address").or_else(|| address_of_path(path.as_str()))?;
             let icon = get::<String>(props, "Icon").unwrap_or_default();
+            let name = get::<String>(props, "Name").unwrap_or_default();
+            let uuids: Vec<String> = get(props, "UUIDs").unwrap_or_default();
             Some(BtDevice {
                 address,
-                name: get::<String>(props, "Name").unwrap_or_default(),
-                kind: classify(&icon, get::<u32>(props, "Class"), get::<u16>(props, "Appearance")),
+                kind: classify(&icon, get::<u32>(props, "Class"), get::<u16>(props, "Appearance"), &uuids, &name),
+                name,
                 paired: get::<bool>(props, "Paired").unwrap_or(false),
                 trusted: get::<bool>(props, "Trusted").unwrap_or(false),
                 connected: get::<bool>(props, "Connected").unwrap_or(false),

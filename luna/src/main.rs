@@ -19,7 +19,8 @@ fn main() {
     let home = std::env::var("HOME").ok();
     let prefs_file = config::prefs_path(home.as_deref());
     let prefs = prefs_file.as_deref().map(config::load_prefs).unwrap_or_default();
-    let core = Core::new(&prefs.lang, prefs.text_scale);
+    let mut core = Core::new(&prefs.lang, prefs.text_scale);
+    core.set_auto_pad(prefs.auto_pad);
 
     let moonlight = adapters::moonlight::Settings {
         bin: sys.moonlight_bin.clone(),
@@ -40,9 +41,9 @@ fn main() {
     // Owner of prefs: writing goes through config.rs. Power off has no owner yet (slice 18).
     // Moonlight (hosts, pairing, apps, stream) goes to its owner thread.
     let sink = move |req: Request| match req {
-        Request::SavePrefs { lang, text_scale } => {
+        Request::SavePrefs { lang, text_scale, auto_pad } => {
             if let Some(path) = &prefs_file {
-                if let Err(e) = config::save_prefs(path, &config::Prefs { lang, text_scale }) {
+                if let Err(e) = config::save_prefs(path, &config::Prefs { lang, text_scale, auto_pad }) {
                     eprintln!("luna: prefs: {e}");
                 }
             }
@@ -60,6 +61,8 @@ fn main() {
         }
         Request::BtRefresh
         | Request::BtScan(_)
+        | Request::BtAutoScan(_)
+        | Request::BtAutoPair { .. }
         | Request::BtConnect { .. }
         | Request::BtDisconnect { .. }
         | Request::BtPair { .. }

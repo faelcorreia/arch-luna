@@ -22,6 +22,13 @@ impl Core {
     /// While the pairing screen is open it takes the controls, and so does the virtual keyboard; while a stream
     /// runs the controls belong to Moonlight.
     pub fn apply(&mut self, action: Action) -> Vec<Request> {
+        self.autopad_clear_notice();
+        let mut requests = self.apply_route(action);
+        requests.extend(self.autopad_sync());
+        requests
+    }
+
+    fn apply_route(&mut self, action: Action) -> Vec<Request> {
         if self.pairing_open() {
             return self.apply_pairing(action);
         }
@@ -56,6 +63,12 @@ impl Core {
 
     /// Routes the result of an owner to its domain.
     pub fn apply_event(&mut self, event: Event) -> Vec<Request> {
+        let mut requests = self.apply_route_event(event);
+        requests.extend(self.autopad_sync());
+        requests
+    }
+
+    fn apply_route_event(&mut self, event: Event) -> Vec<Request> {
         match event {
             Event::Hosts(hosts) => self.apply_hosts(hosts),
             Event::Apps { address, result } => self.apply_apps(address, result),
@@ -232,7 +245,7 @@ impl Core {
     pub(super) fn item_count(&self) -> usize {
         match self.tab {
             Tab::Home => self.home_row() + self.apps.len(),
-            Tab::Settings => 5,
+            Tab::Settings => 6,
             Tab::Power => 1,
         }
     }

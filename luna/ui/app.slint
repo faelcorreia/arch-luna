@@ -33,6 +33,11 @@ export component MainWindow inherits Window {
     // 0 no host chosen, 1 loading, 2 ready, 3 not paired or unreachable, 4 failed (Core::AppsState).
     in property <int> apps-state: 0;
     in property <bool> stream-failed: false;
+    // Auto-pairing of controllers (item 14): the "No controller" banner, the name of the controller paired last, and
+    // Settings row 5 (on or off).
+    in property <bool> auto-pad-banner: false;
+    in property <string> auto-pad-name;
+    in property <bool> auto-pad: true;
     // 0 no pairing screen, 1 waiting for the PIN on the PC, 2 paired, 3 failed (Core::PairState).
     in property <int> pair-state: 0;
     in property <string> pair-host;
@@ -145,6 +150,8 @@ export component MainWindow inherits Window {
                 apps: root.apps;
                 apps-state: root.apps-state;
                 stream-failed: root.stream-failed;
+                auto-pad-banner: root.auto-pad-banner;
+                auto-pad-name: root.auto-pad-name;
                 focus-index: root.focus-index;
             }
 
@@ -154,6 +161,7 @@ export component MainWindow inherits Window {
                 wifi-ssid: root.wifi-ssid;
                 net-summary: root.net-summary;
                 bt-state: root.bt-state;
+                auto-pad: root.auto-pad;
                 focus-index: root.focus-index;
             }
 

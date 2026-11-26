@@ -1,10 +1,13 @@
 //! Bluetooth in the core: the list of devices (grouped by type, connected first), the device screen (its actions,
 //! Forget with confirmation), the passkey or confirmation prompt, and the owner's results. Pure: the owner
 //! `adapters/bluetooth.rs` does the I/O. The screens are `ui/screens/bluetooth.slint` and `ui/screens/passkey.slint`.
-//! Tests in `core/bluetooth/tests.rs`.
+//! Tests in `core/bluetooth/tests.rs`. The auto-pairing of controllers (item 14) is `bluetooth/autopair.rs`.
+
+mod autopair;
 
 use super::types::{Action, BtDevice, BtOp, BtSnapshot, DeviceKind, Event, Focus, PromptKind, Request};
 use super::Core;
+pub use autopair::AutoPad;
 
 /// Which screen of Bluetooth is shown: the list, a device (its actions), or the Forget confirmation of a device.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -79,6 +82,8 @@ pub struct BtState {
     failed: Option<(String, BtOp)>,
     prompt: Option<Prompt>,
     transition: Option<Transition>,
+    /// The auto-pairing of controllers (item 14): the search asked for, the controller being paired, the notice.
+    auto: AutoPad,
 }
 
 impl BtState {
@@ -361,13 +366,16 @@ impl Core {
             Event::BtOpResult { address, op, ok } => {
                 self.bt.busy = None;
                 self.bt.prompt = None;
-                if ok {
-                    self.bt.failed = None;
-                    if op == BtOp::Forget && self.bt.view == View::Detail(address.clone()) {
-                        self.bt.view = View::List;
+                // A controller the policy paired shows no failure on the device screen (autopair.rs keeps its notice).
+                if !self.autopad_result(&address, op, ok) {
+                    if ok {
+                        self.bt.failed = None;
+                        if op == BtOp::Forget && self.bt.view == View::Detail(address.clone()) {
+                            self.bt.view = View::List;
+                        }
+                    } else {
+                        self.bt.failed = Some((address, op));
                     }
-                } else {
-                    self.bt.failed = Some((address, op));
                 }
                 self.clamp_bt();
             }

@@ -3,14 +3,15 @@
 //! would answer it (A or B), and the passkey shows up as an `Event::BtPrompt`.
 
 use super::agent::{Answers, Link};
+use super::{serve, Ctx, Settings, Worker};
 use super::bluez::Dbus;
 use super::fake::{self, PairMode, Shared, SERIAL};
 use super::Bluez;
-use crate::core::{BtSnapshot, Event, PromptKind};
+use crate::core::{BtSnapshot, Core, DeviceKind, Event, PromptKind, Request};
 use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, MutexGuard};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use zbus::blocking::Connection;
 
 const WAIT: Duration = Duration::from_secs(5);
@@ -21,6 +22,7 @@ const XBOX: &str = "00:11:22:33:44:01";
 const FAR: &str = "00:11:22:33:44:07";
 const LEGACY_KEYS: &str = "00:11:22:33:44:08";
 const LEGACY_PAD: &str = "00:11:22:33:44:09";
+const APPEARING: &str = "00:11:22:33:44:0A";
 
 /// The owner's main connection (it serves the agent), a job's connection, the events it sends and the answers.
 struct Rig {
@@ -62,8 +64,11 @@ fn take_events(r: &mut Rig) -> Receiver<Event> {
     std::mem::replace(&mut r.events, mpsc::channel().1)
 }
 
+/// A read, as the owner makes it: the agent learns the gamepads of the read (they answer their own codes).
 fn snapshot(r: &mut Rig) -> BtSnapshot {
-    r.main.snapshot().expect("snapshot")
+    let s = r.main.snapshot().expect("snapshot");
+    r.answers.set_gamepads(s.devices.iter().filter(|d| d.kind == DeviceKind::Controller).map(|d| d.address.clone()).collect());
+    s
 }
 
 fn device<'a>(s: &'a BtSnapshot, address: &str) -> Option<&'a crate::core::BtDevice> {
@@ -181,18 +186,92 @@ fn a_legacy_keyboard_gets_the_code_luna_shows_when_the_user_says_it_is_typed() {
     assert!(device(&snapshot(&mut r), LEGACY_KEYS).is_some_and(|d| d.paired));
 }
 
-/// A legacy controller asks for a passkey: the same round trip, with the code as a number.
+/// A gamepad cannot type a code: a passkey request gets 0 at once, with no prompt on the screen.
 #[test]
-fn a_legacy_controller_gets_the_passkey_luna_shows() {
+fn a_legacy_controller_is_answered_with_passkey_zero_without_a_prompt() {
+    let state = fake::seeded();
+    let mut r = rig(state.clone());
+    r.main.set_discovery(true).unwrap();
+    snapshot(&mut r);
+    let events = take_events(&mut r);
+    r.job.pair(LEGACY_PAD).expect("pairing answered by the agent");
+    assert!(state.lock().unwrap().log.iter().any(|l| l == "passkey 000000"), "BlueZ got passkey 0");
+    assert!(!events.try_iter().any(|e| matches!(e, Event::BtPrompt { .. })), "no prompt for a gamepad");
+}
+
+/// A gamepad that asks for a PIN gets `0000` at once, with no prompt (manual pairing and auto-pairing alike).
+#[test]
+fn a_gamepad_asked_for_a_pin_gets_0000_without_a_prompt() {
+    let state = fake::seeded();
+    state.lock().unwrap().devices.iter_mut().find(|d| d.address == LEGACY_PAD).expect("pad").pair = PairMode::TypePin;
+    let mut r = rig(state.clone());
+    r.main.set_discovery(true).unwrap();
+    snapshot(&mut r);
+    let events = take_events(&mut r);
+    r.job.pair(LEGACY_PAD).expect("pairing answered by the agent");
+    assert!(state.lock().unwrap().log.iter().any(|l| l == "pin 0000"), "BlueZ got 0000");
+    assert!(!events.try_iter().any(|e| matches!(e, Event::BtPrompt { .. })), "no prompt for a gamepad");
+}
+
+/// A keyboard asked for a PIN keeps the on-screen code: the prompt comes, and the code is the one BlueZ gets.
+#[test]
+fn a_keyboard_asked_for_a_pin_still_shows_the_on_screen_code() {
     let state = fake::seeded();
     let mut r = rig(state.clone());
     r.main.set_discovery(true).unwrap();
     snapshot(&mut r);
     let prompt = answer_prompt(take_events(&mut r), r.answers.clone(), true);
-    r.job.pair(LEGACY_PAD).expect("pairing with the passkey");
+    r.job.pair(LEGACY_KEYS).expect("pairing with the typed PIN");
     let Some(Event::BtPrompt { code, kind, .. }) = prompt.join().unwrap() else { panic!("no prompt") };
     assert_eq!(kind, PromptKind::Type);
-    assert!(state.lock().unwrap().log.contains(&format!("passkey {code}")), "BlueZ got the passkey that was shown");
+    assert_ne!(code, "0000", "a keyboard types a code that Luna makes");
+    assert!(state.lock().unwrap().log.contains(&format!("pin {code}")));
+}
+
+/// The policy and the owner together: while the search is on, a controller that comes into range is paired,
+/// trusted and connected by the core's request, with no user step; a headset in range is not paired. The core gets
+/// the owner's reads and its requests go back to the owner, as `main.rs` wires them. Bounded by a deadline.
+#[test]
+fn a_controller_that_appears_is_paired_by_the_policy_and_a_headset_is_not() {
+    let state = fake::seeded();
+    state.lock().unwrap().devices.iter_mut().find(|d| d.address == LEGACY_PAD).expect("pad").near = false;
+    let guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let server = fake::serve(state.clone()).expect("fake BlueZ on the session bus");
+    let (ev_tx, ev_rx) = mpsc::channel();
+    let answers = Arc::new(Answers::new());
+    let link = Link { events: ev_tx.clone(), answers: answers.clone(), wait: WAIT };
+    let mut main = Dbus::on(Connection::session().expect("session bus"), link).expect("agent served");
+    let (req_tx, req_rx) = mpsc::channel::<Request>();
+    let worker: Worker = Arc::new(|_| -> Box<dyn Bluez> { Box::new(Dbus::job_on(Connection::session().expect("session bus"))) });
+    let settings = Settings { pair_timeout: WAIT, connect_timeout: WAIT, scan_for: Duration::from_secs(30) };
+    let ctx = Ctx::new(settings, worker, answers);
+    let owner = thread::spawn(move || serve(&ctx, &mut main, &req_rx, &ev_tx));
+    let mut core = Core::new("en", 100);
+    let deadline = Instant::now() + Duration::from_secs(20);
+    let mut appeared = false;
+    let mut paired = false;
+    while !paired && Instant::now() < deadline {
+        let Ok(ev) = ev_rx.recv_timeout(Duration::from_millis(200)) else { continue };
+        if !appeared && matches!(ev, Event::Bluetooth(_)) {
+            state.lock().unwrap().devices.iter_mut().find(|d| d.address == APPEARING).expect("controller").near = true;
+            appeared = true;
+        }
+        for req in core.apply_event(ev) {
+            let _ = req_tx.send(req);
+        }
+        paired = state.lock().unwrap().devices.iter().any(|d| d.address == APPEARING && d.paired && d.connected);
+    }
+    drop(req_tx);
+    owner.join().expect("owner loop");
+    let s = state.lock().unwrap();
+    let pad = s.devices.iter().find(|d| d.address == APPEARING).expect("controller");
+    assert!(pad.paired && pad.trusted && pad.connected, "paired, trusted and connected by the policy");
+    assert!(s.log.contains(&format!("agent RequestConfirmation {APPEARING}")), "Just Works or confirmation accepted");
+    assert!(!s.devices.iter().find(|d| d.address == HEADSET).expect("headset").paired, "a headset is not paired");
+    assert!(!s.log.iter().any(|l| l == &format!("pair {HEADSET}")), "BlueZ was never asked to pair the headset");
+    assert_eq!(core.autopad_notice(), Some("Wireless Controller"));
+    drop(server);
+    drop(guard);
 }
 
 /// B on a typed code rejects it: BlueZ gets an error and the device stays unpaired.
@@ -259,6 +338,19 @@ fn with_no_bluez_on_the_bus_the_read_is_quiet() {
 #[ignore]
 fn serve_for_bt_screenshots() {
     let state = fake::seeded();
+    {
+        let mut s = state.lock().unwrap();
+        // Quiet by default: the legacy controller in range would put its passkey on Home. FAKE_BT_APPEAR=1 brings a
+        // controller into range, which the auto-pairing then pairs (the notice on Home).
+        for d in s.devices.iter_mut().filter(|d| d.address == LEGACY_PAD) {
+            d.near = false;
+        }
+        if std::env::var_os("FAKE_BT_APPEAR").is_some() {
+            for d in s.devices.iter_mut().filter(|d| d.address == APPEARING) {
+                d.near = true;
+            }
+        }
+    }
     let _server = fake::serve(state).expect("fake BlueZ on the session bus");
     let secs: u64 = std::env::var("FAKE_BT_SECONDS").ok().and_then(|v| v.parse().ok()).unwrap_or(120);
     thread::sleep(Duration::from_secs(secs));

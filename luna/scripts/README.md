@@ -20,3 +20,5 @@
   fullscreen with the app played, and that pairing writes `srvcert`. Its config has `network_timeout_s = 0`, so the boot
   Wi-Fi screen does not cover Home. Exits 1 on the first failure. Inside the container:
   `luna/scripts/dev-container.sh 'scripts/flow-check.sh'`.
+- Item 14 (auto-pairing): `SHOT_BT=fake` shows Home with the "No controller" banner; add `FAKE_BT_APPEAR=1` for the
+  "Controller paired" notice. Settings row 5 is `Tab Down Down Down Down Down Down`.

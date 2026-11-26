@@ -243,7 +243,7 @@ impl std::fmt::Debug for Secret {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Request {
     /// Preferences changed: `config.rs` writes them (atomic write).
-    SavePrefs { lang: String, text_scale: u32 },
+    SavePrefs { lang: String, text_scale: u32, auto_pad: bool },
     /// Power-off intent. No effect until the owner `adapters/power.rs` exists.
     PowerOff,
     /// Re-read the hosts (conf, mDNS, online check). Answer: `Event::Hosts`.
@@ -290,6 +290,12 @@ pub enum Request {
     BtReply { accept: bool },
     /// B during a pairing that shows a passkey: the owner cancels it on the device. Answer: `Event::BtOpResult`.
     BtCancelPair { address: String },
+    /// Keep (true) or stop (false) the search of the auto-pairing of controllers (item 14). It stays on until asked
+    /// off; the owner reads the devices on each tick. Answer: `Event::Bluetooth`.
+    BtAutoScan(bool),
+    /// Pair a controller the auto search found. The owner's agent accepts its Just Works or confirmation only (a typed
+    /// code still goes to the screen). Answer: `Event::BtOpResult`, then `Event::ConfigDirty` on success, then `Event::Bluetooth`.
+    BtAutoPair { address: String },
     /// A device of the audio kind connected: it should become the audio output. PLACEHOLDER: nothing handles it
     /// yet; `adapters/audio.rs` (item 15) takes it.
     PreferAudioSink { address: String },

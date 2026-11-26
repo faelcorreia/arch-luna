@@ -1,8 +1,9 @@
 //! The pairing agent (`org.bluez.Agent1`, capability `KeyboardDisplay`), served on the owner's main connection.
 //! BlueZ calls it while a pairing runs. A code the device shows is displayed (`PromptKind::Show`: B cancels). A
-//! confirmation is shown (`Confirm`: A yes, B no). A legacy pairing asks for a PIN or a passkey typed on the device:
-//! Luna makes a random 6-digit code, shows it (`Type`: A when it is typed, B rejects), and gives the same code to
-//! BlueZ on A. Every answer waits for `Answers` (from `Request::BtReply`) for the pairing time; no answer is a
+//! confirmation is shown (`Confirm`: A yes, B no), or accepted alone for the device of an automatic pairing. A legacy
+//! pairing asks for a PIN or a passkey typed on the device: Luna makes a random 6-digit code, shows it (`Type`: A when
+//! it is typed, B rejects), and gives the same code to BlueZ on A. A gamepad cannot type: its PIN is `0000` and its
+//! passkey 0, with no prompt. Every answer waits for `Answers` (from `Request::BtReply`) for the pairing time; no answer is a
 //! rejection.
 
 use super::classify::address_of_path;
@@ -19,9 +20,15 @@ use zbus::zvariant::ObjectPath;
 /// Where the agent is served on the main connection.
 pub const AGENT_PATH: &str = "/org/luna/bluetooth/agent";
 
-/// The answer to a confirmation the agent waits for. Only one can wait at a time.
+/// The answer to a confirmation the agent waits for. Only one can wait at a time. `auto` is the device an automatic
+/// pairing (item 14) runs for: its Just Works or confirmation is accepted without a prompt. A typed code is never
+/// accepted that way; it still goes to the screen.
 pub struct Answers {
     waiting: Mutex<Option<Sender<bool>>>,
+    auto: Mutex<Option<String>>,
+    /// The gamepads of the last read (their addresses): a gamepad cannot type a code, so its PIN is `0000` and its
+    /// passkey 0, answered without a prompt (`request_pin_code`, `request_passkey`).
+    gamepads: Mutex<Vec<String>>,
 }
 
 impl Default for Answers {
@@ -32,7 +39,26 @@ impl Default for Answers {
 
 impl Answers {
     pub fn new() -> Answers {
-        Answers { waiting: Mutex::new(None) }
+        Answers { waiting: Mutex::new(None), auto: Mutex::new(None), gamepads: Mutex::new(Vec::new()) }
+    }
+
+    /// The gamepads of the read just made (the owner sets them on each read).
+    pub fn set_gamepads(&self, addresses: Vec<String>) {
+        *self.gamepads.lock().unwrap_or_else(|e| e.into_inner()) = addresses;
+    }
+
+    pub fn is_gamepad(&self, address: &str) -> bool {
+        self.gamepads.lock().unwrap_or_else(|e| e.into_inner()).iter().any(|a| a == address)
+    }
+
+    /// The device of the automatic pairing in progress (`None` when there is none).
+    pub fn set_auto(&self, address: Option<String>) {
+        *self.auto.lock().unwrap_or_else(|e| e.into_inner()) = address;
+    }
+
+    /// True when the automatic pairing in progress is for this device.
+    pub fn auto_accepts(&self, address: &str) -> bool {
+        self.auto.lock().unwrap_or_else(|e| e.into_inner()).as_deref() == Some(address)
     }
 
     /// Answers the confirmation in progress. False when none waits.
@@ -99,6 +125,16 @@ impl Agent {
         }
     }
 
+    /// True when the device is the one of an automatic pairing (its confirmation needs no answer from the user).
+    fn auto_pairing(&self, device: &ObjectPath<'_>) -> bool {
+        address_of_path(device.as_str()).is_some_and(|a| self.0.answers.auto_accepts(&a))
+    }
+
+    /// True when the device is a gamepad (from the last read): it cannot type, so the agent answers for it.
+    fn gamepad(&self, device: &ObjectPath<'_>) -> bool {
+        address_of_path(device.as_str()).is_some_and(|a| self.0.answers.is_gamepad(&a))
+    }
+
     /// A code Luna makes for the device to take (legacy PIN or passkey): shown, and returned to BlueZ on A.
     fn typed_code(&self, device: &ObjectPath<'_>) -> zbus::fdo::Result<u32> {
         let code = random_code().map_err(zbus::fdo::Error::Failed)?;
@@ -119,21 +155,34 @@ impl Agent {
         self.prompt(&device, format!("{passkey:06}"), PromptKind::Show).map_err(zbus::fdo::Error::Failed)
     }
 
-    /// A PIN for a legacy device: Luna's code, typed on the device by the user.
+    /// A PIN for a legacy device: a gamepad gets `0000` at once; any other device gets Luna's code, typed on the
+    /// device by the user.
     fn request_pin_code(&self, device: ObjectPath<'_>) -> zbus::fdo::Result<String> {
+        if self.gamepad(&device) {
+            return Ok("0000".into());
+        }
         Ok(format!("{:06}", self.typed_code(&device)?))
     }
 
-    /// A passkey for a device: Luna's code, typed on the device by the user.
+    /// A passkey for a device: a gamepad gets 0 at once; any other device gets Luna's code, typed on the device.
     fn request_passkey(&self, device: ObjectPath<'_>) -> zbus::fdo::Result<u32> {
+        if self.gamepad(&device) {
+            return Ok(0);
+        }
         self.typed_code(&device)
     }
 
     fn request_confirmation(&self, device: ObjectPath<'_>, passkey: u32) -> zbus::fdo::Result<()> {
+        if self.auto_pairing(&device) {
+            return Ok(());
+        }
         self.await_answer(&device, format!("{passkey:06}"), PromptKind::Confirm)
     }
 
     fn request_authorization(&self, device: ObjectPath<'_>) -> zbus::fdo::Result<()> {
+        if self.auto_pairing(&device) {
+            return Ok(());
+        }
         self.await_answer(&device, String::new(), PromptKind::Confirm)
     }
 

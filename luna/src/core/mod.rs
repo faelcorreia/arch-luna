@@ -44,6 +44,10 @@ pub struct Core {
     stream_failed: bool,
     overlay_open: bool,
     pads: usize,
+    /// Setting "Pair controllers by themselves" (Settings row 5, on by default; `bluetooth/autopair.rs`).
+    auto_pad: bool,
+    /// The time since Luna started, set by the bridge (the clock of the auto-pairing retries).
+    clock: std::time::Duration,
     hosts: Vec<Host>,
     /// Address of the host whose apps are shown.
     selected: Option<String>,
@@ -74,6 +78,8 @@ impl Core {
             stream_failed: false,
             overlay_open: false,
             pads: 0,
+            auto_pad: true,
+            clock: std::time::Duration::ZERO,
             hosts: Vec::new(),
             selected: None,
             apps: Vec::new(),

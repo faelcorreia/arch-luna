@@ -505,3 +505,12 @@ msgstr "Digite este código no aparelho e aperte Enter:"
 
 msgid "A: done · B: cancel"
 msgstr "A: pronto · B: cancelar"
+
+msgid "No controller — put your controller in pairing mode"
+msgstr "Nenhum controle — coloque o controle em modo de pareamento"
+
+msgid "Controller paired: {}"
+msgstr "Controle pareado: {}"
+
+msgid "Pair controllers by themselves"
+msgstr "Parear controles sozinho"

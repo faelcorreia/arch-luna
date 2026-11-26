@@ -10,6 +10,8 @@
 # the whole call under `dbus-run-session`. FAKE_NM_ONLINE=1 starts the fake connected to "Casa 5G".
 # SHOT_BT=fake runs the fake BlueZ (`serve_for_bt_screenshots`) on the session bus, the same way; without it Luna has
 # no system bus and shows "No Bluetooth adapter". Bluetooth screen: `Tab Down Down Down Down Return` opens it.
+# With SHOT_BT=fake, FAKE_BT_APPEAR=1 brings a controller into range, which the auto-pairing pairs (the notice on
+# Home). Settings row 5 (pairing of controllers): `Tab Down Down Down Down Down Down`.
 set -euo pipefail
 LANG_CODE="${1:?usage: shot.sh <pt_BR|en> <file.png> [key ...]}"
 OUT="${2:?usage: shot.sh <pt_BR|en> <file.png> [key ...]}"

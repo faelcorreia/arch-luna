@@ -54,11 +54,13 @@ impl Default for SystemConfig {
 pub struct Prefs {
     pub lang: String,
     pub text_scale: u32,
+    /// "Pair controllers by themselves" (item 14): on when the file does not say.
+    pub auto_pad: bool,
 }
 
 impl Default for Prefs {
     fn default() -> Self {
-        Prefs { lang: LANG_UNSET.into(), text_scale: SCALES[0] }
+        Prefs { lang: LANG_UNSET.into(), text_scale: SCALES[0], auto_pad: true }
     }
 }
 
@@ -118,6 +120,7 @@ pub fn load_prefs(path: &Path) -> Prefs {
     Prefs {
         lang: if LANGS.contains(&parsed.lang.as_str()) { parsed.lang } else { LANG_UNSET.into() },
         text_scale: if SCALES.contains(&parsed.text_scale) { parsed.text_scale } else { SCALES[0] },
+        auto_pad: parsed.auto_pad,
     }
 }
 
@@ -220,14 +223,16 @@ mod tests {
         fs::write(&p, "lang = \"xx\"\ntext_scale = 300\n").unwrap();
         assert_eq!(load_prefs(&p), Prefs::default());
         fs::write(&p, "lang = \"en\"\ntext_scale = 125\n").unwrap();
-        assert_eq!(load_prefs(&p), Prefs { lang: "en".into(), text_scale: 125 });
+        assert_eq!(load_prefs(&p), Prefs { lang: "en".into(), text_scale: 125, auto_pad: true }, "no key: on");
+        fs::write(&p, "auto_pad = false\n").unwrap();
+        assert!(!load_prefs(&p).auto_pad);
     }
 
     #[test]
     fn prefs_save_atomically_and_round_trip() {
         let d = tmp_dir("prefs-roundtrip");
         let p = d.join("luna").join("prefs.toml");
-        let prefs = Prefs { lang: "en".into(), text_scale: 150 };
+        let prefs = Prefs { lang: "en".into(), text_scale: 150, auto_pad: false };
         save_prefs(&p, &prefs).unwrap();
         assert_eq!(load_prefs(&p), prefs);
         assert!(!p.with_extension("toml.tmp").exists(), "the .tmp is gone after the rename");

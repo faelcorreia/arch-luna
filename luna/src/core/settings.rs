@@ -1,5 +1,5 @@
-//! Settings: language and text size. Left/right change a value; Accept on the language toggles it. Each change
-//! asks the owner to save the preferences.
+//! Settings: language, text size and "Pair controllers by themselves" (row 5, on by default). Left/right change a
+//! value; Accept on the language toggles it. Each change asks the owner to save the preferences.
 
 use super::types::{Request, Tab};
 use super::Core;
@@ -38,6 +38,7 @@ impl Core {
                 let n = SCALES.len() as i32;
                 self.text_scale = SCALES[(idx + step).rem_euclid(n) as usize];
             }
+            5 => self.auto_pad = !self.auto_pad,
             _ => return Vec::new(),
         }
         self.save_request()
@@ -50,7 +51,7 @@ impl Core {
                 self.toggle_lang();
                 self.save_request()
             }
-            1 => self.change_setting(1, 1),
+            1 | 5 => self.change_setting(i, 1),
             _ => Vec::new(),
         }
     }
@@ -61,7 +62,7 @@ impl Core {
     }
 
     fn save_request(&self) -> Vec<Request> {
-        vec![Request::SavePrefs { lang: self.lang.clone(), text_scale: self.text_scale }]
+        vec![Request::SavePrefs { lang: self.lang.clone(), text_scale: self.text_scale, auto_pad: self.auto_pad }]
     }
 }
 
@@ -96,7 +97,7 @@ mod tests {
         let mut c = on_settings();
         let reqs = c.apply(Action::Accept);
         assert_eq!(c.lang(), "en");
-        assert_eq!(reqs, vec![Request::SavePrefs { lang: "en".into(), text_scale: 100 }]);
+        assert_eq!(reqs, vec![Request::SavePrefs { lang: "en".into(), text_scale: 100, auto_pad: true }]);
     }
 
     #[test]

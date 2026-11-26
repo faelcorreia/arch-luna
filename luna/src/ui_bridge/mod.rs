@@ -118,19 +118,19 @@ pub fn run(
 
     // Gamepad (gilrs) events arrive on a channel; the timer drains them on the UI thread, like the keyboard.
     let rx = link.rx;
+    let started = std::time::Instant::now();
     let poll = slint::Timer::default();
     {
         let bridge = bridge.clone();
         poll.start(slint::TimerMode::Repeated, Duration::from_millis(10), move || {
             let Some(w) = weak.upgrade() else { return };
+            // The core's clock for the auto-pairing retries (no effect; read by the policy only).
+            bridge.core.borrow_mut().set_clock(started.elapsed());
             while let Ok(ev) = rx.try_recv() {
                 match ev {
                     InputEvent::Action(a) => bridge.update(&w, |c| c.apply(a)),
                     InputEvent::OverlayRequested => bridge.update(&w, |c| c.overlay_requested()),
-                    InputEvent::Pads(n) => bridge.update(&w, |c| {
-                        c.set_pads(n);
-                        Vec::new()
-                    }),
+                    InputEvent::Pads(n) => bridge.update(&w, |c| c.set_pads(n)),
                 }
             }
             for events in &events {

@@ -1,6 +1,7 @@
 //! Overlay during a stream (Select+Start held 2 s). Holds the overlay state and the number of connected
 //! gamepads. The stream flag lives in `stream.rs` (`playing`); the bridge forwards `overlay_armed` to input.
 
+use super::types::Request;
 use super::Core;
 
 impl Core {
@@ -10,8 +11,10 @@ impl Core {
         self.pads
     }
 
-    pub fn set_pads(&mut self, n: usize) {
+    /// The gamepads connected now (from the input layer). A change may stop or resume the auto search.
+    pub fn set_pads(&mut self, n: usize) -> Vec<Request> {
         self.pads = n;
+        self.autopad_sync()
     }
 
     /// The overlay can only be requested while a stream runs. The bridge forwards this to input.
