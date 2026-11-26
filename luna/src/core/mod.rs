@@ -1,7 +1,7 @@
-//! Core: estado da UI, telas e intencoes. Puro: sem I/O, sem slint, sem Command, sem D-Bus.
-//! Pedidos de efeito saem como `Request`; quem executa e o `main.rs` ligando os donos.
+//! Core: UI state, screens and intents. Pure: no I/O, no slint, no Command, no D-Bus.
+//! Effect requests leave as `Request`; `main.rs` wires the owners that execute them.
 
-/// Intencao de entrada (ver ARCH.md, tabela da camada de entrada).
+/// Input intent (see the input layer table in ARCH.md).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
     Up,
@@ -16,7 +16,7 @@ pub enum Action {
 }
 
 impl Action {
-    /// Codigo que o Slint manda (ordem fixa, igual ao comentario de `ui/app.slint`).
+    /// Code sent by Slint (fixed order, same as the comment in `ui/app.slint`).
     pub fn from_code(code: i32) -> Option<Action> {
         Some(match code {
             0 => Action::Up,
@@ -33,7 +33,7 @@ impl Action {
     }
 }
 
-/// Abas da tela. A ordem e a do Slint (`aba`).
+/// Screen tabs. The order is Slint's (`aba`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tab {
     Home,
@@ -48,7 +48,7 @@ impl Tab {
         Tab::ALL.iter().position(|t| *t == self).unwrap_or(0) as i32
     }
 
-    /// Quantos itens focaveis a aba tem (Inicio ainda nao tem nenhum).
+    /// How many focusable items the tab has (Home has none yet).
     fn items(self) -> usize {
         match self {
             Tab::Home => 0,
@@ -58,18 +58,20 @@ impl Tab {
     }
 }
 
-/// Pedido ao dono de efeito. O core nunca executa; so pede.
+/// Request to the effect owner. The core never executes; it only asks.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Request {
-    /// Preferencias mudaram: quem grava e `config.rs` (escrita atomica).
+    /// Preferences changed: `config.rs` writes them (atomic write).
     SavePrefs { lang: String, text_scale: u32 },
-    /// Intencao de desligar. Sem efeito ate o dono `effects/power.rs` existir.
+    /// Power-off intent. No effect until the owner `effects/power.rs` exists.
     PowerOff,
 }
 
-/// Idiomas e escalas validos; `config.rs` ja filtra o que chega do disco.
+/// Valid languages and scales; `config.rs` already filters what comes from disk.
 const LANGS: [&str; 2] = ["pt_BR", "en"];
 const SCALES: [u32; 3] = [100, 125, 150];
+/// Language not set (no prefs yet): the UI shows English. Toggling from here goes to `LANGS[0]`.
+const LANG_UNSET: &str = "";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Core {
@@ -85,7 +87,7 @@ pub struct Core {
 
 impl Core {
     pub fn new(lang: &str, text_scale: u32) -> Core {
-        let lang = if LANGS.contains(&lang) { lang } else { LANGS[0] };
+        let lang = if LANGS.contains(&lang) { lang } else { LANG_UNSET };
         let text_scale = if SCALES.contains(&text_scale) { text_scale } else { SCALES[0] };
         Core {
             tab: Tab::Home,
@@ -150,7 +152,7 @@ impl Core {
         Vec::new()
     }
 
-    /// Aplica uma acao e devolve os pedidos de efeito que ela gerou.
+    /// Applies an action and returns the effect requests it generated.
     pub fn apply(&mut self, action: Action) -> Vec<Request> {
         match action {
             Action::Up => self.focus = self.focus.saturating_sub(1),
@@ -180,7 +182,7 @@ impl Core {
         self.focus = 0;
     }
 
-    /// Esquerda/direita mudam o valor do item focado em Ajustes (idioma e escala).
+    /// Left/right change the value of the focused item in Settings (language and scale).
     fn change_setting(&mut self, step: i32) -> Vec<Request> {
         if self.tab != Tab::Settings {
             return Vec::new();
@@ -224,20 +226,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn comeca_em_inicio_com_valores_validos() {
+    fn starts_on_home_with_valid_values() {
         let c = Core::new("en", 150);
         assert_eq!(c.tab(), Tab::Home);
         assert_eq!((c.lang(), c.text_scale()), ("en", 150));
     }
 
     #[test]
-    fn valores_invalidos_caem_no_padrao() {
+    fn invalid_values_fall_back_to_default() {
         let c = Core::new("xx", 42);
-        assert_eq!((c.lang(), c.text_scale()), ("pt_BR", 100));
+        assert_eq!((c.lang(), c.text_scale()), ("", 100));
     }
 
     #[test]
-    fn abas_ciclam_e_zeram_o_foco() {
+    fn tabs_cycle_and_reset_focus() {
         let mut c = Core::new("pt_BR", 100);
         c.apply(Action::TabNext);
         assert_eq!(c.tab(), Tab::Settings);
@@ -250,10 +252,10 @@ mod tests {
     }
 
     #[test]
-    fn foco_fica_dentro_da_aba() {
+    fn focus_stays_inside_the_tab() {
         let mut c = Core::new("pt_BR", 100);
         c.apply(Action::Down);
-        assert_eq!(c.focus(), 0, "Inicio nao tem item focavel");
+        assert_eq!(c.focus(), 0, "Home has no focusable item");
         c.apply(Action::TabNext);
         for _ in 0..5 {
             c.apply(Action::Down);
@@ -265,7 +267,7 @@ mod tests {
     }
 
     #[test]
-    fn aceitar_idioma_troca_e_pede_gravacao() {
+    fn accept_on_language_switches_and_requests_save() {
         let mut c = Core::new("pt_BR", 100);
         c.apply(Action::TabNext);
         let reqs = c.apply(Action::Accept);
@@ -274,7 +276,7 @@ mod tests {
     }
 
     #[test]
-    fn escala_cicla_com_direita_e_esquerda() {
+    fn scale_cycles_with_right_and_left() {
         let mut c = Core::new("pt_BR", 100);
         c.apply(Action::TabNext);
         c.apply(Action::Down);
@@ -288,7 +290,7 @@ mod tests {
     }
 
     #[test]
-    fn desligar_so_emite_intencao() {
+    fn power_off_only_emits_intent() {
         let mut c = Core::new("pt_BR", 100);
         c.apply(Action::TabNext);
         c.apply(Action::TabNext);
@@ -296,7 +298,7 @@ mod tests {
     }
 
     #[test]
-    fn voltar_leva_ao_inicio() {
+    fn back_goes_to_home() {
         let mut c = Core::new("pt_BR", 100);
         c.apply(Action::TabNext);
         c.apply(Action::Down);
@@ -327,7 +329,7 @@ mod tests {
     }
 
     #[test]
-    fn codigos_do_slint_mapeiam_para_acoes() {
+    fn slint_codes_map_to_actions() {
         assert_eq!(Action::from_code(4), Some(Action::Accept));
         assert_eq!(Action::from_code(8), Some(Action::Menu));
         assert_eq!(Action::from_code(9), None);

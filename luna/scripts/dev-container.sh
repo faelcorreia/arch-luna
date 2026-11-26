@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Roda <cmd> num contentor archlinux:latest com o repo montado, Xvfb + openbox ligados em :99 e o cache do
-# cargo em $MOON_ISO_DATA (padrao /mnt/Data/Apps/moonlight-iso). Nada de build no host.
+# Runs <cmd> in an archlinux:latest container with the repo mounted, Xvfb + openbox running on :99 and the
+# cargo cache in $MOON_ISO_DATA (default /mnt/Data/Apps/moonlight-iso). No build on the host.
 #   luna/scripts/dev-container.sh 'cargo test && cargo build --release'
 #   luna/scripts/dev-container.sh 'scripts/shot.sh pt_BR /shots/pt.png'
 set -euo pipefail
-[ $# -ge 1 ] || { echo "uso: $0 '<comando>'" >&2; exit 2; }
+[ $# -ge 1 ] || { echo "usage: $0 '<command>'" >&2; exit 2; }
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
 DATA="${MOON_ISO_DATA:-/mnt/Data/Apps/moonlight-iso}"

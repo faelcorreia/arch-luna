@@ -99,15 +99,17 @@ pub fn run(
 
 /// Mirrors the core state into Slint properties. Switches the language live when it changes.
 fn draw(w: &MainWindow, core: &Core, applied_lang: &RefCell<String>) {
+    // Language not set shows English (the source text of the .slint files).
+    let lang = if core.lang().is_empty() { "en" } else { core.lang() };
     w.set_aba(core.tab().index());
     w.set_foco(core.focus() as i32);
-    w.set_idioma(core.lang().into());
+    w.set_idioma(lang.into());
     w.set_escala_pct(core.text_scale() as i32);
     w.global::<Theme>().set_escala(core.text_scale() as f32 / 100.0);
-    if *applied_lang.borrow() != core.lang() {
-        if let Err(e) = slint::select_bundled_translation(core.lang()) {
-            eprintln!("luna: idioma {}: {e}", core.lang());
+    if *applied_lang.borrow() != lang {
+        if let Err(e) = slint::select_bundled_translation(lang) {
+            eprintln!("luna: language {lang}: {e}");
         }
-        *applied_lang.borrow_mut() = core.lang().to_string();
+        *applied_lang.borrow_mut() = lang.to_string();
     }
 }

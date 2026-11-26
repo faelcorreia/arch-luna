@@ -19,104 +19,104 @@
 
 ---
 
-**Arch Luna** (antes `moonlight-arch-iso`) é um Linux mínimo com Moonlight para rodar de forma dedicada em dispositivos: liga, abre o
-Moonlight em tela cheia, sem senha, com controle (USB e Bluetooth), Wi-Fi por menu, áudio HDMI e
-HDMI em espelho (padrão) ou estendido (F9). Roda ao vivo (sem instalador, sem SSH), de pendrive ou pela rede (PXE).
+**Arch Luna** (formerly `moonlight-arch-iso`) is a minimal Linux with Moonlight, meant to run dedicated on devices: it boots, opens
+Moonlight fullscreen, with no password, with controller support (USB and Bluetooth), Wi-Fi through a menu, HDMI audio and
+HDMI mirroring (default) or extended (F9). It runs live (no installer, no SSH), from a USB drive or over the network (PXE).
 
-**É só o cliente.** O Arch Luna recebe o stream; o jogo roda em outro PC, o *host*. Para o host,
-recomenda-se o [Sunshine](https://github.com/LizardByte/Sunshine) (aberto, compatível com o Moonlight).
+**It is only the client.** Arch Luna receives the stream; the game runs on another PC, the *host*. For the host,
+[Sunshine](https://github.com/LizardByte/Sunshine) is recommended (open, compatible with Moonlight).
 
-## Pendrive
+## USB drive
 
 ```
-iso/docker-build.sh fast                     # gera a ISO em $MOON_ISO_DATA/out
+iso/docker-build.sh fast                     # builds the ISO into $MOON_ISO_DATA/out
 sudo dd if=<iso> of=/dev/sdX bs=4M conv=fsync status=progress
 ```
 
-# PXE — Moonlight pela rede
+# PXE — Moonlight over the network
 
 > [!CAUTION]
-> **PXE é completamente experimental**: ainda não foi testado num notebook real. Para uso normal, use o pendrive.
+> **PXE is completely experimental**: it has not been tested on a real laptop yet. For normal use, use the USB drive.
 
-Boot do notebook pela LAN (cabo), sem pendrive: o notebook baixa o kernel e uma imagem
-Arch mínima (live, em tela cheia, só com o Moonlight) deste PC e roda tudo na RAM.
+The laptop boots over the LAN (cable), without a USB drive: the laptop downloads the kernel and a minimal Arch image
+(live, fullscreen, only with Moonlight) from this PC and runs everything in RAM.
 
-## Como funciona
+## How it works
 
-- **proxyDHCP** (dnsmasq): não substitui o DHCP do roteador, só responde ao PXE com "boota daqui".
-- **TFTP**: entrega o iPXE (`ipxe.efi` para UEFI, `undionly.kpxe` para BIOS).
-- **iPXE → HTTP** (nginx): baixa `boot.ipxe`, kernel, initramfs e `airootfs.erofs` (~1,5 GB, vai para a RAM).
-- Tudo num container só (`server/`), em rede do host, que descobre o IP da interface ao subir.
-  O IP do PC é DHCP: se mudar, `docker compose restart`.
-- Interface padrão `enp8s0` (cabo, rede 192.168.100.x). Outra: `PXE_IFACE=<if> docker compose up -d`.
-- O HTTP escuta só no IP dessa interface, não em todas.
+- **proxyDHCP** (dnsmasq): does not replace the router's DHCP; it only answers PXE with "boot from here".
+- **TFTP**: serves iPXE (`ipxe.efi` for UEFI, `undionly.kpxe` for BIOS).
+- **iPXE → HTTP** (nginx): downloads `boot.ipxe`, kernel, initramfs and `airootfs.erofs` (~1.5 GB, goes to RAM).
+- Everything in a single container (`server/`), on the host network, which discovers the interface IP at startup.
+  The PC's IP is DHCP: if it changes, `docker compose restart`.
+- Default interface `enp8s0` (cable, network 192.168.100.x). Another one: `PXE_IFACE=<if> docker compose up -d`.
+- HTTP listens only on that interface's IP, not on all of them.
 
-## Requisitos do notebook
+## Laptop requirements
 
-- **Cabo de rede** (RJ45 ou adaptador USB que o firmware reconheça). PXE não roda por Wi-Fi.
-- **Secure Boot desligado** (o iPXE não é assinado).
-- **RAM**: pelo menos 4 GB (a imagem de ~1,5 GB é copiada para a RAM).
-- Na hora de bootar, escolher "boot pela rede / PXE / IPv4" no menu de boot (F12, F10, Esc…).
+- **Network cable** (RJ45 or a USB adapter the firmware recognizes). PXE does not run over Wi-Fi.
+- **Secure Boot off** (iPXE is not signed).
+- **RAM**: at least 4 GB (the ~1.5 GB image is copied to RAM).
+- When booting, choose "boot from network / PXE / IPv4" in the boot menu (F12, F10, Esc…).
 
-## Subir
+## Starting it up
 
 ```
-iso/build.sh      # roda DENTRO de um container Arch, ver cabeçalho (gera a ISO)
-scripts/prepare.sh /caminho/da/iso     # extrai kernel/initramfs/imagem e confere o iPXE
+iso/build.sh      # runs INSIDE an Arch container, see the header (builds the ISO)
+scripts/prepare.sh /path/to/iso        # extracts kernel/initramfs/image and checks iPXE
 docker compose up -d --build
-docker logs -f pxe                                # mostra o notebook pedindo boot
+docker logs -f pxe                                # shows the laptop asking to boot
 ```
 
-Os dados (iPXE e a imagem) ficam em `/mnt/Data/Apps/pxe/` (`PXE_DATA`), fora da instância:
-`tftp/` e `www/`. O hash do iPXE está fixado em `scripts/ipxe.sha256`.
+The data (iPXE and the image) lives in `/mnt/Data/Apps/pxe/` (`PXE_DATA`), outside the instance:
+`tftp/` and `www/`. The iPXE hash is pinned in `scripts/ipxe.sha256`.
 
-## A imagem (`iso/build.sh`)
+## The image (`iso/build.sh`)
 
-Perfil `baseline` do archiso + `openbox` + `rofi` + `moonlight-qt`, drivers NVIDIA (`nvidia-open`),
-Radeon e Intel, firmware de Wi-Fi e Bluetooth, fontes (`ttf-dejavu`) e os ganchos de rede
-no initramfs (`archiso_pxe_common`, `archiso_pxe_http`, `mkinitcpio-nfs-utils`).
-Sem instalador, sem SSH. Autologin no tty1 → `moon-start` → `startx` → `moon-session`
-(`xrandr` + `openbox` em tela cheia, sem moldura → `moonlight`). Áudio por PipeWire
-(`sof-firmware` para o DSP Intel de notebooks recentes).
-Sem rede cabeada, `moon-start` abre o `nmtui` para escolher um Wi-Fi.
+archiso `baseline` profile + `openbox` + `rofi` + `moonlight-qt`, NVIDIA (`nvidia-open`),
+Radeon and Intel drivers, Wi-Fi and Bluetooth firmware, fonts (`ttf-dejavu`) and the network hooks
+in the initramfs (`archiso_pxe_common`, `archiso_pxe_http`, `mkinitcpio-nfs-utils`).
+No installer, no SSH. Autologin on tty1 → `moon-start` → `startx` → `moon-session`
+(`xrandr` + `openbox` fullscreen, no frame → `moonlight`). Audio via PipeWire
+(`sof-firmware` for the Intel DSP of recent laptops).
+With no wired network, `moon-start` opens `nmtui` to pick a Wi-Fi network.
 
-**Vídeo (HDMI):** com duas ou mais telas, `moon-display auto` espelha na maior resolução em comum
-(ou com escala, se não houver nenhuma); **F9** alterna entre espelho e estendido.
-O desenho em X11 (e não Wayland/`cage`) é justamente porque o `cage` não espelha.
+**Video (HDMI):** with two or more screens, `moon-display auto` mirrors at the largest common resolution
+(or with scaling, if there is none); **F9** toggles between mirror and extended.
+Drawing on X11 (and not Wayland/`cage`) is precisely because `cage` does not mirror.
 
-**Teclas de mídia:** volume e mudo (`XF86Audio*`) vão para o `wpctl` na saída padrão, com teto de 150%;
-brilho (`XF86MonBrightness*`) vai para o `brightnessctl`. Funcionam com o Moonlight em tela cheia.
+**Media keys:** volume and mute (`XF86Audio*`) go to `wpctl` on the default output, capped at 150%;
+brightness (`XF86MonBrightness*`) goes to `brightnessctl`. They work with Moonlight fullscreen.
 
-**Menu (Meta+P, tecla Menu ou Ctrl+Alt+M):** abre o `moon-tui` (rofi, em janela comum): Áudio (saída, perfil HDMI, volume), Tela/HDMI (espelhar, estender, só uma saída), Wi-Fi (`nmtui`), Bluetooth (conectar/parear), fechar e desligar. Abre como janela, sem depender de grab do Moonlight. Se o teclado estiver preso pelo Moonlight, Ctrl+Alt+Shift+Z solta.
-**Configuração salva (cifrada):** Wi-Fi, pareamentos do Moonlight e Bluetooth ficam em `moonlight/conf.tar.enc`
-na partição Ventoy (a que tem a ISO), cifrados com AES-256 e PBKDF2 (600 mil iterações). No boot, `moon-start`
-pede a senha (3 tentativas; Enter vazio pula). Ao Desligar e ao Fechar Moonlight grava só se a senha do boot
-estiver em memória; senão pula em silêncio. A opção "Salvar configuração" do menu sempre pede senha quando
-não há a do boot: a atual (conferida antes de gravar) se já existe configuração, ou uma nova (duas vezes) na primeira vez.
-Cada gravação passa pelo `.tmp` e guarda a versão anterior em `conf.tar.enc.bak`. Texto claro nunca vai para o pendrive.
-Senha esquecida = configuração perdida (não há recuperação). Não vale no PXE, que não tem pendrive.
-Para abrir no PC (numa pasta vazia):
+**Menu (Meta+P, Menu key or Ctrl+Alt+M):** opens `moon-tui` (rofi, in a regular window): Audio (output, HDMI profile, volume), Screen/HDMI (mirror, extend, single output only), Wi-Fi (`nmtui`), Bluetooth (connect/pair), close and power off. It opens as a window, without depending on Moonlight's grab. If the keyboard is stuck by Moonlight, Ctrl+Alt+Shift+Z releases it.
+**Saved configuration (encrypted):** Wi-Fi, Moonlight pairings and Bluetooth are kept in `moonlight/conf.tar.enc`
+on the Ventoy partition (the one with the ISO), encrypted with AES-256 and PBKDF2 (600 thousand iterations). At boot, `moon-start`
+asks for the password (3 attempts; empty Enter skips). On Power off and Close Moonlight it saves only if the boot password
+is in memory; otherwise it skips silently. The menu's "Save configuration" option always asks for a password when
+the boot one is not available: the current one (checked before writing) if a configuration already exists, or a new one (twice) the first time.
+Each write goes through `.tmp` and keeps the previous version in `conf.tar.enc.bak`. Plaintext never goes to the USB drive.
+Forgotten password = lost configuration (there is no recovery). It does not apply to PXE, which has no USB drive.
+To open it on the PC (in an empty folder):
 
 ```
-openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in conf.tar.enc | tar t    # lista; use tar x para extrair
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in conf.tar.enc | tar t    # lists; use tar x to extract
 ```
 
-Bluetooth > Parear: a busca roda em segundo plano (60s) e a lista abre na hora; "Atualizar lista" relê os aparelhos. Só aparecem aparelhos com nome; "Mostrar também sem nome" fica no fim. Cada comando do `bluetoothctl` tem tempo limite (pareamento 30s, conexão 15s); falha mostra a mensagem e volta ao menu.
+Bluetooth > Pair: the search runs in the background (60s) and the list opens right away; "Atualizar lista" (Refresh list) rereads the devices. Only devices with a name appear; "Mostrar também sem nome" (Show unnamed too) sits at the bottom. Each `bluetoothctl` command has a time limit (pairing 30s, connection 15s); a failure shows the message and returns to the menu.
 
-**Moonlight (padrões):** pt-BR, 4K 60 fps, HEVC, 150 Mbps, frame pacing ligado, `capturesyskeys=0` (o grab não engole teclas de sistema, como volume e brilho) (`Moonlight.conf` em `iso/build.sh`).
+**Moonlight (defaults):** pt-BR, 4K 60 fps, HEVC, 150 Mbps, frame pacing on, `capturesyskeys=0` (the grab does not swallow system keys, such as volume and brightness) (`Moonlight.conf` in `iso/build.sh`).
 
-**Gerar a ISO:** `iso/docker-build.sh` (final, lzma, do zero, uns 7 min) ou `iso/docker-build.sh fast`
-(teste, lz4, reaproveita o cache de pacotes, uns 3 min, ISO maior; `work/` é limpo a cada build, senão o
-mkarchiso pula etapas da rodada anterior e não gera ISO). Roda num container Arch
-(`archlinux:latest`, `--privileged`), sem depender do host. Dados em `/mnt/Data/Apps/moonlight-iso/`
-(`out/`, `work/` — do root, apague por container —, `pkgcache/` — o cache de pacotes, reaproveitado nos dois modos).
-A ISO sai como `arch-luna-<data>-x86_64.iso` (label `ARCHLUNA_<ano><mês>`). Logo em `assets/` (`arch-luna-logo.png` com fundo transparente; `-original.jpg` é a fonte).
+**Building the ISO:** `iso/docker-build.sh` (final, lzma, from scratch, about 7 min) or `iso/docker-build.sh fast`
+(test, lz4, reuses the package cache, about 3 min, larger ISO; `work/` is cleaned on every build, otherwise
+mkarchiso skips steps from the previous run and does not produce an ISO). Runs in an Arch container
+(`archlinux:latest`, `--privileged`), without depending on the host. Data in `/mnt/Data/Apps/moonlight-iso/`
+(`out/`, `work/` — root-owned, delete it per container —, `pkgcache/` — the package cache, reused in both modes).
+The ISO is named `arch-luna-<date>-x86_64.iso` (label `ARCHLUNA_<year><month>`). Logo in `assets/` (`arch-luna-logo.png` with transparent background; `-original.jpg` is the source).
 
-## Limites conhecidos
+## Known limits
 
-- Espelho/estendido e áudio **só foram testados com saídas simuladas** (`xrandr` de mentira, servidor
-  de áudio sem placa). O resultado real depende do notebook e da tela HDMI.
+- Mirror/extend and audio **were only tested with simulated outputs** (fake `xrandr`, audio server without a sound card).
+  The real result depends on the laptop and the HDMI screen.
 
-- Segunda etapa do PXE de firmware (porta 4011) só se confirma no notebook real.
-- Sem aceleração de vídeo por hardware, o Moonlight cai no decodificador por software.
-- `nvidia-open` só serve placas Turing (GTX 16 / RTX) para cima.
+- The second stage of firmware PXE (port 4011) is only confirmed on the real laptop.
+- Without hardware video acceleration, Moonlight falls back to the software decoder.
+- `nvidia-open` only supports Turing cards (GTX 16 / RTX and newer).

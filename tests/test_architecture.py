@@ -1,6 +1,6 @@
-"""Freio de arquitetura do Luna (só stdlib). Regras e donos estão no ARCH.md.
+"""Luna architecture brake (stdlib only). Rules and owners live in ARCH.md.
 
-Rodar da raiz do repo: python3 -m unittest tests/test_architecture.py -v
+Run from the repo root: python3 -m unittest tests/test_architecture.py -v
 """
 
 import re
@@ -11,23 +11,23 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = Path("luna") / "src"
 
-# Seções mínimas do ARCH.md, nesta ordem (harness/arch-format.md).
+# Minimum ARCH.md sections, in this order (harness/arch-format.md).
 SECTIONS = [
-    "## Camadas",
-    "## Direção de dependência",
-    "## Dono único por efeito",
-    "## Eventos",
-    "## Estado vivo no tmux",
+    "## Layers",
+    "## Dependency direction",
+    "## Single owner per effect",
+    "## Events",
+    "## Live state in tmux",
     "## UI",
-    "## Ciclo de vida de sessão",
-    "## Adaptadores de agente",
-    "## Config e estado",
-    "## Idioma e contratos",
-    "## Dívidas conhecidas",
-    "## Manutenção",
+    "## Session lifecycle",
+    "## Agent adapters",
+    "## Config and state",
+    "## Language and contracts",
+    "## Known debts",
+    "## Maintenance",
 ]
 
-# Donos (caminhos relativos a luna/src). Espelham a tabela "Dono único por efeito" do ARCH.md.
+# Owners (paths relative to luna/src). They mirror the "Single owner per effect" table in ARCH.md.
 SLINT_OWNERS = {"ui_bridge.rs"}
 COMMAND_OWNERS = {
     "effects/moonlight.rs",
@@ -51,49 +51,49 @@ def rs_files(root: Path):
 
 
 def check_repo(root: Path) -> list:
-    """Devolve a lista de violações; vazia significa que o freio passa."""
+    """Returns the list of violations; empty means the brake passes."""
     arch = root / "ARCH.md"
     if not arch.is_file():
-        return ["ARCH.md ausente na raiz"]
+        return ["ARCH.md missing at the root"]
     text = arch.read_text(encoding="utf-8")
     headings = [line.rstrip() for line in text.splitlines() if line.startswith("## ")]
 
     problems = []
     for section in SECTIONS:
         if section not in headings:
-            problems.append(f"ARCH.md sem a seção '{section}'")
+            problems.append(f"ARCH.md has no section '{section}'")
     present = [headings.index(s) for s in SECTIONS if s in headings]
     if present != sorted(present):
-        problems.append("seções mínimas do ARCH.md fora de ordem")
+        problems.append("minimum ARCH.md sections out of order")
 
     for owner in sorted(COMMAND_OWNERS | DBUS_OWNERS | SLINT_OWNERS):
         if owner not in text:
-            problems.append(f"dono '{owner}' da allowlist não citado no ARCH.md")
+            problems.append(f"owner '{owner}' from the allowlist is not cited in ARCH.md")
 
     for f in rs_files(root):
         rel = f.relative_to(root / SRC).as_posix()
         cited = rel in text
         if not cited and f.name == "mod.rs" and rel != "mod.rs":
-            cited = rel[: -len("mod.rs")] in text  # core/mod.rs é citado como core/
+            cited = rel[: -len("mod.rs")] in text  # core/mod.rs is cited as core/
         if not cited:
-            problems.append(f"módulo luna/src/{rel} não citado no ARCH.md")
+            problems.append(f"module luna/src/{rel} is not cited in ARCH.md")
 
         src = f.read_text(encoding="utf-8")
         if rel not in SLINT_OWNERS and SLINT_RE.search(src):
-            problems.append(f"luna/src/{rel} importa slint (só ui_bridge.rs pode)")
+            problems.append(f"luna/src/{rel} imports slint (only ui_bridge.rs may)")
         if rel not in COMMAND_OWNERS and COMMAND_RE.search(src):
-            problems.append(f"luna/src/{rel} usa Command::new fora dos donos")
+            problems.append(f"luna/src/{rel} uses Command::new outside the owners")
         if rel not in DBUS_OWNERS and ZBUS_RE.search(src):
-            problems.append(f"luna/src/{rel} usa zbus fora dos donos de D-Bus")
+            problems.append(f"luna/src/{rel} uses zbus outside the D-Bus owners")
     return problems
 
 
 class ArchitectureTest(unittest.TestCase):
-    def test_repo_passa(self):
+    def test_repo_passes(self):
         self.assertEqual(check_repo(ROOT), [])
 
     def _repo(self, tmp: Path, arch_text=None, files=None):
-        """Monta um repo mínimo; por padrão copia o ARCH.md real."""
+        """Builds a minimal repo; by default it copies the real ARCH.md."""
         if arch_text is None:
             arch_text = (ROOT / "ARCH.md").read_text(encoding="utf-8")
         if arch_text is not False:
@@ -104,53 +104,53 @@ class ArchitectureTest(unittest.TestCase):
             path.write_text(body, encoding="utf-8")
         return tmp
 
-    def test_sem_arch_reprova(self):
+    def test_missing_arch_fails(self):
         with tempfile.TemporaryDirectory() as d:
             problems = check_repo(self._repo(Path(d), arch_text=False))
-            self.assertTrue(any("ARCH.md ausente" in p for p in problems))
+            self.assertTrue(any("ARCH.md missing" in p for p in problems))
 
-    def test_secao_faltando_reprova(self):
+    def test_missing_section_fails(self):
         real = (ROOT / "ARCH.md").read_text(encoding="utf-8")
-        broken = real.replace("## Eventos\n", "## Evento\n", 1)
+        broken = real.replace("## Events\n", "## Event\n", 1)
         with tempfile.TemporaryDirectory() as d:
             problems = check_repo(self._repo(Path(d), arch_text=broken))
-            self.assertTrue(any("'## Eventos'" in p for p in problems))
+            self.assertTrue(any("'## Events'" in p for p in problems))
 
-    def test_slint_fora_de_ui_bridge_reprova(self):
+    def test_slint_outside_ui_bridge_fails(self):
         with tempfile.TemporaryDirectory() as d:
             repo = self._repo(Path(d), files={"effects/audio.rs": "use slint::ComponentHandle;\n"})
             problems = check_repo(repo)
-            self.assertTrue(any("importa slint" in p for p in problems))
+            self.assertTrue(any("imports slint" in p for p in problems))
 
-    def test_slint_em_ui_bridge_passa(self):
+    def test_slint_in_ui_bridge_passes(self):
         with tempfile.TemporaryDirectory() as d:
             repo = self._repo(Path(d), files={"ui_bridge.rs": "use slint::ComponentHandle;\n"})
             self.assertEqual(check_repo(repo), [])
 
-    def test_command_fora_da_allowlist_reprova(self):
+    def test_command_outside_allowlist_fails(self):
         with tempfile.TemporaryDirectory() as d:
             repo = self._repo(Path(d), files={"core/state.rs": "let _ = std::process::Command::new(\"x\");\n"})
             problems = check_repo(repo)
             self.assertTrue(any("Command::new" in p for p in problems))
 
-    def test_command_no_dono_passa(self):
+    def test_command_in_owner_passes(self):
         with tempfile.TemporaryDirectory() as d:
             repo = self._repo(Path(d), files={"effects/moonlight.rs": "Command::new(\"moonlight\");\n"})
             self.assertEqual(check_repo(repo), [])
 
-    def test_zbus_fora_do_dono_reprova(self):
+    def test_zbus_outside_owner_fails(self):
         with tempfile.TemporaryDirectory() as d:
             repo = self._repo(Path(d), files={"effects/vault.rs": "use zbus::Connection;\n"})
             problems = check_repo(repo)
             self.assertTrue(any("zbus" in p for p in problems))
 
-    def test_modulo_nao_citado_reprova(self):
+    def test_uncited_module_fails(self):
         with tempfile.TemporaryDirectory() as d:
             repo = self._repo(Path(d), files={"effects/zz_naocitado.rs": "\n"})
             problems = check_repo(repo)
-            self.assertTrue(any("zz_naocitado.rs" in p and "não citado" in p for p in problems))
+            self.assertTrue(any("zz_naocitado.rs" in p and "is not cited" in p for p in problems))
 
-    def test_luna_vazio_passa(self):
+    def test_empty_luna_passes(self):
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(check_repo(self._repo(Path(d))), [])
 

@@ -1,19 +1,19 @@
 #!/bin/sh
-# PXE da casa: proxyDHCP (dnsmasq) + TFTP do iPXE + HTTP (nginx) com o kernel e a imagem.
-# Descobre o IP da interface ao subir, entao o IP do PC pode mudar (e DHCP) sem editar nada.
+# Home PXE: proxyDHCP (dnsmasq) + iPXE over TFTP + HTTP (nginx) serving the kernel and the image.
+# Discovers the interface IP at startup, so the PC's IP can change (it is DHCP) without editing anything.
 set -eu
 IFACE="${IFACE:-enp8s0}"
 HTTP_PORT="${HTTP_PORT:-8088}"
 CIDR=$(ip -4 -o addr show dev "$IFACE" | awk '{print $4}' | head -n1)
-[ -n "$CIDR" ] || { echo "sem IPv4 em $IFACE"; exit 1; }
+[ -n "$CIDR" ] || { echo "no IPv4 on $IFACE"; exit 1; }
 IP=${CIDR%/*}
 eval "$(ipcalc -n "$CIDR")"   # define NETWORK
-echo "PXE em $IFACE: ip=$IP rede=$NETWORK http=:$HTTP_PORT"
+echo "PXE on $IFACE: ip=$IP network=$NETWORK http=:$HTTP_PORT"
 
-# script do iPXE: carrega kernel e initramfs e passa o servidor HTTP para o archiso
+# iPXE script: loads kernel and initramfs and passes the HTTP server to archiso
 cat > /www/boot.ipxe <<IPXE
 #!ipxe
-echo Subindo Moonlight pela rede ($IP)
+echo Starting Moonlight over the network ($IP)
 kernel http://$IP:$HTTP_PORT/arch/boot/x86_64/vmlinuz-linux initrd=initramfs-linux.img archisobasedir=arch archiso_http_srv=http://$IP:$HTTP_PORT/ ip=dhcp net.ifnames=0 BOOTIF=01-\${mac:hexhyp}
 initrd http://$IP:$HTTP_PORT/arch/boot/x86_64/initramfs-linux.img
 boot

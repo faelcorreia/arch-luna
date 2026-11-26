@@ -3,7 +3,7 @@ name = "luna"
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
-description = "Luna: interface de controle da Arch Luna (Moonlight)"
+description = "Luna: control interface of Arch Luna (Moonlight)"
 publish = false
 
 [dependencies]

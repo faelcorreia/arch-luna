@@ -1,5 +1,5 @@
 #!/bin/bash
-# Roda DENTRO de um container Arch, via docker-build.sh. FAST=1: lz4 (teste); FAST=0: lzma (final). Os dois sempre limpam /work antes (senao o mkarchiso pula etapas com os carimbos da rodada anterior); o cache de pacotes fica em pkgcache/, fora de /work.
+# Runs INSIDE an Arch container, via docker-build.sh. FAST=1: lz4 (test); FAST=0: lzma (final). Both always clean /work first (otherwise mkarchiso skips steps using the stamps from the previous run); the package cache stays in pkgcache/, outside /work.
 set -euo pipefail
 rm -f /out/*.iso; rm -rf /work/* 2>/dev/null; pacman -Syu --noconfirm archiso grub mtools dosfstools libisoburn squashfs-tools
 cp -r /usr/share/archiso/configs/baseline /profile
@@ -69,7 +69,7 @@ ln -sf /usr/lib/systemd/user/pipewire.socket $A/etc/systemd/user/sockets.target.
 ln -sf /usr/lib/systemd/user/pipewire-pulse.socket $A/etc/systemd/user/sockets.target.wants/pipewire-pulse.socket
 ln -sf /usr/lib/systemd/user/wireplumber.service $A/etc/systemd/user/pipewire.service.wants/wireplumber.service
 ln -sf /usr/lib/systemd/system/bluetooth.service $A/etc/systemd/system/multi-user.target.wants/bluetooth.service
-# a sessao roda como root e os servicos de audio tem ConditionUser=!root: libera
+# the session runs as root and the audio services have ConditionUser=!root: lift it
 for u in pipewire.service pipewire.socket pipewire-pulse.service pipewire-pulse.socket wireplumber.service; do
   mkdir -p $A/etc/systemd/user/$u.d
   printf '[Unit]\nConditionUser=\n' > $A/etc/systemd/user/$u.d/root.conf
@@ -77,7 +77,7 @@ done
 echo "KEYMAP=br-abnt2" > $A/etc/vconsole.conf
 cat > $A/usr/local/bin/moon-start <<MS
 #!/bin/bash
-# restaura a configuracao cifrada do pendrive (uma vez por boot); falha nunca impede o Moonlight
+# restores the encrypted config from the pendrive (once per boot); a failure never blocks Moonlight
 R=\${MOON_ROOT:-/}; RUN=\${MOON_RUN:-/run}
 if [ ! -e \$RUN/moon-cfg-done ]; then
   touch \$RUN/moon-cfg-done
@@ -104,7 +104,7 @@ MS
 chmod +x $A/usr/local/bin/moon-start
 cat > $A/usr/local/bin/moon-display <<'EOF'
 #!/bin/bash
-# moon-display [auto|mirror|extend|toggle]  - espelho ou estendido entre as telas conectadas
+# moon-display [auto|mirror|extend|toggle]  - mirror or extend across the connected screens
 state=/tmp/moon-display.mode
 connected() { xrandr | awk '/ connected/{print $1}'; }
 modes() { xrandr | awk -v o="$1" '$1==o{f=1;next} /^[^ ]/{f=0} f&&$1~/^[0-9]+x[0-9]+/{print $1}' | sort -u; }
@@ -115,7 +115,7 @@ mirror() {
   for o in "${@:2}"; do common=$(comm -12 <(echo "$common") <(modes "$o")); done
   m=$(echo "$common" | awk -Fx 'NF==2{print $1*$2, $0}' | sort -n | tail -1 | cut -d' ' -f2)
   if [ -z "$m" ]; then
-    # sem resolucao em comum: espelha com escala (a tela maior mostra a imagem da menor esticada)
+    # no common resolution: mirror with scaling (the larger screen shows the smaller one's image stretched)
     best() { modes "$1" | awk -Fx 'NF==2{print $1*$2, $0}' | sort -n | tail -1 | cut -d' ' -f2; }
     bm=$(best "$base")
     args=(--output "$base" --mode "$bm" --pos 0x0 --primary)
@@ -146,7 +146,7 @@ cat > $A/usr/local/bin/moon-session <<'EOF'
 #!/bin/bash
 xset s off; xset -dpms; xset s noblank
 setxkbmap -layout br -variant abnt2
-# notebook hibrido: saidas ligadas a outra GPU (ex.: HDMI na NVIDIA) so aparecem apos ligar os providers
+# hybrid laptop: outputs wired to another GPU (e.g. HDMI on the NVIDIA) only show up after turning on the providers
 for p in $(xrandr --listproviders | awk '/^Provider [1-9]/{sub(":","",$2);print $2}'); do xrandr --setprovideroutputsource $p 0 2>/dev/null; done
 bluetoothctl power on >/dev/null 2>&1
 moon-display auto
@@ -156,7 +156,7 @@ moon-audio &
 exec moonlight >/tmp/moonlight.log 2>&1
 EOF
 mkdir -p $A/root/.config/openbox
-# Moonlight: padroes (chaves de moonlight-qt/app/settings/streamingpreferences.cpp). videocfg 2=HEVC, language 19=pt-BR
+# Moonlight: defaults (keys from moonlight-qt/app/settings/streamingpreferences.cpp). videocfg 2=HEVC, language 19=pt-BR
 mkdir -p "$A/root/.config/Moonlight Game Streaming Project"
 cat > "$A/root/.config/Moonlight Game Streaming Project/Moonlight.conf" <<'EOF'
 [General]
@@ -192,7 +192,7 @@ cat > $A/root/.config/openbox/rc.xml <<'EOF'
 EOF
 cat > $A/usr/local/bin/moon-audio <<'EOF'
 #!/bin/bash
-# Mantem o audio funcionando sozinho: liga perfil HDMI, desmuta e poe 100% em cada saida nova, HDMI vira padrao.
+# Keeps audio working on its own: turns on the HDMI profile, unmutes and sets 100% on each new output; HDMI becomes the default.
 prev=""
 while :; do
   pactl list cards 2>/dev/null | awk '/^\tName:/{c=$2} /^\tActive Profile: off/{o[c]=1}
@@ -210,8 +210,8 @@ done
 EOF
 cat > $A/usr/local/bin/moon-usb <<'EOF'
 #!/bin/bash
-# moon-usb up|down: monta a particao Ventoy (a que tem a ISO) em /mnt/usb; up imprime o ponto de montagem.
-# MOON_USB=<dir> pula a busca (teste).
+# moon-usb up|down: mounts the Ventoy partition (the one with the ISO) at /mnt/usb; up prints the mount point.
+# MOON_USB=<dir> skips the search (test).
 case $1 in
   up)
     [ -n "${MOON_USB:-}" ] && { echo "$MOON_USB"; exit 0; }
@@ -227,7 +227,7 @@ esac
 EOF
 cat > $A/usr/local/bin/moon-diag <<'EOF'
 #!/bin/bash
-# Coleta diagnostico e salva no pendrive Ventoy (o que tem a ISO), alem de /tmp/diag.txt
+# Collects diagnostics and saves them to the Ventoy pendrive (the one with the ISO), besides /tmp/diag.txt
 f=/tmp/diag.txt
 {
   echo "== wpctl"; wpctl status
@@ -245,9 +245,9 @@ echo "Pendrive nao encontrado; arquivo em $f"; sleep 5
 EOF
 cat > $A/usr/local/bin/moon-save <<'EOF'
 #!/bin/bash
-# moon-save [auto]: grava a configuracao cifrada em moonlight/conf.tar.enc no pendrive (ver README).
-# Senha em memoria (/run/moon-pass, dada no boot); sem ela: conf existente pede a senha atual, sem conf pede nova 2x.
-# auto (Fechar/Desligar): sem senha em memoria pula em silencio, sem rofi. MOON_ROOT/MOON_RUN/MOON_USB: caminhos (teste).
+# moon-save [auto]: writes the encrypted config to moonlight/conf.tar.enc on the pendrive (see README).
+# Password in memory (/run/moon-pass, given at boot); without it: an existing conf asks for the current password, no conf asks for a new one twice.
+# auto (Close/Power off): without a password in memory it skips silently, no rofi. MOON_ROOT/MOON_RUN/MOON_USB: paths (test).
 umask 077
 R=${MOON_ROOT:-/}; P=${MOON_RUN:-/run}/moon-pass
 [ "${1:-}" = auto ] && [ ! -s "$P" ] && exit 0
@@ -275,15 +275,15 @@ echo "Configuracao salva no pendrive"
 EOF
 cat > $A/usr/local/bin/moon-tui <<'EOF'
 #!/bin/bash
-# Menu gráfico (rofi) aberto com Meta+P / Menu / Ctrl+Alt+M: audio, tela, Wi-Fi, Bluetooth.
-# -normal-window: janela comum (sem grab de teclado/mouse), assim abre mesmo com o Moonlight em foco.
+# Graphical menu (rofi) opened with Meta+P / Menu / Ctrl+Alt+M: audio, screen, Wi-Fi, Bluetooth.
+# -normal-window: regular window (no keyboard/mouse grab), so it opens even with Moonlight focused.
 exec 9>/tmp/moon-tui.lock; flock -n 9 || exit 0
 S=@DEFAULT_AUDIO_SINK@
 L=()
 M() { local p=$1; shift; rofi -dmenu -i -normal-window -p "$p" "$@" -theme-str 'window{fullscreen:true;} listview{lines:12;} *{font:"DejaVu Sans 24";}'; }
 msg() { rofi -e "$1" -normal-window -theme-str '*{font:"DejaVu Sans 24";}'; }
 pick() { local p=$1; shift; printf '%s\n' "$@" | M "$p"; }
-choose() { # L=("valor<TAB>texto"...); define CHOSEN. Esc = voltar
+choose() { # L=("value<TAB>text"...); sets CHOSEN. Esc = back
   [ ${#L[@]} -eq 0 ] && { msg "Nada encontrado"; return 1; }
   local t=() l i; for l in "${L[@]}"; do t+=("${l#*$'\t'}"); done
   i=$(printf '%s\n' "${t[@]}" | M "$1" -format i) || return 1
@@ -312,13 +312,13 @@ tela() {
     "Somente uma saida") mapfile -t L < <(xrandr | awk '/ connected/{print $1"\t"$1}'); choose "Saida" && moon-display only "$CHOSEN" ;;
   esac
 }
-btx() { # btx <seg> <cmd> <MAC>: bluetoothctl com limite de tempo; falha mostra a saida e volta ao menu
+btx() { # btx <sec> <cmd> <MAC>: bluetoothctl with a time limit; failure shows the output and returns to the menu
   local r c
   r=$(timeout "$1" bluetoothctl "$2" "$3" 2>&1); c=$?
   [ $c -eq 0 ] && return 0
   msg "Falhou: $2 (codigo $c)"$'\n'"$(printf '%s' "$r" | tail -3)"; return 1
 }
-novos() { # nao pareados; $1=1 inclui os sem nome (nome = MAC com hifen)
+novos() { # unpaired devices; $1=1 includes the unnamed ones (name = MAC with dashes)
   local pr m n
   pr=$(timeout 5 bluetoothctl devices Paired)
   timeout 5 bluetoothctl devices | while read -r _ m n; do
@@ -327,7 +327,7 @@ novos() { # nao pareados; $1=1 inclui os sem nome (nome = MAC com hifen)
     printf '%s\t%s %s\n' "$m" "$m" "$n"
   done
 }
-parear() { # scan em background (60s), lista abre na hora; Atualizar relê; so com nome, salvo "Mostrar tambem sem nome"
+parear() { # background scan (60s), list opens right away; "Atualizar" rereads; only named devices, unless "Mostrar tambem sem nome"
   local sem=0 sp
   timeout 70 bluetoothctl --timeout 60 scan on >/dev/null 2>&1 9>&- & sp=$!
   while :; do
@@ -338,7 +338,7 @@ parear() { # scan em background (60s), lista abre na hora; Atualizar relê; so c
     case $CHOSEN in
       ATUALIZAR) ;;
       MAIS) sem=1 ;;
-      *) kill $sp 2>/dev/null # para o scan antes de parear
+      *) kill $sp 2>/dev/null # stop the scan before pairing
          btx 30 pair "$CHOSEN" && btx 15 trust "$CHOSEN" && btx 15 connect "$CHOSEN" && msg "Pareado e conectado"
          return ;;
     esac
@@ -379,7 +379,7 @@ sed -i 's/^root:x:0:0:root:\/root:.*/root:x:0:0:root:\/root:\/bin\/bash/' $A/etc
 mkdir -p $A/etc/initcpio/install $A/etc/initcpio/hooks
 cat > $A/etc/initcpio/install/archiso_wait_net <<HK
 build() { add_runscript; }
-help() { echo "Espera o udev assentar e a placa de rede aparecer antes da rede do PXE."; }
+help() { echo "Waits for udev to settle and the network card to appear before PXE networking."; }
 HK
 cat > $A/etc/initcpio/hooks/archiso_wait_net <<HK
 run_hook() {
@@ -397,6 +397,6 @@ HK
 for f in $A/etc/mkinitcpio.conf.d/*.conf; do sed -i "s/^HOOKS=.*/HOOKS=(base udev modconf archiso archiso_wait_net archiso_pxe_common archiso_pxe_http block filesystems)/" $f; done
 grep -h HOOKS $A/etc/mkinitcpio.conf.d/*.conf
 mkarchiso -v -w /work -o /out /profile
-ls /out/*.iso >/dev/null 2>&1 || { echo "ERRO: mkarchiso terminou sem gerar .iso em /out (veja o log acima)" >&2; exit 1; }
+ls /out/*.iso >/dev/null 2>&1 || { echo "ERROR: mkarchiso finished without producing an .iso in /out (see the log above)" >&2; exit 1; }
 [ "${FAST:-0}" = 1 ] || rm -rf /work/*
 ls -la /out

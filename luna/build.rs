@@ -1,7 +1,7 @@
 use slint_build::{CompilerConfiguration, DefaultTranslationContext};
 
 fn main() {
-    // Textos em ui/*.slint saem sem contexto de componente: o .po casa pela msgid (texto em ingles).
+    // Texts in ui/*.slint come out without component context: the .po matches by msgid (English text).
     let config = CompilerConfiguration::new()
         .with_bundled_translations("i18n")
         .with_default_translation_context(DefaultTranslationContext::None);

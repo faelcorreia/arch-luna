@@ -1,8 +1,8 @@
 #!/bin/bash
-# Gera a ISO num container Arch, sem mexer no host.
-#   docker-build.sh fast   teste: compressao lz4 e guarda a pasta de trabalho (reaproveita pacotes)
-#   docker-build.sh        final: compressao lzma, do zero
-# Dados em MOON_ISO_DATA (padrao /mnt/Data/Apps/moonlight-iso): out/ (ISO), work/ (do mkarchiso, do root), pkgcache/.
+# Builds the ISO in an Arch container, without touching the host.
+#   docker-build.sh fast   test: lz4 compression, keeps the work folder (reuses packages)
+#   docker-build.sh        final: lzma compression, from scratch
+# Data in MOON_ISO_DATA (default /mnt/Data/Apps/moonlight-iso): out/ (ISO), work/ (mkarchiso, root-owned), pkgcache/.
 set -euo pipefail
 DATA="${MOON_ISO_DATA:-/mnt/Data/Apps/moonlight-iso}"
 HERE="$(cd "$(dirname "$0")" && pwd)"

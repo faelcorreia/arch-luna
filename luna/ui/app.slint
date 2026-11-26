@@ -1,7 +1,7 @@
 import { Theme } from "theme.slint";
 export { Theme }
 
-// Linha focavel: foco e glow (#3C96FF) sao coisas do estado, nao do widget.
+// Focusable row: focus and glow (#3C96FF) are state, not widget.
 component Linha inherits Rectangle {
     in property <string> rotulo;
     in property <string> valor;
@@ -32,7 +32,7 @@ component Linha inherits Rectangle {
     }
 }
 
-// Ordem das abas = Core::Tab (0 Inicio, 1 Ajustes, 2 Desligar). Acoes = Core::Action (ordem fixa).
+// Tab order = Core::Tab (0 Home, 1 Settings, 2 Power off). Actions = Core::Action (fixed order).
 export component MainWindow inherits Window {
     title: "Arch Luna";
     no-frame: true;
@@ -42,9 +42,9 @@ export component MainWindow inherits Window {
 
     in property <int> aba: 0;
     in property <int> foco: 0;
-    in property <string> idioma: "pt_BR";
+    in property <string> idioma: "en";
     in property <int> escala-pct: 100;
-    // Acao de entrada (0 Up, 1 Down, 2 Left, 3 Right, 4 Accept, 5 Back, 6 TabPrev, 7 TabNext, 8 Menu).
+    // Input action (0 Up, 1 Down, 2 Left, 3 Right, 4 Accept, 5 Back, 6 TabPrev, 7 TabNext, 8 Menu).
     callback acao(int);
 
     forward-focus: teclas;
