@@ -1,5 +1,5 @@
 //! Input: the gamepad (gilrs) becomes core actions; Select+Start held becomes `OverlayRequested`.
-//! Runs on its own thread and touches neither slint nor effects. The receiver is `ui_bridge.rs`.
+//! Runs on its own thread and touches neither slint nor adapters. The receiver is `ui_bridge/mod.rs`.
 //! The keyboard does not pass through here: Slint already sends the same actions through the bridge.
 
 pub mod hold;

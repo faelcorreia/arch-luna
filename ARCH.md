@@ -8,28 +8,38 @@ document defines what applies.
 
 | layer | folder/files | responsibility | forbidden |
 |---|---|---|---|
-| Core (state, screens, intents) | `luna/src/core/` | UI state, screens, intents (`Action`), rules (pair, play, overlay); pure | I/O, `Command`, `zbus`, `slint`, `std::fs`, `std::process`, `std::net`; importing any other layer |
+| Core (state, screens, intents) | `luna/src/core/`: `mod.rs` (only composes: the state and `new`), `core/types.rs` (shared: `Action`, `Tab`, `Focus`, `Host`, `App`, `AppsError`, `Request`, `Event`), `core/nav.rs` (tabs, focus, dispatch to the screen; the coordinator), domains `core/hosts.rs` (Home: hosts and apps grid), `core/settings.rs` (language, text size), `core/power.rs` (power off intent), `core/overlay.rs` (stream flag, overlay, pads) | UI state, screens, intents, rules (pair, play, overlay); pure | I/O, `Command`, `zbus`, `slint`, `std::fs`, `std::process`, `std::net`; importing any other layer; a domain importing another domain (see Dependency direction) |
 | Input | `luna/src/input/`: `input/mod.rs` (gilrs thread), `input/pad.rs` (gamepad map), `input/repeat.rs` (direction repeat), `input/hold.rs` (Select+Start hold) | gilrs and keyboard become core actions (`Up/Down/Left/Right/Accept/Back/TabPrev/TabNext/Menu`); Select+Start 2 s detector | `slint`, `zbus`, `Command`; screen state |
-| Effects (one module per effect) | `luna/src/effects/`: `mod.rs`, `network.rs`, `bluetooth.rs`, `audio.rs`, `display.rs`, `moonlight.rs`, `vault.rs`, `power.rs`, `diag.rs` | system I/O (NetworkManager, BlueZ, pactl, xrandr, moonlight, vault, logind); receives a request from core and returns an event | `slint`; importing `ui_bridge` or `input`; drawing screens |
-| Drawing bridge | `luna/src/ui_bridge.rs` and `luna/ui/*.slint` | the only module that imports `slint`; draws core state, turns screen events into intents, controls the X11 window | system I/O, `Command`, `zbus`, business rules (these belong in core) |
-| Config | `luna/src/config.rs` | reads `/etc/luna/config.toml` (or `LUNA_CONFIG`) and `~/.config/luna/prefs.toml`; atomic write of prefs | effects; screen logic; core |
-| Process entry | `luna/src/main.rs` | wires the parts (config, core, input, effects, bridge) and runs the loop | business rules; direct I/O |
+| Adapters (one module per effect) | `luna/src/adapters/`: `mod.rs`, `moonlight.rs` (today), and the owners to come: `network.rs`, `bluetooth.rs`, `audio.rs`, `display.rs`, `vault.rs`, `core/power.rs`, `diag.rs` | system I/O (NetworkManager, BlueZ, pactl, xrandr, moonlight, vault, logind); receives a request from core and returns an event | `slint`; importing `ui_bridge` or `input`; drawing screens |
+| Drawing bridge | `luna/src/ui_bridge/`: `ui_bridge/mod.rs` (window, shell, input wiring, language switch), `ui_bridge/home.rs`, `ui_bridge/settings.rs`, `ui_bridge/power.rs` (one file per screen); and `luna/ui/` (see Drawing layout) | the only module tree that imports `slint`; draws core state, turns screen events into intents, controls the X11 window | system I/O, `Command`, `zbus`, business rules (these belong in core) |
+| Config | `luna/src/config.rs` | reads `/etc/luna/config.toml` (or `LUNA_CONFIG`) and `~/.config/luna/prefs.toml`; atomic write of prefs | adapters; screen logic; core |
+| Process entry | `luna/src/main.rs` | wires the parts (config, core, input, adapters, bridge) and runs the loop | business rules; direct I/O |
 
 The drawing layer is the only one that paints the screen. Whoever needs drawing asks it.
 
+Drawing layout (`luna/ui/`): `app.slint` only mounts the screens (`MainWindow`, the keys, the footer); `screens/home.slint`,
+`screens/settings.slint`, `screens/power.slint` (one per tab); `components/` (`header.slint` with logo and tab bar,
+`list_row.slint`, `host_card.slint`, `app_tile.slint`; the virtual keyboard and dialogs come in their slices);
+`types.slint` (the structs the bridge fills); `theme.slint` (tokens). Identifiers in Slint and Rust are English.
+
 ## Dependency direction
 
-Allowed, top to bottom: `main.rs` → `ui_bridge`, `input`, `effects`, `config` → `core`. Effects and input import from
-core only the request and event types. `config.rs` does not import effects or core: it takes in and returns values.
+Allowed, top to bottom: `main.rs` → `ui_bridge`, `input`, `adapters`, `config` → `core`. Adapters and input import from
+core only the request and event types. `config.rs` does not import adapters or core: it takes in and returns values.
 
-Forbidden: `core` importing any module outside `core/`; `effects` importing `ui_bridge` or `input`; `input`
-importing `effects` or `ui_bridge`; any module importing `main.rs`; `luna/src/` importing `tests/` or the harness
+Inside `core/`: the domain files (`hosts`, `settings`, `power`, `overlay`, and the domains to come, e.g. `network`,
+`bluetooth`, `audio`, `display`, `vault`, `toast`) import only `core/types.rs` and `core/nav.rs`; they do not import each other.
+`core/nav.rs` is the coordinator and may call them through `Core` methods; `mod.rs` only composes. The brake enforces the
+imports between domains.
+
+Forbidden: `core` importing any module outside `core/`; `adapters` importing `ui_bridge` or `input`; `input`
+importing `adapters` or `ui_bridge`; any module importing `main.rs`; `luna/src/` importing `tests/` or the harness
 folder. A cycle between different layers is forbidden. A cycle within one layer only with a reason declared in the
 file.
 
 Portability: `core`, `input`, `ui_bridge`, `config` and `luna/ui/` must not depend on x86_64 or on the PC boot
 chain. Everything platform-specific (xrandr/X11, GPU drivers, Ventoy partition, archiso, PXE) lives behind an
-effect owner or in `iso/`, so a future aarch64 target (e.g. Raspberry Pi, `linuxkms` without X11) swaps owners
+adapter owner or in `iso/`, so a future aarch64 target (e.g. Raspberry Pi, `linuxkms` without X11) swaps owners
 and build, not the app.
 
 ## Single owner per effect
@@ -38,34 +48,34 @@ Whoever produces the effect is the owner; everyone else asks it.
 
 | effect | owner | how it is requested |
 |---|---|---|
-| screen drawing (Slint) | `ui_bridge.rs` | the core emits state; the bridge redraws |
-| X11 window (map, top, focus, `_NET_ACTIVE_WINDOW`) | `ui_bridge.rs` | signal from the core via the bridge |
-| Moonlight (`list`, `pair`, `stream`, `quit`) | `effects/moonlight.rs` | `Command` (allowlist) |
-| Wi-Fi (NetworkManager, `org.freedesktop.NetworkManager`) | `effects/network.rs` | D-Bus (allowlist) |
-| Bluetooth (BlueZ, `org.bluez`) | `effects/bluetooth.rs` | D-Bus (allowlist) |
-| audio (`pactl -f json`, `wpctl`; absorbs `moon-audio` in slice 15) | `effects/audio.rs` | `Command` (allowlist) |
-| screen/HDMI (`moon-display`, `xrandr --query`) | `effects/display.rs` | `Command` (allowlist) |
-| vault on the pendrive (`moon-usb up/down`, `conf.tar.enc`) | `effects/vault.rs` | `Command` (allowlist) for `moon-usb`; the file write is its own |
-| power off (logind `PowerOff`) | `effects/power.rs` | D-Bus `org.freedesktop.login1` (allowlist) |
-| diagnostics (`moon-diag`, slice 19) | `effects/diag.rs` | `Command` (allowlist) |
+| screen drawing (Slint) | `ui_bridge/mod.rs` (and the screen files `ui_bridge/home.rs`, `ui_bridge/settings.rs`, `ui_bridge/power.rs`) | the core emits state; the bridge redraws |
+| X11 window (map, top, focus, `_NET_ACTIVE_WINDOW`) | `ui_bridge/mod.rs` | signal from the core via the bridge |
+| Moonlight (`list`, `pair`, `stream`, `quit`) | `adapters/moonlight.rs` | `Command` (allowlist) |
+| Wi-Fi (NetworkManager, `org.freedesktop.NetworkManager`) | `adapters/network.rs` | D-Bus (allowlist) |
+| Bluetooth (BlueZ, `org.bluez`) | `adapters/bluetooth.rs` | D-Bus (allowlist) |
+| audio (`pactl -f json`, `wpctl`; absorbs `moon-audio` in slice 15) | `adapters/audio.rs` | `Command` (allowlist) |
+| screen/HDMI (`moon-display`, `xrandr --query`) | `adapters/display.rs` | `Command` (allowlist) |
+| vault on the pendrive (`moon-usb up/down`, `conf.tar.enc`) | `adapters/vault.rs` | `Command` (allowlist) for `moon-usb`; the file write is its own |
+| power off (logind `PowerOff`) | `adapters/power.rs` | D-Bus `org.freedesktop.login1` (allowlist) |
+| diagnostics (`moon-diag`, slice 19) | `adapters/diag.rs` | `Command` (allowlist) |
 | config and prefs path formatting | `config.rs` | path function from `LUNA_CONFIG` and HOME |
 | prefs persistence (`prefs.toml`) | `config.rs` | atomic write (`.tmp`, then rename) |
 | user-facing text (i18n) | `.po` via `@tr` in `luna/ui/*.slint` | no text in Rust; an error is an enum translated in the `.slint` |
 
 Brake rule: `Command::new` only in the owners `moonlight`, `audio`, `display`, `vault` and `diag`; `zbus` only in the
-owners `network`, `bluetooth` and `power`; `slint` only in `ui_bridge.rs`. Creating a second place that produces an
-effect requires changing the owner first; a copy is allowed only as an exception declared in the file, with the
-reason.
+owners `network`, `bluetooth` and `power`; `slint` only in the drawing bridge (`ui_bridge/`). Creating a second place that
+produces an effect requires changing the owner first; a copy is allowed only as an exception declared in the file, with
+the reason.
 
 ## Events
 
 | event | emitter | transport | consumer | owner |
 |---|---|---|---|---|
-| `ConfigDirty` | `effects/bluetooth.rs`, `effects/network.rs` (connection ok), `effects/audio.rs`, `effects/display.rs` (pref), `effects/moonlight.rs` (paired ok) | channel to the loop in `main.rs` | core marks dirty; `effects/vault.rs` saves (autosave with 3 s debounce, with the password in memory) | `vault.rs` (save) |
-| `OverlayRequested` | `input` (Select+Start held for 2000 ms) | channel to the bridge (`ui_bridge.rs`) | core (turns on the overlay window only while a stream runs) | core |
-| controller connected/disconnected (count) | `input` (gilrs, hotplug) and `effects/bluetooth.rs` | channel to the bridge (`ui_bridge.rs`) | core (count exposed to the core, policy of slice 14) | core |
-| end of stream | `effects/moonlight.rs` (process exited) | channel to `main.rs` | core (returns to the app screen, focused on the app that was played) | core |
-| hosts and apps read (`Event::Hosts`, `Event::Apps`: conf, mDNS, `serverinfo`, `moonlight list`) | `effects/moonlight.rs` (fresh read on each request, every 10 s when idle) | channel to the bridge (`ui_bridge.rs`) | core (applies the read; it does not diff); a host chosen asks for its apps | `effects/moonlight.rs` |
+| `ConfigDirty` | `adapters/bluetooth.rs`, `adapters/network.rs` (connection ok), `adapters/audio.rs`, `adapters/display.rs` (pref), `adapters/moonlight.rs` (paired ok) | channel to the loop in `main.rs` | core marks dirty; `adapters/vault.rs` saves (autosave with 3 s debounce, with the password in memory) | `vault.rs` (save) |
+| `OverlayRequested` | `input` (Select+Start held for 2000 ms) | channel to the bridge (`ui_bridge/mod.rs`) | core (turns on the overlay window only while a stream runs) | core |
+| controller connected/disconnected (count) | `input` (gilrs, hotplug) and `adapters/bluetooth.rs` | channel to the bridge (`ui_bridge/mod.rs`) | core (count exposed to the core, policy of slice 14) | core |
+| end of stream | `adapters/moonlight.rs` (process exited) | channel to `main.rs` | core (returns to the app screen, focused on the app that was played) | core |
+| hosts and apps read (`Event::Hosts`, `Event::Apps`: conf, mDNS, `serverinfo`, `moonlight list`) | `adapters/moonlight.rs` (fresh read on each request, every 10 s when idle) | channel to the bridge (`ui_bridge/mod.rs`) | core (applies the read; it does not diff); a host chosen asks for its apps | `adapters/moonlight.rs` |
 
 Rule: a signal only wakes up; the state comes from re-reading the owner. The consumer does not trust the signal's
 payload to decide the state.
@@ -82,6 +92,8 @@ Not applicable: Luna does not use tmux. The session is `moon-session` on openbox
 - Style is a function of state (`estilo(estado)`), not state stored in the widget.
 - Colors come from the tokens in `luna/ui/theme.slint`; Lucide icons (ISC) in `luna/ui/icons/`.
 - Single app in fullscreen, with no window scheme. The wallpaper is the app's background.
+- Size brake: a `.rs` or `.slint` file under `luna/` with more than 400 lines fails, unless its first line is
+  `// arch: size-exception <reason>`.
 
 ## Session lifecycle
 
@@ -103,10 +115,10 @@ Not applicable: Luna has no AI agent at runtime.
 |---|---|---|
 | `/etc/luna/config.toml` (or `LUNA_CONFIG`) | `config.rs` | installed by `iso/build.sh`; read-only at runtime |
 | `~/.config/luna/prefs.toml` | `config.rs` | `config.rs` (atomic write) |
-| `~/.config/Moonlight Game Streaming Project/Moonlight.conf` (QSettings, `hosts` array; `srvcert` = paired) | `effects/moonlight.rs` (read) | `moonlight` (pairing and hosts); `iso/build.sh` (initial values: `gamepadmouse=false`, `backgroundgamepad=false`) |
-| Wi-Fi profiles (`/etc/NetworkManager/system-connections`) | `effects/network.rs` (D-Bus) | NetworkManager |
-| BT pairings (`/var/lib/bluetooth`) | `effects/bluetooth.rs` (D-Bus) | BlueZ |
-| `moonlight/conf.tar.enc` on the Ventoy partition | `effects/vault.rs` | only `vault.rs` |
+| `~/.config/Moonlight Game Streaming Project/Moonlight.conf` (QSettings, `hosts` array; `srvcert` = paired) | `adapters/moonlight.rs` (read) | `moonlight` (pairing and hosts); `iso/build.sh` (initial values: `gamepadmouse=false`, `backgroundgamepad=false`) |
+| Wi-Fi profiles (`/etc/NetworkManager/system-connections`) | `adapters/network.rs` (D-Bus) | NetworkManager |
+| BT pairings (`/var/lib/bluetooth`) | `adapters/bluetooth.rs` (D-Bus) | BlueZ |
+| `moonlight/conf.tar.enc` on the Ventoy partition | `adapters/vault.rs` | only `vault.rs` |
 
 Hard requirement of the vault (decided by Rafael on 26/11, epic 4):
 
@@ -125,7 +137,7 @@ Hard requirement of the vault (decided by Rafael on 26/11, epic 4):
 
 ## Language and contracts
 
-- Code, identifiers and comments in English (project standard).
+- Code, identifiers and comments in English (project standard). Slint identifiers too: no pt-BR names in `luna/`.
 - Repo docs (`ARCH.md`, `README.md`) are in English. Declared exception: `BACKLOG.md` stays in pt-BR (agent control,
   harness rule); it is not repo documentation.
 - User-facing texts in pt-BR (main) and en, via `@tr` in the `.slint`, `.po` embedded in
@@ -139,8 +151,8 @@ Hard requirement of the vault (decided by Rafael on 26/11, epic 4):
 | debt | reason | direction of the fix |
 |---|---|---|
 | `moon-tui`, `moon-start`, `moon-save`, shortcuts Meta+P, Menu and Ctrl+Alt+M, packages `rofi` and `xterm` in `iso/build.sh` | the old path stays active until Luna takes over the session (slices 8 to 18) | remove in slice 19; no brake (it is shell, outside `luna/src`) |
-| `moon-audio` in `iso/build.sh` | absorbed by `effects/audio.rs` | remove in slice 15; no brake (shell) |
-| volume and brightness keys and F9 in openbox | second declared owner of volume (the owner is `effects/audio.rs`) | move to Luna with the overlay (slice 16); no brake (openbox) |
+| `moon-audio` in `iso/build.sh` | absorbed by `adapters/audio.rs` | remove in slice 15; no brake (shell) |
+| volume and brightness keys and F9 in openbox | second declared owner of volume (the owner is `adapters/audio.rs`) | move to Luna with the overlay (slice 16); no brake (openbox) |
 
 ## Maintenance
 
@@ -149,7 +161,8 @@ Hard requirement of the vault (decided by Rafael on 26/11, epic 4):
   commit.
 - The debt list only shrinks. A new exception requires a new line with reason and direction.
 - The brake `python3 -m unittest tests/test_architecture.py -v` fails if this file is missing, a minimum section or
-  their order, if a `luna/src/` module is not cited here, if `slint` appears outside `ui_bridge.rs`, if `Command::new`
-  or `zbus` appears outside the owners, or if an allowlist owner is not cited here.
-- The brake covers only `luna/src/`. Shell (`iso/*.sh`) and openbox are declared in the debt table until the
-  corresponding slice.
+  their order, if a `luna/src/` module is not cited here, if `slint` appears outside the drawing bridge, if `Command::new`
+  or `zbus` appears outside the owners, if an allowlist owner is not cited here, if a `.rs` or `.slint` under `luna/`
+  has more than 400 lines without a size-exception, or if a `core/` domain imports another domain.
+- The brake covers `luna/` (size) and `luna/src/` (citations and owners). Shell (`iso/*.sh`) and openbox are declared in
+  the debt table until the corresponding slice.

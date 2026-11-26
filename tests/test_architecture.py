@@ -9,7 +9,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = Path("luna") / "src"
+LUNA = Path("luna")
+SRC = LUNA / "src"
+CORE = "core"
 
 # Minimum ARCH.md sections, in this order (harness/arch-format.md).
 SECTIONS = [
@@ -27,16 +29,26 @@ SECTIONS = [
     "## Maintenance",
 ]
 
+# Size brake: a .rs or .slint file under luna/ over this many lines fails, unless its first line is
+# `// arch: size-exception <reason>` (the reason is required).
+MAX_LINES = 400
+SIZE_EXCEPTION_RE = re.compile(r"^//+\s*arch: size-exception\s+\S")
+
 # Owners (paths relative to luna/src). They mirror the "Single owner per effect" table in ARCH.md.
-SLINT_OWNERS = {"ui_bridge.rs"}
+SLINT_OWNERS = {"ui_bridge/mod.rs", "ui_bridge/home.rs", "ui_bridge/settings.rs", "ui_bridge/power.rs"}
 COMMAND_OWNERS = {
-    "effects/moonlight.rs",
-    "effects/audio.rs",
-    "effects/display.rs",
-    "effects/vault.rs",
-    "effects/diag.rs",
+    "adapters/moonlight.rs",
+    "adapters/audio.rs",
+    "adapters/display.rs",
+    "adapters/vault.rs",
+    "adapters/diag.rs",
 }
-DBUS_OWNERS = {"effects/network.rs", "effects/bluetooth.rs", "effects/power.rs"}
+DBUS_OWNERS = {"adapters/network.rs", "adapters/bluetooth.rs", "adapters/power.rs"}
+
+# Shared files of core/: any domain file may import them. The rest of core/ are domains, and a domain
+# imports no other domain (only these shared files and the coordinator `nav`).
+CORE_SHARED = {"mod.rs", "nav.rs", "types.rs"}
+CORE_REF_RE = re.compile(r"\b(?:super|crate::core)::(\w+)")
 
 SLINT_RE = re.compile(r"\bslint\s*::|\buse\s+slint\b|\bextern\s+crate\s+slint\b|\bslint\s*!|\binclude_modules\s*!")
 COMMAND_RE = re.compile(r"\bCommand\s*::\s*new\b")
@@ -48,6 +60,24 @@ def rs_files(root: Path):
     if not src.is_dir():
         return []
     return sorted(src.rglob("*.rs"))
+
+
+def sized_files(root: Path):
+    """Every .rs and .slint under luna/, build output excluded."""
+    base = root / LUNA
+    if not base.is_dir():
+        return []
+    return sorted(
+        f for f in list(base.rglob("*.rs")) + list(base.rglob("*.slint")) if "target" not in f.relative_to(base).parts
+    )
+
+
+def core_domains(root: Path) -> set:
+    """Stems of the domain files in core/ (every .rs there that is not a shared file)."""
+    core = root / SRC / CORE
+    if not core.is_dir():
+        return set()
+    return {f.stem for f in core.glob("*.rs") if f.name not in CORE_SHARED}
 
 
 def check_repo(root: Path) -> list:
@@ -80,11 +110,25 @@ def check_repo(root: Path) -> list:
 
         src = f.read_text(encoding="utf-8")
         if rel not in SLINT_OWNERS and SLINT_RE.search(src):
-            problems.append(f"luna/src/{rel} imports slint (only ui_bridge.rs may)")
+            problems.append(f"luna/src/{rel} imports slint (only ui_bridge may)")
         if rel not in COMMAND_OWNERS and COMMAND_RE.search(src):
             problems.append(f"luna/src/{rel} uses Command::new outside the owners")
         if rel not in DBUS_OWNERS and ZBUS_RE.search(src):
             problems.append(f"luna/src/{rel} uses zbus outside the D-Bus owners")
+
+        if rel.startswith(CORE + "/") and f.name not in CORE_SHARED:
+            domains = core_domains(root) - {f.stem}
+            for ref in sorted(set(CORE_REF_RE.findall(src)) & domains):
+                problems.append(f"luna/src/{rel} imports the core domain '{ref}' (only nav and shared types)")
+
+    for f in sized_files(root):
+        text_f = f.read_text(encoding="utf-8")
+        lines = text_f.splitlines()
+        if len(lines) > MAX_LINES:
+            first = lines[0] if lines else ""
+            if not SIZE_EXCEPTION_RE.match(first):
+                rel = f.relative_to(root).as_posix()
+                problems.append(f"{rel} has {len(lines)} lines (max {MAX_LINES}; or size-exception on line 1)")
     return problems
 
 
@@ -93,13 +137,16 @@ class ArchitectureTest(unittest.TestCase):
         self.assertEqual(check_repo(ROOT), [])
 
     def _repo(self, tmp: Path, arch_text=None, files=None):
-        """Builds a minimal repo; by default it copies the real ARCH.md."""
+        """Builds a minimal repo; by default it copies the real ARCH.md.
+
+        Keys are relative to luna/src, except keys starting with 'ui/', which are relative to luna/."""
         if arch_text is None:
             arch_text = (ROOT / "ARCH.md").read_text(encoding="utf-8")
         if arch_text is not False:
             (tmp / "ARCH.md").write_text(arch_text, encoding="utf-8")
         for rel, body in (files or {}).items():
-            path = tmp / SRC / rel
+            base = tmp / LUNA if rel.startswith("ui/") else tmp / SRC
+            path = base / rel
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(body, encoding="utf-8")
         return tmp
@@ -118,13 +165,13 @@ class ArchitectureTest(unittest.TestCase):
 
     def test_slint_outside_ui_bridge_fails(self):
         with tempfile.TemporaryDirectory() as d:
-            repo = self._repo(Path(d), files={"effects/audio.rs": "use slint::ComponentHandle;\n"})
+            repo = self._repo(Path(d), files={"adapters/audio.rs": "use slint::ComponentHandle;\n"})
             problems = check_repo(repo)
             self.assertTrue(any("imports slint" in p for p in problems))
 
     def test_slint_in_ui_bridge_passes(self):
         with tempfile.TemporaryDirectory() as d:
-            repo = self._repo(Path(d), files={"ui_bridge.rs": "use slint::ComponentHandle;\n"})
+            repo = self._repo(Path(d), files={"ui_bridge/mod.rs": "use slint::ComponentHandle;\n"})
             self.assertEqual(check_repo(repo), [])
 
     def test_command_outside_allowlist_fails(self):
@@ -135,24 +182,64 @@ class ArchitectureTest(unittest.TestCase):
 
     def test_command_in_owner_passes(self):
         with tempfile.TemporaryDirectory() as d:
-            repo = self._repo(Path(d), files={"effects/moonlight.rs": "Command::new(\"moonlight\");\n"})
+            repo = self._repo(Path(d), files={"adapters/moonlight.rs": "Command::new(\"moonlight\");\n"})
             self.assertEqual(check_repo(repo), [])
 
     def test_zbus_outside_owner_fails(self):
         with tempfile.TemporaryDirectory() as d:
-            repo = self._repo(Path(d), files={"effects/vault.rs": "use zbus::Connection;\n"})
+            repo = self._repo(Path(d), files={"adapters/vault.rs": "use zbus::Connection;\n"})
             problems = check_repo(repo)
             self.assertTrue(any("zbus" in p for p in problems))
 
     def test_uncited_module_fails(self):
         with tempfile.TemporaryDirectory() as d:
-            repo = self._repo(Path(d), files={"effects/zz_naocitado.rs": "\n"})
+            repo = self._repo(Path(d), files={"adapters/zz_naocitado.rs": "\n"})
             problems = check_repo(repo)
             self.assertTrue(any("zz_naocitado.rs" in p and "is not cited" in p for p in problems))
 
     def test_empty_luna_passes(self):
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(check_repo(self._repo(Path(d))), [])
+
+    def test_oversized_rust_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            body = "\n" * (MAX_LINES + 1)
+            problems = check_repo(self._repo(Path(d), files={"adapters/moonlight.rs": body}))
+            self.assertTrue(any("has 401 lines" in p for p in problems))
+
+    def test_oversized_slint_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            body = "\n" * (MAX_LINES + 1)
+            problems = check_repo(self._repo(Path(d), files={"ui/screens/home.slint": body}))
+            self.assertTrue(any("home.slint has 401 lines" in p for p in problems))
+
+    def test_size_exception_with_reason_passes(self):
+        with tempfile.TemporaryDirectory() as d:
+            body = "// arch: size-exception generated table of keys\n" + "\n" * MAX_LINES
+            self.assertEqual(check_repo(self._repo(Path(d), files={"adapters/moonlight.rs": body})), [])
+
+    def test_size_exception_without_reason_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            body = "// arch: size-exception\n" + "\n" * MAX_LINES
+            problems = check_repo(self._repo(Path(d), files={"adapters/moonlight.rs": body}))
+            self.assertTrue(any("has 401 lines" in p for p in problems))
+
+    def test_core_domain_importing_another_domain_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            files = {
+                "core/hosts.rs": "use super::settings::Thing;\n",
+                "core/settings.rs": "\n",
+            }
+            problems = check_repo(self._repo(Path(d), files=files))
+            self.assertTrue(any("core/hosts.rs imports the core domain 'settings'" in p for p in problems))
+
+    def test_core_domain_importing_nav_and_types_passes(self):
+        with tempfile.TemporaryDirectory() as d:
+            files = {
+                "core/hosts.rs": "use super::nav::Focus;\nuse super::types::Request;\n",
+                "core/nav.rs": "use super::hosts::AppsState;\n",
+            }
+            self.assertEqual(check_repo(self._repo(Path(d), files=files)), [])
 
 
 if __name__ == "__main__":

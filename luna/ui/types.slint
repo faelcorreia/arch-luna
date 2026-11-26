@@ -1,0 +1,13 @@
+// Data the bridge fills from the core: one host card and one app tile each.
+export struct HostItem {
+    name: string,
+    online: bool,
+    paired: bool,
+    chosen: bool,
+}
+
+export struct AppItem {
+    name: string,
+    row: int,
+    col: int,
+}

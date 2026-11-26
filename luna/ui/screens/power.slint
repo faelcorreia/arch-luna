@@ -1,0 +1,14 @@
+import { Theme } from "../theme.slint";
+import { ListRow } from "../components/list_row.slint";
+
+// Power off: one row. Enter asks the core for the power-off intent.
+export component Power inherits VerticalLayout {
+    in property <int> focus-index: 0;
+    spacing: 16px * Theme.scale;
+    ListRow {
+        label: @tr("Shut down the computer");
+        value: "";
+        focused: focus-index == 0;
+    }
+    Rectangle { vertical-stretch: 1; }
+}

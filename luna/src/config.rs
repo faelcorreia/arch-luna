@@ -1,5 +1,5 @@
 //! Config: reads `/etc/luna/config.toml` (or `LUNA_CONFIG`) and `~/.config/luna/prefs.toml`.
-//! Takes and returns raw values; does not import core or effects.
+//! Takes and returns raw values; does not import core or adapters.
 
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -168,9 +168,9 @@ mod tests {
         fs::write(&ok, "renderer = \"software\"\nmoonlight_bin = \"/usr/bin/moonlight\"\n").unwrap();
         let cfg = load_system(&ok).unwrap();
         assert_eq!((cfg.renderer.as_str(), cfg.moonlight_bin.as_str()), ("software", "/usr/bin/moonlight"));
-        let ruim = d.join("ruim.toml");
-        fs::write(&ruim, "renderer = \"vulkan\"\n").unwrap();
-        assert!(load_system(&ruim).is_err());
+        let bad = d.join("bad.toml");
+        fs::write(&bad, "renderer = \"vulkan\"\n").unwrap();
+        assert!(load_system(&bad).is_err());
     }
 
     #[test]

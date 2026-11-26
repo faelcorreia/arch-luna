@@ -1,9 +1,13 @@
 //! Drawing bridge: the only module that imports slint. Draws the core state and turns screen and input
-//! events into intents. No system I/O and no business rules.
+//! events into intents. No system I/O and no business rules. One file per screen: `home`, `settings`, `power`;
+//! this file holds the shell (window, tab bar and focus), the input wiring and the language switch.
 
-use crate::core::{Action, AppsState, Core, Event, Focus, Request, APP_COLUMNS};
+mod home;
+mod power;
+mod settings;
+
+use crate::core::{Action, Core, Event, Focus, Request};
 use crate::input::{InputEvent, Link};
-use slint::{ModelRc, VecModel};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::mpsc::{Receiver, Sender};
@@ -71,7 +75,7 @@ pub fn run(
     {
         let bridge = bridge.clone();
         let weak = weak.clone();
-        window.on_acao(move |code| {
+        window.on_action(move |code| {
             let (Some(action), Some(w)) = (Action::from_code(code), weak.upgrade()) else { return };
             bridge.update(&w, |c| c.apply(action));
         });
@@ -103,48 +107,20 @@ pub fn run(
     window.run()
 }
 
-/// Mirrors the core state into Slint properties. Switches the language live when it changes.
+/// Mirrors the core state into Slint properties: the shell first, then each screen, then the language.
 fn draw(w: &MainWindow, core: &Core, applied_lang: &RefCell<String>) {
-    // Language not set shows English (the source text of the .slint files).
-    let lang = if core.lang().is_empty() { "en" } else { core.lang() };
-    w.set_aba(core.tab().index());
+    w.set_tab_index(core.tab().index());
     // -1 is the tab bar; the items of the screen are 0..n.
-    w.set_foco(match core.focus() {
+    w.set_focus_index(match core.focus() {
         Focus::Tabs => -1,
         Focus::Item(i) => i as i32,
     });
-    w.set_idioma(lang.into());
-    w.set_escala_pct(core.text_scale() as i32);
-    w.global::<Theme>().set_escala(core.text_scale() as f32 / 100.0);
-    w.set_hosts(ModelRc::new(VecModel::from(
-        core.hosts()
-            .iter()
-            .map(|h| HostItem {
-                name: h.name.as_str().into(),
-                online: h.online,
-                paired: h.paired,
-                chosen: core.selected() == Some(h.address.as_str()),
-            })
-            .collect::<Vec<_>>(),
-    )));
-    w.set_apps(ModelRc::new(VecModel::from(
-        core.apps()
-            .iter()
-            .enumerate()
-            .map(|(k, a)| AppItem {
-                name: a.name.as_str().into(),
-                row: (k / APP_COLUMNS) as i32,
-                col: (k % APP_COLUMNS) as i32,
-            })
-            .collect::<Vec<_>>(),
-    )));
-    w.set_apps_state(match core.apps_state() {
-        AppsState::Idle => 0,
-        AppsState::Loading => 1,
-        AppsState::Ready => 2,
-        AppsState::Unreachable => 3,
-        AppsState::Failed => 4,
-    });
+    home::draw(w, core);
+    settings::draw(w, core);
+    power::draw(w, core);
+
+    // Switches the language live when it changes.
+    let lang = settings::lang_code(core);
     if *applied_lang.borrow() != lang {
         if let Err(e) = slint::select_bundled_translation(lang) {
             eprintln!("luna: language {lang}: {e}");

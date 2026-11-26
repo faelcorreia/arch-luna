@@ -1,0 +1,39 @@
+import { Theme } from "../theme.slint";
+
+// Host card: name, online and paired state. Chosen (active) is a blue card; focus is the glow.
+export component HostCard inherits Rectangle {
+    in property <string> name;
+    in property <bool> online;
+    in property <bool> paired;
+    in property <bool> chosen;
+    in property <bool> focused;
+    width: 260px * Theme.scale;
+    height: 120px * Theme.scale;
+    border-radius: 14px;
+    background: chosen ? Theme.blue : Theme.steel;
+    border-width: 3px;
+    border-color: focused ? Theme.glow : Theme.steel;
+    VerticalLayout {
+        padding: 16px * Theme.scale;
+        spacing: 6px * Theme.scale;
+        Text {
+            text: name;
+            color: Theme.moon;
+            font-size: 24px * Theme.scale;
+            font-family: Theme.font;
+            overflow: elide;
+        }
+        Text {
+            text: online ? @tr("Online") : @tr("Offline");
+            color: Theme.shadow;
+            font-size: 18px * Theme.scale;
+            font-family: Theme.font;
+        }
+        Text {
+            text: paired ? @tr("Paired") : @tr("Not paired");
+            color: Theme.shadow;
+            font-size: 18px * Theme.scale;
+            font-family: Theme.font;
+        }
+    }
+}

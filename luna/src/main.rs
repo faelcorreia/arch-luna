@@ -2,7 +2,7 @@
 
 mod config;
 mod core;
-mod effects;
+mod adapters;
 mod input;
 mod ui_bridge;
 
@@ -21,11 +21,11 @@ fn main() {
     let prefs = prefs_file.as_deref().map(config::load_prefs).unwrap_or_default();
     let core = Core::new(&prefs.lang, prefs.text_scale);
 
-    let moonlight = effects::moonlight::Settings {
+    let moonlight = adapters::moonlight::Settings {
         bin: sys.moonlight_bin.clone(),
         conf: config::moonlight_conf_path(home.as_deref(), &sys.moonlight_conf),
     };
-    let (moonlight_tx, moonlight_events) = effects::moonlight::spawn(moonlight);
+    let (moonlight_tx, moonlight_events) = adapters::moonlight::spawn(moonlight);
 
     // Owner of prefs: writing goes through config.rs. Power off has no owner yet (slice 18).
     let sink = move |req: Request| match req {

@@ -1,256 +1,80 @@
 import { Theme } from "theme.slint";
+import { HostItem, AppItem } from "types.slint";
+import { Header } from "components/header.slint";
+import { Home } from "screens/home.slint";
+import { Settings } from "screens/settings.slint";
+import { Power } from "screens/power.slint";
+
 export { Theme }
-
-// One host card and one app tile, as the bridge fills them from the core.
-export struct HostItem {
-    name: string,
-    online: bool,
-    paired: bool,
-    chosen: bool,
-}
-
-export struct AppItem {
-    name: string,
-    row: int,
-    col: int,
-}
-
-// Focusable row: focus and glow (#3C96FF) are state, not widget.
-component Linha inherits Rectangle {
-    in property <string> rotulo;
-    in property <string> valor;
-    in property <bool> focado;
-    height: 84px * Theme.escala;
-    border-radius: 14px;
-    background: Theme.aco;
-    border-width: 3px;
-    border-color: focado ? Theme.glow : Theme.aco;
-    HorizontalLayout {
-        padding-left: 28px * Theme.escala;
-        padding-right: 28px * Theme.escala;
-        Text {
-            text: rotulo;
-            color: Theme.lua;
-            font-size: 26px * Theme.escala;
-            font-family: Theme.fonte;
-            vertical-alignment: center;
-        }
-        Rectangle { horizontal-stretch: 1; }
-        Text {
-            text: valor;
-            color: Theme.sombra;
-            font-size: 26px * Theme.escala;
-            font-family: Theme.fonte;
-            vertical-alignment: center;
-        }
-    }
-}
-
-// Host card: name, online and paired state. Chosen (active) is a blue card; focus is the glow.
-component HostCard inherits Rectangle {
-    in property <string> name;
-    in property <bool> online;
-    in property <bool> paired;
-    in property <bool> chosen;
-    in property <bool> focused;
-    width: 260px * Theme.escala;
-    height: 120px * Theme.escala;
-    border-radius: 14px;
-    background: chosen ? Theme.azul : Theme.aco;
-    border-width: 3px;
-    border-color: focused ? Theme.glow : Theme.aco;
-    VerticalLayout {
-        padding: 16px * Theme.escala;
-        spacing: 6px * Theme.escala;
-        Text {
-            text: name;
-            color: Theme.lua;
-            font-size: 24px * Theme.escala;
-            font-family: Theme.fonte;
-            overflow: elide;
-        }
-        Text {
-            text: online ? @tr("Online") : @tr("Offline");
-            color: Theme.sombra;
-            font-size: 18px * Theme.escala;
-            font-family: Theme.fonte;
-        }
-        Text {
-            text: paired ? @tr("Paired") : @tr("Not paired");
-            color: Theme.sombra;
-            font-size: 18px * Theme.escala;
-            font-family: Theme.fonte;
-        }
-    }
-}
-
-// App tile of the grid. Focus is the glow, as in the host cards.
-component AppTile inherits Rectangle {
-    in property <string> name;
-    in property <bool> focused;
-    width: 180px * Theme.escala;
-    height: 120px * Theme.escala;
-    border-radius: 14px;
-    background: Theme.aco;
-    border-width: 3px;
-    border-color: focused ? Theme.glow : Theme.aco;
-    // The layout gives the text its width, so long names wrap inside the tile.
-    VerticalLayout {
-        padding: 10px * Theme.escala;
-        Text {
-            text: name;
-            color: Theme.lua;
-            font-size: 20px * Theme.escala;
-            font-family: Theme.fonte;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-            overflow: elide;
-            wrap: word-wrap;
-        }
-    }
-}
+export { HostItem, AppItem }
 
 // Tab order = Core::Tab (0 Home, 1 Settings, 2 Power off). Actions = Core::Action (fixed order).
-// `foco` is the item of the screen, or -1 when the focus is on the tab bar.
+// `focus-index` is the item of the screen, or -1 when the focus is on the tab bar.
 export component MainWindow inherits Window {
     title: "Arch Luna";
     no-frame: true;
-    background: @linear-gradient(180deg, Theme.fundo-topo 0%, Theme.fundo-base 100%);
+    background: @linear-gradient(180deg, Theme.background-top 0%, Theme.background-base 100%);
     min-width: 640px;
     min-height: 400px;
 
-    in property <int> aba: 0;
-    in property <int> foco: 0;
-    in property <string> idioma: "en";
-    in property <int> escala-pct: 100;
+    in property <int> tab-index: 0;
+    in property <int> focus-index: 0;
+    in property <string> lang: "en";
+    in property <int> scale-pct: 100;
     in property <[HostItem]> hosts;
     in property <[AppItem]> apps;
     // 0 no host chosen, 1 loading, 2 ready, 3 not paired or unreachable, 4 failed (Core::AppsState).
     in property <int> apps-state: 0;
     // Input action (0 Up, 1 Down, 2 Left, 3 Right, 4 Accept, 5 Back, 6 TabPrev, 7 TabNext, 8 Menu).
-    callback acao(int);
+    callback action(int);
 
-    forward-focus: teclas;
+    forward-focus: keys;
 
-    teclas := FocusScope {
+    keys := FocusScope {
         key-pressed(event) => {
-            if (event.text == Key.UpArrow) { root.acao(0); return accept; }
-            if (event.text == Key.DownArrow) { root.acao(1); return accept; }
-            if (event.text == Key.LeftArrow) { root.acao(2); return accept; }
-            if (event.text == Key.RightArrow) { root.acao(3); return accept; }
-            if (event.text == Key.Return) { root.acao(4); return accept; }
-            if (event.text == Key.Escape) { root.acao(5); return accept; }
-            if (event.text == Key.Tab) { root.acao(7); return accept; }
-            if (event.text == Key.Backtab) { root.acao(6); return accept; }
+            if (event.text == Key.UpArrow) { root.action(0); return accept; }
+            if (event.text == Key.DownArrow) { root.action(1); return accept; }
+            if (event.text == Key.LeftArrow) { root.action(2); return accept; }
+            if (event.text == Key.RightArrow) { root.action(3); return accept; }
+            if (event.text == Key.Return) { root.action(4); return accept; }
+            if (event.text == Key.Escape) { root.action(5); return accept; }
+            if (event.text == Key.Tab) { root.action(7); return accept; }
+            if (event.text == Key.Backtab) { root.action(6); return accept; }
             reject
         }
     }
 
     VerticalLayout {
-        padding: 32px * Theme.escala;
-        spacing: 24px * Theme.escala;
+        padding: 32px * Theme.scale;
+        spacing: 24px * Theme.scale;
 
-        HorizontalLayout {
-            spacing: 24px * Theme.escala;
-            Image {
-                source: @image-url("../../assets/arch-luna-logo.png");
-                width: 96px * Theme.escala;
-                height: 66px * Theme.escala;
-                image-fit: contain;
-            }
-            Rectangle { horizontal-stretch: 1; }
-            for nome[i] in [@tr("Home"), @tr("Settings"), @tr("Power off")]: Rectangle {
-                width: 180px * Theme.escala;
-                height: 56px * Theme.escala;
-                border-radius: 12px;
-                border-width: 3px;
-                // The focus on the tab bar (foco -1) shows as the glow on the current tab.
-                border-color: (root.foco == -1 && i == root.aba) ? Theme.glow : Theme.marinho;
-                background: i == root.aba ? Theme.aco : Theme.marinho;
-                Text {
-                    text: nome;
-                    color: i == root.aba ? Theme.lua : Theme.sombra;
-                    font-size: 22px * Theme.escala;
-                    font-family: Theme.fonte;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
-            }
+        Header {
+            tab-index: root.tab-index;
+            focus-index: root.focus-index;
         }
 
-        if root.aba == 0: VerticalLayout {
-            spacing: 20px * Theme.escala;
-            if root.hosts.length == 0: Text {
-                text: @tr("No host yet.");
-                color: Theme.lua;
-                font-size: 32px * Theme.escala;
-                font-family: Theme.fonte;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-            }
-            if root.hosts.length > 0: HorizontalLayout {
-                spacing: 16px * Theme.escala;
-                for host[i] in root.hosts: HostCard {
-                    name: host.name;
-                    online: host.online;
-                    paired: host.paired;
-                    chosen: host.chosen;
-                    focused: root.foco == i;
-                }
-                Rectangle { horizontal-stretch: 1; }
-            }
-            if root.hosts.length > 0 && root.apps.length == 0: Text {
-                text: root.apps-state == 0 ? @tr("Choose a host to see its apps.")
-                    : root.apps-state == 1 ? @tr("Loading apps…")
-                    : root.apps-state == 2 ? @tr("No apps.")
-                    : root.apps-state == 3 ? @tr("Not paired or unreachable.")
-                    : @tr("Could not list the apps.");
-                color: Theme.sombra;
-                font-size: 24px * Theme.escala;
-                font-family: Theme.fonte;
-            }
-            if root.apps.length > 0: GridLayout {
-                spacing: 16px * Theme.escala;
-                for app[j] in root.apps: AppTile {
-                    row: app.row;
-                    col: app.col;
-                    name: app.name;
-                    focused: root.foco == root.hosts.length + j;
-                }
-            }
-            Rectangle { vertical-stretch: 1; }
+        if root.tab-index == 0: Home {
+            hosts: root.hosts;
+            apps: root.apps;
+            apps-state: root.apps-state;
+            focus-index: root.focus-index;
         }
 
-        if root.aba == 1: VerticalLayout {
-            spacing: 16px * Theme.escala;
-            Linha {
-                rotulo: @tr("Language");
-                valor: root.idioma == "en" ? "English" : "Português (Brasil)";
-                focado: root.foco == 0;
-            }
-            Linha {
-                rotulo: @tr("Text size");
-                valor: "\{root.escala-pct}%";
-                focado: root.foco == 1;
-            }
-            Rectangle { vertical-stretch: 1; }
+        if root.tab-index == 1: Settings {
+            lang: root.lang;
+            scale-pct: root.scale-pct;
+            focus-index: root.focus-index;
         }
 
-        if root.aba == 2: VerticalLayout {
-            spacing: 16px * Theme.escala;
-            Linha {
-                rotulo: @tr("Shut down the computer");
-                valor: "";
-                focado: root.foco == 0;
-            }
-            Rectangle { vertical-stretch: 1; }
+        if root.tab-index == 2: Power {
+            focus-index: root.focus-index;
         }
 
         Text {
             text: @tr("Arrows: move · Enter: choose · Esc: back · Tab: tabs");
-            color: Theme.sombra;
-            font-size: 18px * Theme.escala;
-            font-family: Theme.fonte;
+            color: Theme.shadow;
+            font-size: 18px * Theme.scale;
+            font-family: Theme.font;
             horizontal-alignment: center;
         }
     }

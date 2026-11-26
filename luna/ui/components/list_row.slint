@@ -1,0 +1,32 @@
+import { Theme } from "../theme.slint";
+
+// Focusable row: focus and glow (#3C96FF) are state, not widget.
+export component ListRow inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    in property <bool> focused;
+    height: 84px * Theme.scale;
+    border-radius: 14px;
+    background: Theme.steel;
+    border-width: 3px;
+    border-color: focused ? Theme.glow : Theme.steel;
+    HorizontalLayout {
+        padding-left: 28px * Theme.scale;
+        padding-right: 28px * Theme.scale;
+        Text {
+            text: label;
+            color: Theme.moon;
+            font-size: 26px * Theme.scale;
+            font-family: Theme.font;
+            vertical-alignment: center;
+        }
+        Rectangle { horizontal-stretch: 1; }
+        Text {
+            text: value;
+            color: Theme.shadow;
+            font-size: 26px * Theme.scale;
+            font-family: Theme.font;
+            vertical-alignment: center;
+        }
+    }
+}

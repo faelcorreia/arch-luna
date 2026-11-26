@@ -1,0 +1,32 @@
+import { Theme } from "../theme.slint";
+
+// Logo and tab bar. Tab order = Core::Tab (0 Home, 1 Settings, 2 Power off).
+// `focus-index` is the item of the screen, or -1 when the focus is on the tab bar (the glow on the current tab).
+export component Header inherits HorizontalLayout {
+    in property <int> tab-index: 0;
+    in property <int> focus-index: 0;
+    spacing: 24px * Theme.scale;
+    Image {
+        source: @image-url("../../../assets/arch-luna-logo.png");
+        width: 96px * Theme.scale;
+        height: 66px * Theme.scale;
+        image-fit: contain;
+    }
+    Rectangle { horizontal-stretch: 1; }
+    for label[i] in [@tr("Home"), @tr("Settings"), @tr("Power off")]: Rectangle {
+        width: 180px * Theme.scale;
+        height: 56px * Theme.scale;
+        border-radius: 12px;
+        border-width: 3px;
+        border-color: (focus-index == -1 && i == tab-index) ? Theme.glow : Theme.navy;
+        background: i == tab-index ? Theme.steel : Theme.navy;
+        Text {
+            text: label;
+            color: i == tab-index ? Theme.moon : Theme.shadow;
+            font-size: 22px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}

@@ -1,0 +1,21 @@
+import { Theme } from "../theme.slint";
+import { ListRow } from "../components/list_row.slint";
+
+// Settings: language (item 0) and text size (item 1). Left/right change the value; Enter toggles the language.
+export component Settings inherits VerticalLayout {
+    in property <string> lang;
+    in property <int> scale-pct: 100;
+    in property <int> focus-index: 0;
+    spacing: 16px * Theme.scale;
+    ListRow {
+        label: @tr("Language");
+        value: lang == "en" ? "English" : "Português (Brasil)";
+        focused: focus-index == 0;
+    }
+    ListRow {
+        label: @tr("Text size");
+        value: "\{scale-pct}%";
+        focused: focus-index == 1;
+    }
+    Rectangle { vertical-stretch: 1; }
+}

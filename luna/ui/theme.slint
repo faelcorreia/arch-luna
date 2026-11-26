@@ -1,15 +1,15 @@
 // Luna color and scale tokens. Colors come from the logo (arch-luna-logo.png).
 export global Theme {
-    out property <color> marinho: #10304b;
-    out property <color> aco: #254863;
-    out property <color> azul: #427ba3;
+    out property <color> navy: #10304b;
+    out property <color> steel: #254863;
+    out property <color> blue: #427ba3;
     out property <color> glow: #3c96ff;
-    out property <color> lua: #e6f3fa;
-    out property <color> sombra: #a2cbdf;
-    out property <color> fundo-topo: #010408;
-    out property <color> fundo-base: #061b31;
+    out property <color> moon: #e6f3fa;
+    out property <color> shadow: #a2cbdf;
+    out property <color> background-top: #010408;
+    out property <color> background-base: #061b31;
     // Text scale (100 = 1.0), set by the bridge from the preferences.
-    in-out property <float> escala: 1.0;
+    in-out property <float> scale: 1.0;
     // Inter comes from the system package; without it, Slint falls back to the default font (DejaVu).
-    out property <string> fonte: "Inter";
+    out property <string> font: "Inter";
 }
