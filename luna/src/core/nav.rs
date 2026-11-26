@@ -1,8 +1,8 @@
 //! Navigation: tabs, focus, and the dispatch of an intent to the screen that has the focus.
-//! It is the coordinator of the core: the domain files (`hosts`, `settings`, `power`) import only `types`
-//! and call back into `nav` through `Core` methods.
+//! It is the coordinator of the core: the domain files (`hosts`, `settings`, `power`, `pairing`, `stream`)
+//! import only `types` and call back into `nav` through `Core` methods. Results of the owners are routed here.
 
-use super::types::{Action, Focus, Request, Tab};
+use super::types::{Action, Event, Focus, Request, Tab};
 use super::Core;
 
 impl Core {
@@ -15,7 +15,14 @@ impl Core {
     }
 
     /// Applies an action and returns the effect requests it generated.
+    /// While the pairing screen is open it takes the controls; while a stream runs they belong to Moonlight.
     pub fn apply(&mut self, action: Action) -> Vec<Request> {
+        if self.pairing_open() {
+            return self.apply_pairing(action);
+        }
+        if self.playing.is_some() {
+            return Vec::new();
+        }
         match action {
             Action::TabPrev => self.switch_tab(-1),
             Action::TabNext => self.switch_tab(1),
@@ -24,6 +31,16 @@ impl Core {
                 Focus::Tabs => self.apply_on_tabs(action),
                 Focus::Item(i) => self.apply_on_item(i, action),
             },
+        }
+    }
+
+    /// Routes the result of an owner to its domain.
+    pub fn apply_event(&mut self, event: Event) -> Vec<Request> {
+        match event {
+            Event::Hosts(hosts) => self.apply_hosts(hosts),
+            Event::Apps { address, result } => self.apply_apps(address, result),
+            Event::PairPin { .. } | Event::PairResult { .. } | Event::ConfigDirty => self.apply_pair_event(event),
+            Event::StreamEnded { started } => self.apply_stream_ended(started),
         }
     }
 
@@ -42,6 +59,9 @@ impl Core {
     }
 
     fn apply_on_item(&mut self, i: usize, action: Action) -> Vec<Request> {
+        if self.tab == Tab::Home && action == Action::Accept {
+            return self.accept_on_home(i);
+        }
         match self.tab {
             Tab::Home => self.apply_on_home(i, action),
             _ => self.apply_on_list(i, action),
@@ -59,6 +79,24 @@ impl Core {
             _ => {}
         }
         Vec::new()
+    }
+
+    /// Accept on a Home item. An unpaired host starts the pairing; a paired host or an app goes on to the
+    /// hosts (choose) or the stream (play). Accepting anything clears the "could not start" message.
+    fn accept_on_home(&mut self, i: usize) -> Vec<Request> {
+        self.stream_failed = false;
+        let hosts = self.hosts.len();
+        if i < hosts {
+            if !self.hosts[i].paired {
+                let address = self.hosts[i].address.clone();
+                return self.start_pairing(address);
+            }
+            return self.apply_on_home(i, Action::Accept);
+        }
+        match self.apps.get(i - hosts).map(|a| a.name.clone()) {
+            Some(app) => self.start_stream(app),
+            None => Vec::new(),
+        }
     }
 
     /// Accept on item `i` of the current list screen.

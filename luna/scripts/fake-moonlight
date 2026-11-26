@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Stand-in for the moonlight CLI, for tests and screenshots. It is not Moonlight: it prints fixed answers.
 #   fake-moonlight list <address> --csv   apps for 127.0.0.1; any other address exits 255 (not paired/unreachable)
-#   fake-moonlight pair <host>            exits 0
+#   fake-moonlight pair <host> --pin N   waits FAKE_PAIR_SECONDS (default 0); with FAKE_PAIR_FAIL set exits 1
+#                                        and writes nothing; otherwise exits 0 and, if FAKE_MOONLIGHT_CONF names a
+#                                        conf that has the host, adds its srvcert (the paired state)
 #   fake-moonlight stream <host> <app>    runs FAKE_STREAM_SECONDS (default 1), exits 0
 #   fake-moonlight quit <host>            exits 0
 #   fake-moonlight write-conf <file>      writes a test Moonlight.conf: two paired hosts and one unpaired
@@ -23,7 +25,20 @@ case "$cmd" in
     printf '%s\n' 'Desktop,1' '"Steam, Big Picture",2' '"Doom ""Eternal""",3' 'Retro Arch,4' 'Long name of a game that does not fit the tile,5' 'Media,6'
     ;;
   pair)
-    echo "fake-moonlight: paired with ${2:-?}"
+    host="${2:?usage: fake-moonlight pair <host> --pin N}"
+    echo "fake-moonlight: pairing ${host} with PIN ${4:-?}"
+    sleep "${FAKE_PAIR_SECONDS:-0}"
+    if [ -n "${FAKE_PAIR_FAIL:-}" ]; then
+      exit 1
+    fi
+    conf="${FAKE_MOONLIGHT_CONF:-}"
+    if [ -n "$conf" ] && [ -f "$conf" ]; then
+      line="$(grep -F "localaddress=$host" "$conf" | head -n 1 || true)"
+      if [ -n "$line" ]; then
+        idx="${line%%\\*}"
+        printf '%s\\srvcert=@ByteArray(fake-certificate)\n' "$idx" >> "$conf"
+      fi
+    fi
     ;;
   stream)
     echo "fake-moonlight: streaming ${3:-?} from ${2:-?}"

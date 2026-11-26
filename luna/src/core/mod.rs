@@ -1,17 +1,21 @@
 //! Core: UI state, screens and intents. Pure: no I/O, no slint, no Command, no D-Bus.
 //! Effect requests leave as `Request`; effect results come back as `Event`. `main.rs` wires the owners.
 //!
-//! One file per domain: `nav` (tabs, focus, dispatch), `hosts` (Home), `settings`, `power`, `overlay`.
-//! `types` holds what crosses the boundary. This file only composes: the state and its constructor.
+//! One file per domain: `nav` (tabs, focus, dispatch), `hosts` (Home), `settings`, `power`, `overlay`,
+//! `pairing` (PIN screen), `stream` (play, return). `types` holds what crosses the boundary.
+//! This file only composes: the state and its constructor.
 
 mod hosts;
 mod nav;
 mod overlay;
+mod pairing;
 mod power;
 mod settings;
+mod stream;
 mod types;
 
 pub use hosts::{AppsState, APP_COLUMNS};
+pub use pairing::PairState;
 pub use types::{Action, App, AppsError, Event, Focus, Host, Request};
 
 use types::Tab;
@@ -22,8 +26,10 @@ pub struct Core {
     focus: Focus,
     lang: String,
     text_scale: u32,
-    // Stream and overlay state: there is no stream yet (slice 10); the overlay only opens while one runs.
-    stream_running: bool,
+    /// Name of the app being streamed. `Some` while the stream runs (the window is hidden by the bridge).
+    playing: Option<String>,
+    /// The last stream could not start (moonlight missing or not executable).
+    stream_failed: bool,
     overlay_open: bool,
     pads: usize,
     hosts: Vec<Host>,
@@ -31,6 +37,8 @@ pub struct Core {
     selected: Option<String>,
     apps: Vec<App>,
     apps_state: AppsState,
+    pairing: PairState,
+    config_dirty: bool,
 }
 
 impl Core {
@@ -42,13 +50,16 @@ impl Core {
             focus: Focus::Tabs,
             lang,
             text_scale,
-            stream_running: false,
+            playing: None,
+            stream_failed: false,
             overlay_open: false,
             pads: 0,
             hosts: Vec::new(),
             selected: None,
             apps: Vec::new(),
             apps_state: AppsState::Idle,
+            pairing: PairState::Idle,
+            config_dirty: false,
         }
     }
 }

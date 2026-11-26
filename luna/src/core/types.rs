@@ -69,7 +69,7 @@ pub struct Host {
 /// An app listed by `moonlight list`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct App {
-    #[allow(dead_code)] // the stream (slice 10) launches by id
+    #[allow(dead_code)] // listed by id; the stream launches by name (`moonlight stream <host> "<app>"`)
     pub id: u32,
     pub name: String,
 }
@@ -93,6 +93,11 @@ pub enum Request {
     RefreshHosts,
     /// List the apps of a host. Answer: `Event::Apps` with the same address.
     ListApps { address: String },
+    /// Pair a host. The owner makes the PIN (`Event::PairPin`), runs `moonlight pair`, re-reads `srvcert`
+    /// (`Event::PairResult`), and then re-reads the hosts (`Event::Hosts`).
+    Pair { address: String },
+    /// Stream an app. Answer: `Event::StreamEnded` when the process exits.
+    Stream { address: String, app: String },
 }
 
 /// Result of an effect owner, sent back to the core. It is the owner's fresh read, not a diff.
@@ -100,6 +105,14 @@ pub enum Request {
 pub enum Event {
     Hosts(Vec<Host>),
     Apps { address: String, result: Result<Vec<App>, AppsError> },
+    /// The PIN the owner made for a pairing; the user types it on the PC.
+    PairPin { address: String, pin: String },
+    /// `srvcert` of the host after `moonlight pair` exited: `paired` is true only when it is there.
+    PairResult { address: String, paired: bool },
+    /// The paired hosts changed on disk: the vault saves (no consumer until slice 15).
+    ConfigDirty,
+    /// `moonlight stream` exited. `started` is false when the process could not be started at all.
+    StreamEnded { started: bool },
 }
 
 #[cfg(test)]

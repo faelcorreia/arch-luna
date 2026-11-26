@@ -4,6 +4,7 @@ import { Header } from "components/header.slint";
 import { Home } from "screens/home.slint";
 import { Settings } from "screens/settings.slint";
 import { Power } from "screens/power.slint";
+import { Pair } from "screens/pair.slint";
 
 export { Theme }
 export { HostItem, AppItem }
@@ -25,57 +26,77 @@ export component MainWindow inherits Window {
     in property <[AppItem]> apps;
     // 0 no host chosen, 1 loading, 2 ready, 3 not paired or unreachable, 4 failed (Core::AppsState).
     in property <int> apps-state: 0;
+    in property <bool> stream-failed: false;
+    // 0 no pairing screen, 1 waiting for the PIN on the PC, 2 paired, 3 failed (Core::PairState).
+    in property <int> pair-state: 0;
+    in property <string> pair-host;
+    in property <string> pair-pin;
     // Input action (0 Up, 1 Down, 2 Left, 3 Right, 4 Accept, 5 Back, 6 TabPrev, 7 TabNext, 8 Menu).
     callback action(int);
 
     forward-focus: keys;
 
-    keys := FocusScope {
-        key-pressed(event) => {
-            if (event.text == Key.UpArrow) { root.action(0); return accept; }
-            if (event.text == Key.DownArrow) { root.action(1); return accept; }
-            if (event.text == Key.LeftArrow) { root.action(2); return accept; }
-            if (event.text == Key.RightArrow) { root.action(3); return accept; }
-            if (event.text == Key.Return) { root.action(4); return accept; }
-            if (event.text == Key.Escape) { root.action(5); return accept; }
-            if (event.text == Key.Tab) { root.action(7); return accept; }
-            if (event.text == Key.Backtab) { root.action(6); return accept; }
-            reject
-        }
-    }
+    Rectangle {
+        width: root.width;
+        height: root.height;
 
-    VerticalLayout {
-        padding: 32px * Theme.scale;
-        spacing: 24px * Theme.scale;
-
-        Header {
-            tab-index: root.tab-index;
-            focus-index: root.focus-index;
+        keys := FocusScope {
+            key-pressed(event) => {
+                if (event.text == Key.UpArrow) { root.action(0); return accept; }
+                if (event.text == Key.DownArrow) { root.action(1); return accept; }
+                if (event.text == Key.LeftArrow) { root.action(2); return accept; }
+                if (event.text == Key.RightArrow) { root.action(3); return accept; }
+                if (event.text == Key.Return) { root.action(4); return accept; }
+                if (event.text == Key.Escape) { root.action(5); return accept; }
+                if (event.text == Key.Tab) { root.action(7); return accept; }
+                if (event.text == Key.Backtab) { root.action(6); return accept; }
+                reject
+            }
         }
 
-        if root.tab-index == 0: Home {
-            hosts: root.hosts;
-            apps: root.apps;
-            apps-state: root.apps-state;
-            focus-index: root.focus-index;
+        VerticalLayout {
+            padding: 32px * Theme.scale;
+            spacing: 24px * Theme.scale;
+
+            Header {
+                tab-index: root.tab-index;
+                focus-index: root.focus-index;
+            }
+
+            if root.tab-index == 0: Home {
+                hosts: root.hosts;
+                apps: root.apps;
+                apps-state: root.apps-state;
+                stream-failed: root.stream-failed;
+                focus-index: root.focus-index;
+            }
+
+            if root.tab-index == 1: Settings {
+                lang: root.lang;
+                scale-pct: root.scale-pct;
+                focus-index: root.focus-index;
+            }
+
+            if root.tab-index == 2: Power {
+                focus-index: root.focus-index;
+            }
+
+            Text {
+                text: @tr("Arrows: move · Enter: choose · Esc: back · Tab: tabs");
+                color: Theme.shadow;
+                font-size: 18px * Theme.scale;
+                font-family: Theme.font;
+                horizontal-alignment: center;
+            }
         }
 
-        if root.tab-index == 1: Settings {
-            lang: root.lang;
-            scale-pct: root.scale-pct;
-            focus-index: root.focus-index;
-        }
-
-        if root.tab-index == 2: Power {
-            focus-index: root.focus-index;
-        }
-
-        Text {
-            text: @tr("Arrows: move · Enter: choose · Esc: back · Tab: tabs");
-            color: Theme.shadow;
-            font-size: 18px * Theme.scale;
-            font-family: Theme.font;
-            horizontal-alignment: center;
+        // The pairing screen covers the tabs while it is open.
+        if root.pair-state != 0: Pair {
+            width: root.width;
+            height: root.height;
+            phase: root.pair-state;
+            host: root.pair-host;
+            pin: root.pair-pin;
         }
     }
 }

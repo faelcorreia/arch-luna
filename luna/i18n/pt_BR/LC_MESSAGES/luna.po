@@ -61,3 +61,27 @@ msgstr "Não pareado ou inalcançável."
 
 msgid "Could not list the apps."
 msgstr "Não foi possível listar os apps."
+
+msgid "Could not start the stream."
+msgstr "Não foi possível iniciar o stream."
+
+msgid "Pair this host"
+msgstr "Parear este host"
+
+msgid "Type this PIN on the PC:"
+msgstr "Digite este PIN no PC:"
+
+msgid "Preparing the PIN…"
+msgstr "Preparando o PIN…"
+
+msgid "Confirm in the Moonlight window."
+msgstr "Confirme na janela do Moonlight."
+
+msgid "Paired successfully."
+msgstr "Pareado com sucesso."
+
+msgid "Pairing failed. Check the PIN on the PC and try again."
+msgstr "Falha no pareamento. Confira o PIN no PC e tente de novo."
+
+msgid "Enter: continue"
+msgstr "Enter: continuar"

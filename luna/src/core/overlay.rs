@@ -1,5 +1,5 @@
-//! Overlay during a stream (Select+Start held 2 s). Holds the stream flag, the overlay state and the number of
-//! connected gamepads. The bridge forwards `overlay_armed` to input.
+//! Overlay during a stream (Select+Start held 2 s). Holds the overlay state and the number of connected
+//! gamepads. The stream flag lives in `stream.rs` (`playing`); the bridge forwards `overlay_armed` to input.
 
 use super::Core;
 
@@ -16,15 +16,7 @@ impl Core {
 
     /// The overlay can only be requested while a stream runs. The bridge forwards this to input.
     pub fn overlay_armed(&self) -> bool {
-        self.stream_running
-    }
-
-    #[allow(dead_code)] // the stream (slice 10) toggles this
-    pub fn set_stream_running(&mut self, on: bool) {
-        self.stream_running = on;
-        if !on {
-            self.overlay_open = false;
-        }
+        self.playing.is_some()
     }
 
     #[allow(dead_code)] // read by the overlay screen (slice 16)
@@ -34,7 +26,7 @@ impl Core {
 
     /// Select+Start held: does nothing without a running stream.
     pub fn overlay_requested(&mut self) -> Vec<super::types::Request> {
-        if self.stream_running {
+        if self.playing.is_some() {
             self.overlay_open = true;
         }
         Vec::new()
@@ -51,12 +43,10 @@ mod tests {
         assert!(!c.overlay_armed());
         c.overlay_requested();
         assert!(!c.overlay_open(), "without a stream the request is ignored");
-        c.set_stream_running(true);
+        c.playing = Some("Desktop".into());
         assert!(c.overlay_armed());
         c.overlay_requested();
         assert!(c.overlay_open());
-        c.set_stream_running(false);
-        assert!(!c.overlay_open(), "stopping the stream closes the overlay");
     }
 
     #[test]

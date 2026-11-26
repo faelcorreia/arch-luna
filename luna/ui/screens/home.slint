@@ -9,8 +9,16 @@ export component Home inherits VerticalLayout {
     in property <[AppItem]> apps;
     // 0 no host chosen, 1 loading, 2 ready, 3 not paired or unreachable, 4 failed (Core::AppsState).
     in property <int> apps-state: 0;
+    // The last stream could not start (Core::stream_failed); cleared by the next Accept.
+    in property <bool> stream-failed: false;
     in property <int> focus-index: 0;
     spacing: 20px * Theme.scale;
+    if stream-failed: Text {
+        text: @tr("Could not start the stream.");
+        color: Theme.moon;
+        font-size: 24px * Theme.scale;
+        font-family: Theme.font;
+    }
     if hosts.length == 0: Text {
         text: @tr("No host yet.");
         color: Theme.moon;

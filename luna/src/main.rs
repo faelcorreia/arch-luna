@@ -28,6 +28,7 @@ fn main() {
     let (moonlight_tx, moonlight_events) = adapters::moonlight::spawn(moonlight);
 
     // Owner of prefs: writing goes through config.rs. Power off has no owner yet (slice 18).
+    // Moonlight (hosts, pairing, apps, stream) goes to its owner thread.
     let sink = move |req: Request| match req {
         Request::SavePrefs { lang, text_scale } => {
             if let Some(path) = &prefs_file {
@@ -37,7 +38,7 @@ fn main() {
             }
         }
         Request::PowerOff => eprintln!("luna: power off requested (no effect yet)"),
-        Request::RefreshHosts | Request::ListApps { .. } => {
+        Request::RefreshHosts | Request::ListApps { .. } | Request::Pair { .. } | Request::Stream { .. } => {
             let _ = moonlight_tx.send(req);
         }
     };

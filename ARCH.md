@@ -8,17 +8,17 @@ document defines what applies.
 
 | layer | folder/files | responsibility | forbidden |
 |---|---|---|---|
-| Core (state, screens, intents) | `luna/src/core/`: `mod.rs` (only composes: the state and `new`), `core/types.rs` (shared: `Action`, `Tab`, `Focus`, `Host`, `App`, `AppsError`, `Request`, `Event`), `core/nav.rs` (tabs, focus, dispatch to the screen; the coordinator), domains `core/hosts.rs` (Home: hosts and apps grid), `core/settings.rs` (language, text size), `core/power.rs` (power off intent), `core/overlay.rs` (stream flag, overlay, pads) | UI state, screens, intents, rules (pair, play, overlay); pure | I/O, `Command`, `zbus`, `slint`, `std::fs`, `std::process`, `std::net`; importing any other layer; a domain importing another domain (see Dependency direction) |
+| Core (state, screens, intents) | `luna/src/core/`: `mod.rs` (only composes: the state and `new`), `core/types.rs` (shared: `Action`, `Tab`, `Focus`, `Host`, `App`, `AppsError`, `Request`, `Event`), `core/nav.rs` (tabs, focus, dispatch to the screen; the coordinator), domains `core/hosts.rs` (Home: hosts and apps grid), `core/settings.rs` (language, text size), `core/power.rs` (power off intent), `core/overlay.rs` (overlay, pads), `core/pairing.rs` (PIN screen: wait, paired, failed), `core/stream.rs` (play and return; the stream flag `playing`) | UI state, screens, intents, rules (pair, play, overlay); pure | I/O, `Command`, `zbus`, `slint`, `std::fs`, `std::process`, `std::net`; importing any other layer; a domain importing another domain (see Dependency direction) |
 | Input | `luna/src/input/`: `input/mod.rs` (gilrs thread), `input/pad.rs` (gamepad map), `input/repeat.rs` (direction repeat), `input/hold.rs` (Select+Start hold) | gilrs and keyboard become core actions (`Up/Down/Left/Right/Accept/Back/TabPrev/TabNext/Menu`); Select+Start 2 s detector | `slint`, `zbus`, `Command`; screen state |
-| Adapters (one module per effect) | `luna/src/adapters/`: `mod.rs`, `moonlight.rs` (today), and the owners to come: `network.rs`, `bluetooth.rs`, `audio.rs`, `display.rs`, `vault.rs`, `core/power.rs`, `diag.rs` | system I/O (NetworkManager, BlueZ, pactl, xrandr, moonlight, vault, logind); receives a request from core and returns an event | `slint`; importing `ui_bridge` or `input`; drawing screens |
-| Drawing bridge | `luna/src/ui_bridge/`: `ui_bridge/mod.rs` (window, shell, input wiring, language switch), `ui_bridge/home.rs`, `ui_bridge/settings.rs`, `ui_bridge/power.rs` (one file per screen); and `luna/ui/` (see Drawing layout) | the only module tree that imports `slint`; draws core state, turns screen events into intents, controls the X11 window | system I/O, `Command`, `zbus`, business rules (these belong in core) |
+| Adapters (one module per effect) | `luna/src/adapters/`: `mod.rs`, `moonlight.rs` (today: list, pair, stream; the Moonlight owner), `adapters/moonlight/parse.rs` (pure parsing of `Moonlight.conf`, the apps CSV and `serverinfo`), and the owners to come: `network.rs`, `bluetooth.rs`, `audio.rs`, `display.rs`, `vault.rs`, `core/power.rs`, `diag.rs` | system I/O (NetworkManager, BlueZ, pactl, xrandr, moonlight, vault, logind); receives a request from core and returns an event | `slint`; importing `ui_bridge` or `input`; drawing screens |
+| Drawing bridge | `luna/src/ui_bridge/`: `ui_bridge/mod.rs` (window, shell, input wiring, language switch, window minimized while a stream runs), `ui_bridge/home.rs`, `ui_bridge/settings.rs`, `ui_bridge/power.rs`, `ui_bridge/pair.rs` (one file per screen); and `luna/ui/` (see Drawing layout) | the only module tree that imports `slint`; draws core state, turns screen events into intents, controls the X11 window | system I/O, `Command`, `zbus`, business rules (these belong in core) |
 | Config | `luna/src/config.rs` | reads `/etc/luna/config.toml` (or `LUNA_CONFIG`) and `~/.config/luna/prefs.toml`; atomic write of prefs | adapters; screen logic; core |
 | Process entry | `luna/src/main.rs` | wires the parts (config, core, input, adapters, bridge) and runs the loop | business rules; direct I/O |
 
 The drawing layer is the only one that paints the screen. Whoever needs drawing asks it.
 
 Drawing layout (`luna/ui/`): `app.slint` only mounts the screens (`MainWindow`, the keys, the footer); `screens/home.slint`,
-`screens/settings.slint`, `screens/power.slint` (one per tab); `components/` (`header.slint` with logo and tab bar,
+`screens/settings.slint`, `screens/power.slint` (one per tab), `screens/pair.slint` (pairing, drawn over the tabs); `components/` (`header.slint` with logo and tab bar,
 `list_row.slint`, `host_card.slint`, `app_tile.slint`; the virtual keyboard and dialogs come in their slices);
 `types.slint` (the structs the bridge fills); `theme.slint` (tokens). Identifiers in Slint and Rust are English.
 
@@ -27,7 +27,7 @@ Drawing layout (`luna/ui/`): `app.slint` only mounts the screens (`MainWindow`, 
 Allowed, top to bottom: `main.rs` → `ui_bridge`, `input`, `adapters`, `config` → `core`. Adapters and input import from
 core only the request and event types. `config.rs` does not import adapters or core: it takes in and returns values.
 
-Inside `core/`: the domain files (`hosts`, `settings`, `power`, `overlay`, and the domains to come, e.g. `network`,
+Inside `core/`: the domain files (`hosts`, `settings`, `power`, `overlay`, `pairing`, `stream`, and the domains to come, e.g. `network`,
 `bluetooth`, `audio`, `display`, `vault`, `toast`) import only `core/types.rs` and `core/nav.rs`; they do not import each other.
 `core/nav.rs` is the coordinator and may call them through `Core` methods; `mod.rs` only composes. The brake enforces the
 imports between domains.
@@ -50,7 +50,7 @@ Whoever produces the effect is the owner; everyone else asks it.
 |---|---|---|
 | screen drawing (Slint) | `ui_bridge/mod.rs` (and the screen files `ui_bridge/home.rs`, `ui_bridge/settings.rs`, `ui_bridge/power.rs`) | the core emits state; the bridge redraws |
 | X11 window (map, top, focus, `_NET_ACTIVE_WINDOW`) | `ui_bridge/mod.rs` | signal from the core via the bridge |
-| Moonlight (`list`, `pair`, `stream`, `quit`) | `adapters/moonlight.rs` | `Command` (allowlist) |
+| Moonlight (`list`, `pair --pin N`, `stream`) | `adapters/moonlight.rs` | `Command` (allowlist) |
 | Wi-Fi (NetworkManager, `org.freedesktop.NetworkManager`) | `adapters/network.rs` | D-Bus (allowlist) |
 | Bluetooth (BlueZ, `org.bluez`) | `adapters/bluetooth.rs` | D-Bus (allowlist) |
 | audio (`pactl -f json`, `wpctl`; absorbs `moon-audio` in slice 15) | `adapters/audio.rs` | `Command` (allowlist) |
@@ -74,7 +74,8 @@ the reason.
 | `ConfigDirty` | `adapters/bluetooth.rs`, `adapters/network.rs` (connection ok), `adapters/audio.rs`, `adapters/display.rs` (pref), `adapters/moonlight.rs` (paired ok) | channel to the loop in `main.rs` | core marks dirty; `adapters/vault.rs` saves (autosave with 3 s debounce, with the password in memory) | `vault.rs` (save) |
 | `OverlayRequested` | `input` (Select+Start held for 2000 ms) | channel to the bridge (`ui_bridge/mod.rs`) | core (turns on the overlay window only while a stream runs) | core |
 | controller connected/disconnected (count) | `input` (gilrs, hotplug) and `adapters/bluetooth.rs` | channel to the bridge (`ui_bridge/mod.rs`) | core (count exposed to the core, policy of slice 14) | core |
-| end of stream | `adapters/moonlight.rs` (process exited) | channel to `main.rs` | core (returns to the app screen, focused on the app that was played) | core |
+| end of stream (`Event::StreamEnded`, `started` false if the process could not start) | `adapters/moonlight.rs` (process exited) | channel to the bridge (`ui_bridge/mod.rs`) | core (returns to the app screen, focused on the app that was played; the bridge shows the window again) | core |
+| PIN made for a pairing and its result (`Event::PairPin`, `Event::PairResult`) | `adapters/moonlight.rs` (pair job) | channel to the bridge (`ui_bridge/mod.rs`) | core (pairing screen: PIN, then paired or failed) | core |
 | hosts and apps read (`Event::Hosts`, `Event::Apps`: conf, mDNS, `serverinfo`, `moonlight list`) | `adapters/moonlight.rs` (fresh read on each request, every 10 s when idle) | channel to the bridge (`ui_bridge/mod.rs`) | core (applies the read; it does not diff); a host chosen asks for its apps | `adapters/moonlight.rs` |
 
 Rule: a signal only wakes up; the state comes from re-reading the owner. The consumer does not trust the signal's
@@ -101,8 +102,13 @@ Not applicable: Luna does not use tmux. The session is `moon-session` on openbox
   Until slice 19, the old path (`moon-start`, Meta+P) keeps working.
 - With `moonlight/conf.tar.enc` on the pendrive, the password screen comes before network and hosts. With no network
   within 10 s (config), it opens Wi-Fi (skippable) and then Home.
-- Stream: the Luna window hides (`run_event_loop_until_quit`) and reappears focused on the app when the `moonlight`
-  process ends. The overlay is opaque; the stream keeps running behind it.
+- Pair: Accept on an unpaired host opens the PIN screen. The owner makes a 4-digit PIN and runs `moonlight pair <host>
+  --pin N`; the Moonlight window opens over Luna. When it exits, `srvcert` is read again: paired (ConfigDirty) or failed.
+- Stream: the Luna window is minimized (the bridge; the loop is `run_event_loop_until_quit`, so it runs until quit) and
+  restored, focused on the app, when the `moonlight` process ends. Minimized, not unmapped: on X11 an unmapped window came back
+  at its old size with the fullscreen flag kept, and a minimized one keeps both. While the stream runs the core takes no
+  controls (Moonlight has them). The overlay is opaque; the stream keeps running behind it. Moonlight's output goes to
+  `/tmp/moonlight.log`.
 - Power off: saves if there is a password in memory, then asks logind for `PowerOff`.
 
 ## Agent adapters
@@ -137,6 +143,7 @@ Hard requirement of the vault (decided by Rafael on 26/11, epic 4):
 
 ## Language and contracts
 
+- Pairing screen (`ui/screens/pair.slint`) is modal: it covers the tabs. While it waits for the PC it takes no controls; Accept or Back closes it after the result.
 - Code, identifiers and comments in English (project standard). Slint identifiers too: no pt-BR names in `luna/`.
 - Repo docs (`ARCH.md`, `README.md`) are in English. Declared exception: `BACKLOG.md` stays in pt-BR (agent control,
   harness rule); it is not repo documentation.
@@ -144,7 +151,8 @@ Hard requirement of the vault (decided by Rafael on 26/11, epic 4):
   `i18n/pt_BR/LC_MESSAGES/luna.po`. No text originates in Rust.
 - External contracts stay as strings and do not change without migration: config keys (`moonlight_bin`,
   `moonlight_conf`, `renderer`, `gamepadmouse`, `backgroundgamepad`), environment variables (`LUNA_CONFIG`, `LUNA_DEBUG_OVERLAY`, `MOON_USB`,
-  `MOON_ROOT`, `MOON_ISO_DATA`), format labels (`Salted__`, `srvcert`, `hostname`, `hosts`).
+  `MOON_ROOT`, `MOON_ISO_DATA`), format labels (`Salted__`, `srvcert`, `hostname`, `hosts`), Moonlight arguments
+  (`list <host> --csv`, `pair <host> --pin N`, `stream <host> <app>`).
 
 ## Known debts
 

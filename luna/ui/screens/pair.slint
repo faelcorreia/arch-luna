@@ -1,0 +1,76 @@
+import { Theme } from "../theme.slint";
+
+// Pairing: the PIN is typed on the PC, and the Moonlight window (on top of this one) waits for it.
+// Phase 1 waiting (PIN, or "Preparing" until the owner has it), 2 paired, 3 failed (Core::PairState).
+// The shell draws it only while the pair state is not 0.
+export component Pair inherits Rectangle {
+    in property <int> phase: 1;
+    in property <string> host;
+    in property <string> pin;
+    background: Theme.background-top;
+
+    VerticalLayout {
+        padding: 48px * Theme.scale;
+        spacing: 24px * Theme.scale;
+        alignment: center;
+
+        Text {
+            text: @tr("Pair this host");
+            color: Theme.shadow;
+            font-size: 24px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: host;
+            color: Theme.moon;
+            font-size: 40px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+        if phase == 1: Text {
+            text: @tr("Type this PIN on the PC:");
+            color: Theme.moon;
+            font-size: 32px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+        if phase == 1: Text {
+            text: pin == "" ? @tr("Preparing the PIN…") : pin;
+            color: Theme.glow;
+            font-size: 96px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+        if phase == 1: Text {
+            text: @tr("Confirm in the Moonlight window.");
+            color: Theme.shadow;
+            font-size: 24px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+        if phase == 2: Text {
+            text: @tr("Paired successfully.");
+            color: Theme.moon;
+            font-size: 32px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+        if phase == 3: Text {
+            text: @tr("Pairing failed. Check the PIN on the PC and try again.");
+            color: Theme.moon;
+            font-size: 32px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        if phase == 2 || phase == 3: Text {
+            text: @tr("Enter: continue");
+            color: Theme.shadow;
+            font-size: 22px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+    }
+}

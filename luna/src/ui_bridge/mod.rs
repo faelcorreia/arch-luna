@@ -1,8 +1,10 @@
 //! Drawing bridge: the only module that imports slint. Draws the core state and turns screen and input
-//! events into intents. No system I/O and no business rules. One file per screen: `home`, `settings`, `power`;
-//! this file holds the shell (window, tab bar and focus), the input wiring and the language switch.
+//! events into intents. No system I/O and no business rules. One file per screen: `home`, `settings`, `power`,
+//! `pair`; this file holds the shell (window, tab bar and focus), the input wiring, the language switch and the
+//! window itself (minimized while a stream runs).
 
 mod home;
+mod pair;
 mod power;
 mod settings;
 
@@ -22,6 +24,8 @@ struct Bridge {
     applied_lang: RefCell<String>,
     armed_tx: Sender<bool>,
     armed_sent: Cell<bool>,
+    /// The window is minimized because a stream runs.
+    minimized: Cell<bool>,
 }
 
 impl Bridge {
@@ -34,7 +38,8 @@ impl Bridge {
         self.sync(w);
     }
 
-    /// Mirrors the core on screen and tells input if the overlay arm state changed.
+    /// Mirrors the core on screen, tells input if the overlay arm state changed, and minimizes the window while a
+    /// stream runs (Moonlight has the screen) and restores it when the stream ends.
     fn sync(&self, w: &MainWindow) {
         let core = self.core.borrow();
         draw(w, &core, &self.applied_lang);
@@ -43,12 +48,20 @@ impl Bridge {
             self.armed_sent.set(armed);
             let _ = self.armed_tx.send(armed);
         }
+        let streaming = core.playing().is_some();
+        if streaming != self.minimized.get() {
+            self.minimized.set(streaming);
+            // Minimized, not unmapped: on X11 a window that was unmapped came back at its old size while the
+            // fullscreen flag stayed on, and a minimized one keeps both.
+            w.window().set_minimized(streaming);
+        }
     }
 }
 
 /// Runs the window until it closes. `renderer` is `auto|femtovg|software` (`auto` lets Slint choose).
 /// Gamepad events arrive through `link` and owner events through `events`; a timer drains both on the UI
-/// thread, like the keyboard.
+/// thread, like the keyboard. The loop runs until quit, not until the last window closes, so it keeps going
+/// while the window is minimized for a stream.
 pub fn run(
     core: Core,
     renderer: &str,
@@ -61,6 +74,10 @@ pub fn run(
     }
     let window = MainWindow::new()?;
     window.window().set_fullscreen(true);
+    window.window().on_close_requested(|| {
+        let _ = slint::quit_event_loop();
+        slint::CloseRequestResponse::HideWindow
+    });
 
     let bridge = Rc::new(Bridge {
         core: RefCell::new(core),
@@ -68,6 +85,7 @@ pub fn run(
         applied_lang: RefCell::new(String::new()),
         armed_tx: link.armed,
         armed_sent: Cell::new(false),
+        minimized: Cell::new(false),
     });
     bridge.sync(&window);
 
@@ -104,7 +122,8 @@ pub fn run(
         });
     }
 
-    window.run()
+    window.show()?;
+    slint::run_event_loop_until_quit()
 }
 
 /// Mirrors the core state into Slint properties: the shell first, then each screen, then the language.
@@ -116,6 +135,7 @@ fn draw(w: &MainWindow, core: &Core, applied_lang: &RefCell<String>) {
         Focus::Item(i) => i as i32,
     });
     home::draw(w, core);
+    pair::draw(w, core);
     settings::draw(w, core);
     power::draw(w, core);
 

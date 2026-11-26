@@ -179,6 +179,8 @@ vsync=true
 capturesyskeys=0
 language=19
 defaultver=2
+gamepadmouse=false
+backgroundgamepad=false
 EOF
 cat > $A/root/.config/openbox/rc.xml <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>

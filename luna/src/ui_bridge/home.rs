@@ -34,4 +34,5 @@ pub fn draw(w: &MainWindow, core: &Core) {
         AppsState::Unreachable => 3,
         AppsState::Failed => 4,
     });
+    w.set_stream_failed(core.stream_failed());
 }

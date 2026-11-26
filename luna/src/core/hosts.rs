@@ -1,7 +1,7 @@
 //! Hosts and apps on the Home screen: the host cards, the apps grid of the chosen host, and the answers of the
 //! owners. Imports only `types`; focus and item counts are `Core` methods from `nav`.
 
-use super::types::{Action, App, AppsError, Event, Focus, Host, Request};
+use super::types::{Action, App, AppsError, Focus, Host, Request};
 use super::Core;
 
 /// Apps per row of the grid. Slint draws the grid with the row and column the core gives.
@@ -36,49 +36,49 @@ impl Core {
         self.apps_state
     }
 
-    /// Applies the result of an effect owner and returns the requests it generated.
-    pub fn apply_event(&mut self, event: Event) -> Vec<Request> {
+    /// Applies the hosts read of the owner (a fresh read, not a diff). The first paired and online host is
+    /// chosen when no host is chosen yet.
+    pub(super) fn apply_hosts(&mut self, hosts: Vec<Host>) -> Vec<Request> {
         let mut requests = Vec::new();
-        match event {
-            Event::Hosts(hosts) => {
-                let had_items = self.item_count() > 0;
-                self.hosts = hosts;
-                if !had_items && self.focus == Focus::Tabs && self.item_count() > 0 {
-                    self.focus = Focus::Item(0);
-                }
-                let kept = self.selected.as_deref().is_some_and(|a| self.hosts.iter().any(|h| h.address == a));
-                if !kept {
-                    self.selected = None;
-                    self.apps.clear();
-                    self.apps_state = AppsState::Idle;
-                    // First host that is paired and online: its apps show without a key press.
-                    if let Some(h) = self.hosts.iter().find(|h| h.paired && h.online) {
-                        requests.push(self.choose_host(h.address.clone()));
-                    }
-                }
-                self.clamp_focus();
-            }
-            Event::Apps { address, result } => {
-                if self.selected.as_deref() != Some(address.as_str()) {
-                    return requests; // answer for a host that is no longer chosen
-                }
-                match result {
-                    Ok(apps) => {
-                        self.apps = apps;
-                        self.apps_state = AppsState::Ready;
-                    }
-                    Err(AppsError::Unreachable) => {
-                        self.apps.clear();
-                        self.apps_state = AppsState::Unreachable;
-                    }
-                    Err(AppsError::Failed) => {
-                        self.apps.clear();
-                        self.apps_state = AppsState::Failed;
-                    }
-                }
+        let had_items = self.item_count() > 0;
+        self.hosts = hosts;
+        if !had_items && self.focus == Focus::Tabs && self.item_count() > 0 {
+            self.focus = Focus::Item(0);
+        }
+        let kept = self.selected.as_deref().is_some_and(|a| self.hosts.iter().any(|h| h.address == a));
+        if !kept {
+            self.selected = None;
+            self.apps.clear();
+            self.apps_state = AppsState::Idle;
+            // First host that is paired and online: its apps show without a key press.
+            if let Some(h) = self.hosts.iter().find(|h| h.paired && h.online) {
+                requests.push(self.choose_host(h.address.clone()));
             }
         }
+        self.clamp_focus();
         requests
+    }
+
+    /// Applies the apps of a host. An answer for a host that is no longer chosen is ignored.
+    pub(super) fn apply_apps(&mut self, address: String, result: Result<Vec<App>, AppsError>) -> Vec<Request> {
+        if self.selected.as_deref() != Some(address.as_str()) {
+            return Vec::new();
+        }
+        match result {
+            Ok(apps) => {
+                self.apps = apps;
+                self.apps_state = AppsState::Ready;
+            }
+            Err(AppsError::Unreachable) => {
+                self.apps.clear();
+                self.apps_state = AppsState::Unreachable;
+            }
+            Err(AppsError::Failed) => {
+                self.apps.clear();
+                self.apps_state = AppsState::Failed;
+            }
+        }
+        Vec::new()
     }
 
     /// Home: host cards in a row (items `0..hosts`), then the apps grid (items `hosts..`, `APP_COLUMNS` wide).
@@ -126,7 +126,7 @@ impl Core {
                 }
             }
             Action::Accept => {
-                // Apps launch with the stream (slice 10); for now only a host can be chosen.
+                // Only a paired host gets here (nav sends unpaired hosts to pairing, apps to the stream).
                 if i < hosts {
                     let address = self.hosts[i].address.clone();
                     return vec![self.choose_host(address)];
@@ -148,6 +148,7 @@ impl Core {
 
 #[cfg(test)]
 mod tests {
+    use super::super::types::Event;
     use super::*;
 
     fn host(name: &str, addr: &str, paired: bool, online: bool) -> Host {
