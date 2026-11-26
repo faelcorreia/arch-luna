@@ -41,6 +41,7 @@ alsa-ucm-conf
 ttf-dejavu
 fontconfig
 curl
+openssl
 mkinitcpio-nfs-utils
 grub
 bluez
@@ -76,6 +77,24 @@ done
 echo "KEYMAP=br-abnt2" > $A/etc/vconsole.conf
 cat > $A/usr/local/bin/moon-start <<MS
 #!/bin/bash
+# restaura a configuracao cifrada do pendrive (uma vez por boot); falha nunca impede o Moonlight
+R=\${MOON_ROOT:-/}; RUN=\${MOON_RUN:-/run}
+if [ ! -e \$RUN/moon-cfg-done ]; then
+  touch \$RUN/moon-cfg-done
+  U=\$(moon-usb up 2>/dev/null) && [ -f \$U/moonlight/conf.tar.enc ] && {
+    for i in 1 2 3; do
+      printf 'Senha da configuracao (Enter pula): '; read -rs p; echo
+      [ -n "\$p" ] || break
+      if openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in \$U/moonlight/conf.tar.enc -out \$RUN/moon-conf.tar -pass fd:3 3<<<"\$p" 2>/dev/null && tar -tf \$RUN/moon-conf.tar >/dev/null 2>&1; then
+        tar -C \$R -xf \$RUN/moon-conf.tar; nmcli connection reload 2>/dev/null; systemctl restart bluetooth.service 2>/dev/null
+        (umask 077; printf '%s' "\$p" > \$RUN/moon-pass)
+        echo "Configuracao restaurada."; break
+      fi
+      echo "Senha errada."
+    done
+  }
+  p=; rm -f \$RUN/moon-conf.tar; moon-usb down 2>/dev/null
+fi
 for i in \$(seq 1 10); do nmcli -t -f STATE g | grep -q '^connected' && break; sleep 1; done
 if ! nmcli -t -f STATE g | grep -q '^connected'; then clear; echo "Sem rede. Conecte no Wi-Fi (Activate a connection):"; sleep 2; nmtui; fi
 export QT_QPA_PLATFORM=xcb
@@ -189,6 +208,23 @@ while :; do
   sleep 3
 done
 EOF
+cat > $A/usr/local/bin/moon-usb <<'EOF'
+#!/bin/bash
+# moon-usb up|down: monta a particao Ventoy (a que tem a ISO) em /mnt/usb; up imprime o ponto de montagem.
+# MOON_USB=<dir> pula a busca (teste).
+case $1 in
+  up)
+    [ -n "${MOON_USB:-}" ] && { echo "$MOON_USB"; exit 0; }
+    for d in $(blkid -t LABEL=Ventoy -o device); do
+      mkdir -p /mnt/usb; mount "$d" /mnt/usb 2>/dev/null || continue
+      if ls /mnt/usb/archlinux-moonlight*.iso /mnt/usb/archlinux-baseline*.iso >/dev/null 2>&1; then echo /mnt/usb; exit 0; fi
+      umount /mnt/usb
+    done
+    exit 1 ;;
+  down) [ -n "${MOON_USB:-}" ] || umount /mnt/usb 2>/dev/null; sync ;;
+  *) echo "uso: moon-usb up|down" >&2; exit 2 ;;
+esac
+EOF
 cat > $A/usr/local/bin/moon-diag <<'EOF'
 #!/bin/bash
 # Coleta diagnostico e salva no pendrive Ventoy (o que tem a ISO), alem de /tmp/diag.txt
@@ -204,12 +240,38 @@ f=/tmp/diag.txt
   echo "== moonlight.log"; tail -60 /tmp/moonlight.log
   echo "== openbox.log"; cat /tmp/openbox.log
 } > $f 2>&1
-for d in $(blkid -t LABEL=Ventoy -o device); do
-  mkdir -p /mnt/usb; mount "$d" /mnt/usb 2>/dev/null || continue
-  if ls /mnt/usb/archlinux-moonlight*.iso /mnt/usb/archlinux-baseline*.iso >/dev/null 2>&1; then cp $f /mnt/usb/diag.txt; sync; umount /mnt/usb; echo "Salvo no pendrive: diag.txt"; sleep 3; exit; fi
-  umount /mnt/usb
-done
+if U=$(moon-usb up); then cp $f $U/diag.txt; moon-usb down; echo "Salvo no pendrive: diag.txt"; sleep 3; exit; fi
 echo "Pendrive nao encontrado; arquivo em $f"; sleep 5
+EOF
+cat > $A/usr/local/bin/moon-save <<'EOF'
+#!/bin/bash
+# moon-save [auto]: grava a configuracao cifrada em moonlight/conf.tar.enc no pendrive (ver README).
+# Senha em memoria (/run/moon-pass, dada no boot); sem ela: conf existente pede a senha atual, sem conf pede nova 2x.
+# auto (Fechar/Desligar): sem senha em memoria pula em silencio, sem rofi. MOON_ROOT/MOON_RUN/MOON_USB: caminhos (teste).
+umask 077
+R=${MOON_ROOT:-/}; P=${MOON_RUN:-/run}/moon-pass
+[ "${1:-}" = auto ] && [ ! -s "$P" ] && exit 0
+U=$(moon-usb up) || { echo "Pendrive nao encontrado"; exit 1; }
+trap 'moon-usb down' EXIT
+d=$U/moonlight; c=$d/conf.tar.enc; t=$d/conf.tar.enc.tmp
+if [ -s "$P" ]; then pw=$(cat "$P")
+elif [ -f "$c" ]; then
+  pw=$(rofi -dmenu -password -lines 0 -p "Senha atual" -normal-window </dev/null) || { echo "Cancelado"; exit 1; }
+  ( set -o pipefail; openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in "$c" -pass fd:3 3<<<"$pw" 2>/dev/null | tar -t >/dev/null ) \
+    || { echo "Senha atual errada; nada gravado"; exit 1; }
+else
+  pw=$(rofi -dmenu -password -lines 0 -p "Nova senha" -normal-window </dev/null) || { echo "Cancelado"; exit 1; }
+  p2=$(rofi -dmenu -password -lines 0 -p "Repita a senha" -normal-window </dev/null) || { echo "Cancelado"; exit 1; }
+  [ -n "$pw" ] && [ "$pw" = "$p2" ] || { echo "Senhas diferentes ou vazias"; exit 1; }
+fi
+mkdir -p "$d"
+tar -C "$R" -cf - etc/NetworkManager/system-connections "root/.config/Moonlight Game Streaming Project" var/lib/bluetooth 2>/dev/null \
+  | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass fd:3 -out "$t" 3<<<"$pw" || { rm -f "$t"; echo "Falhou ao cifrar"; exit 1; }
+sync
+[ -f "$c" ] && cp -f "$c" "$c.bak"
+mv -f "$t" "$c" && sync
+printf '%s' "$pw" > "$P"
+echo "Configuracao salva no pendrive"
 EOF
 cat > $A/usr/local/bin/moon-tui <<'EOF'
 #!/bin/bash
@@ -294,20 +356,22 @@ bt() {
   esac
 }
 while :; do
-  o=$(pick "Moonlight" "Audio" "Tela / HDMI" "Wi-Fi" "Bluetooth" "Diagnostico (salva no pendrive)" "Fechar Moonlight" "Desligar") || exit 0
+  o=$(pick "Moonlight" "Audio" "Tela / HDMI" "Wi-Fi" "Bluetooth" "Salvar configuracao" "Diagnostico (salva no pendrive)" "Fechar Moonlight" "Desligar") || exit 0
   case $o in
     Audio) audio ;; "Tela / HDMI") tela ;; Wi-Fi) xterm -fa DejaVuSansMono -fs 16 -e nmtui ;; Bluetooth) bt ;;
+    "Salvar configuracao") msg "$(moon-save 2>&1)" ;;
     Diag*) msg "$(moon-diag)" ;;
-    "Fechar Moonlight") pkill moonlight; exit 0 ;; Desligar) systemctl poweroff ;;
+    "Fechar Moonlight") r=$(moon-save auto 2>&1) || msg "Config nao salva: $r"; pkill moonlight; exit 0 ;;
+    Desligar) r=$(moon-save auto 2>&1) || msg "Config nao salva: $r"; systemctl poweroff ;;
   esac
 done
 EOF
-chmod +x $A/usr/local/bin/moon-audio $A/usr/local/bin/moon-diag $A/usr/local/bin/moon-tui $A/usr/local/bin/moon-display $A/usr/local/bin/moon-session
+chmod +x $A/usr/local/bin/moon-audio $A/usr/local/bin/moon-diag $A/usr/local/bin/moon-tui $A/usr/local/bin/moon-display $A/usr/local/bin/moon-session $A/usr/local/bin/moon-usb $A/usr/local/bin/moon-save
 cat > $A/root/.bash_profile <<BP
 [ "\$(tty)" = "/dev/tty1" ] && moon-start
 BP
 grep -q 'moon-start\|bash_profile' profiledef.sh || true
-sed -i "s|^file_permissions=(|file_permissions=(\n  [\"/usr/local/bin/moon-start\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-session\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-display\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-tui\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-diag\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-audio\"]=\"0:0:755\"|" profiledef.sh
+sed -i "s|^file_permissions=(|file_permissions=(\n  [\"/usr/local/bin/moon-start\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-session\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-display\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-tui\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-diag\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-audio\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-usb\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-save\"]=\"0:0:755\"|" profiledef.sh
 [ "${FAST:-0}" = 1 ] && sed -i "s/^airootfs_image_tool_options=.*/airootfs_image_tool_options=('-zlz4')/" profiledef.sh
 sed -i 's|^iso_name=.*|iso_name="archlinux-moonlight"|; s|^iso_label=.*|iso_label="MOONLIGHT_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"|; s|^iso_application=.*|iso_application="Moonlight live (Arch Linux)"|' profiledef.sh
 grep -n '^iso_\|bootmodes\|file_permissions' profiledef.sh

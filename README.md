@@ -63,6 +63,19 @@ O desenho em X11 (e não Wayland/`cage`) é justamente porque o `cage` não espe
 brilho (`XF86MonBrightness*`) vai para o `brightnessctl`. Funcionam com o Moonlight em tela cheia.
 
 **Menu (Meta+P, tecla Menu ou Ctrl+Alt+M):** abre o `moon-tui` (rofi, em janela comum): Áudio (saída, perfil HDMI, volume), Tela/HDMI (espelhar, estender, só uma saída), Wi-Fi (`nmtui`), Bluetooth (conectar/parear), fechar e desligar. Abre como janela, sem depender de grab do Moonlight. Se o teclado estiver preso pelo Moonlight, Ctrl+Alt+Shift+Z solta.
+**Configuração salva (cifrada):** Wi-Fi, pareamentos do Moonlight e Bluetooth ficam em `moonlight/conf.tar.enc`
+na partição Ventoy (a que tem a ISO), cifrados com AES-256 e PBKDF2 (600 mil iterações). No boot, `moon-start`
+pede a senha (3 tentativas; Enter vazio pula). Ao Desligar e ao Fechar Moonlight grava só se a senha do boot
+estiver em memória; senão pula em silêncio. A opção "Salvar configuração" do menu sempre pede senha quando
+não há a do boot: a atual (conferida antes de gravar) se já existe configuração, ou uma nova (duas vezes) na primeira vez.
+Cada gravação passa pelo `.tmp` e guarda a versão anterior em `conf.tar.enc.bak`. Texto claro nunca vai para o pendrive.
+Senha esquecida = configuração perdida (não há recuperação). Não vale no PXE, que não tem pendrive.
+Para abrir no PC (numa pasta vazia):
+
+```
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in conf.tar.enc | tar t    # lista; use tar x para extrair
+```
+
 Bluetooth > Parear: a busca roda em segundo plano (60s) e a lista abre na hora; "Atualizar lista" relê os aparelhos. Só aparecem aparelhos com nome; "Mostrar também sem nome" fica no fim. Cada comando do `bluetoothctl` tem tempo limite (pareamento 30s, conexão 15s); falha mostra a mensagem e volta ao menu.
 
 **Moonlight (padrões):** pt-BR, 4K 60 fps, HEVC, 150 Mbps, frame pacing ligado, `capturesyskeys=0` (o grab não engole teclas de sistema, como volume e brilho) (`Moonlight.conf` em `iso/build.sh`).
