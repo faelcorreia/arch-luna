@@ -16,6 +16,9 @@ pub fn button_action(b: Button) -> Option<Action> {
         Button::LeftTrigger => Action::TabPrev,
         Button::RightTrigger => Action::TabNext,
         Button::Start => Action::Menu,
+        // Only the virtual keyboard uses these: X a space, Y upper case.
+        Button::West => Action::Space,
+        Button::North => Action::Shift,
         _ => return None,
     })
 }
@@ -53,6 +56,8 @@ mod tests {
         assert_eq!(button_action(Button::RightTrigger), Some(Action::TabNext));
         assert_eq!(button_action(Button::Start), Some(Action::Menu));
         assert_eq!(button_action(Button::DPadDown), Some(Action::Down));
+        assert_eq!(button_action(Button::West), Some(Action::Space));
+        assert_eq!(button_action(Button::North), Some(Action::Shift));
     }
 
     #[test]

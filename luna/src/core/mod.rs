@@ -5,7 +5,9 @@
 //! `pairing` (PIN screen), `stream` (play, return). `types` holds what crosses the boundary.
 //! This file only composes: the state and its constructor.
 
+mod address;
 mod hosts;
+mod keyboard;
 mod nav;
 mod overlay;
 mod pairing;
@@ -15,6 +17,7 @@ mod stream;
 mod types;
 
 pub use hosts::{AppsState, APP_COLUMNS};
+pub use keyboard::{Key, KeyKind, Mode, Purpose};
 pub use pairing::PairState;
 pub use types::{Action, App, AppsError, Event, Focus, Host, Request};
 
@@ -39,6 +42,8 @@ pub struct Core {
     apps_state: AppsState,
     pairing: PairState,
     config_dirty: bool,
+    /// The virtual keyboard, while it is open (it takes the controls, like the pairing screen).
+    keyboard: Option<keyboard::Keyboard>,
 }
 
 impl Core {
@@ -60,6 +65,7 @@ impl Core {
             apps_state: AppsState::Idle,
             pairing: PairState::Idle,
             config_dirty: false,
+            keyboard: None,
         }
     }
 }

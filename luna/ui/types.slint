@@ -11,3 +11,14 @@ export struct AppItem {
     row: int,
     col: int,
 }
+
+// One key of the virtual keyboard: `kind` is Core::KeyKind (see ui/components/keyboard.slint), `label` only for a
+// character; the grid is 20 columns (`col`, `span`) and `row` (0 is the top).
+export struct KeyItem {
+    kind: int,
+    label: string,
+    row: int,
+    col: int,
+    span: int,
+    focused: bool,
+}

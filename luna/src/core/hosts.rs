@@ -1,7 +1,7 @@
 //! Hosts and apps on the Home screen: the host cards, the apps grid of the chosen host, and the answers of the
 //! owners. Imports only `types`; focus and item counts are `Core` methods from `nav`.
 
-use super::types::{Action, App, AppsError, Focus, Host, Request};
+use super::types::{Action, App, AppsError, Focus, Host, Request, Tab};
 use super::Core;
 
 /// Apps per row of the grid. Slint draws the grid with the row and column the core gives.
@@ -32,6 +32,11 @@ impl Core {
         &self.apps
     }
 
+    /// Items of the host row on Home: one card per host, then the "Add host by IP" card (the last one).
+    pub(super) fn home_row(&self) -> usize {
+        self.hosts.len() + 1
+    }
+
     pub fn apps_state(&self) -> AppsState {
         self.apps_state
     }
@@ -40,9 +45,10 @@ impl Core {
     /// chosen when no host is chosen yet.
     pub(super) fn apply_hosts(&mut self, hosts: Vec<Host>) -> Vec<Request> {
         let mut requests = Vec::new();
-        let had_items = self.item_count() > 0;
+        // The first hosts on Home, with the focus on the tab bar, move the focus to the first host.
+        let first = self.tab == Tab::Home && self.hosts.is_empty() && self.focus == Focus::Tabs;
         self.hosts = hosts;
-        if !had_items && self.focus == Focus::Tabs && self.item_count() > 0 {
+        if first && !self.hosts.is_empty() {
             self.focus = Focus::Item(0);
         }
         let kept = self.selected.as_deref().is_some_and(|a| self.hosts.iter().any(|h| h.address == a));
@@ -81,54 +87,50 @@ impl Core {
         Vec::new()
     }
 
-    /// Home: host cards in a row (items `0..hosts`), then the apps grid (items `hosts..`, `APP_COLUMNS` wide).
+    /// Home: the host row (items `0..home_row`: host cards, then the add card), then the apps grid (items
+    /// `home_row..`, `APP_COLUMNS` wide).
     pub(super) fn apply_on_home(&mut self, i: usize, action: Action) -> Vec<Request> {
-        let hosts = self.hosts.len();
+        let row = self.home_row();
         let apps = self.apps.len();
         match action {
             Action::Up => {
-                if i < hosts {
+                if i < row {
                     self.focus = Focus::Tabs;
                 } else {
-                    let k = i - hosts;
-                    self.focus = if k >= APP_COLUMNS {
-                        Focus::Item(i - APP_COLUMNS)
-                    } else if hosts > 0 {
-                        Focus::Item(k.min(hosts - 1))
-                    } else {
-                        Focus::Tabs
-                    };
+                    let k = i - row;
+                    self.focus = if k >= APP_COLUMNS { Focus::Item(i - APP_COLUMNS) } else { Focus::Item(k.min(row - 1)) };
                 }
             }
             Action::Down => {
-                if i < hosts {
+                if i < row {
                     if apps > 0 {
-                        self.focus = Focus::Item(hosts);
+                        self.focus = Focus::Item(row);
                     }
-                } else if i - hosts + APP_COLUMNS < apps {
+                } else if i - row + APP_COLUMNS < apps {
                     self.focus = Focus::Item(i + APP_COLUMNS);
                 }
             }
             Action::Left => {
-                let can = if i < hosts { i > 0 } else { (i - hosts) % APP_COLUMNS != 0 };
+                let can = if i < row { i > 0 } else { (i - row) % APP_COLUMNS != 0 };
                 if can {
                     self.focus = Focus::Item(i - 1);
                 }
             }
             Action::Right => {
-                let can = if i < hosts {
-                    i + 1 < hosts
+                let can = if i < row {
+                    i + 1 < row
                 } else {
-                    (i - hosts) % APP_COLUMNS != APP_COLUMNS - 1 && i + 1 < hosts + apps
+                    (i - row) % APP_COLUMNS != APP_COLUMNS - 1 && i + 1 < row + apps
                 };
                 if can {
                     self.focus = Focus::Item(i + 1);
                 }
             }
             Action::Accept => {
-                // Only a paired host gets here (nav sends unpaired hosts to pairing, apps to the stream).
-                if i < hosts {
-                    let address = self.hosts[i].address.clone();
+                // Only a paired host gets here (nav sends unpaired hosts to pairing, the add card to the
+                // keyboard, apps to the stream).
+                if let Some(host) = self.hosts.get(i) {
+                    let address = host.address.clone();
                     return vec![self.choose_host(address)];
                 }
             }
@@ -206,16 +208,16 @@ mod tests {
     #[test]
     fn grid_moves_by_row_and_stays_inside_the_row() {
         let mut c = home_with_apps();
-        c.apply(Action::Down); // host 0 -> first app (item 2)
-        assert_eq!(c.focus(), Focus::Item(2));
-        c.apply(Action::Left);
-        assert_eq!(c.focus(), Focus::Item(2), "left of the first column stays");
-        c.apply(Action::Down); // 2 -> 6 (the second row, first column)
-        assert_eq!(c.focus(), Focus::Item(6));
-        c.apply(Action::Right);
-        assert_eq!(c.focus(), Focus::Item(7));
-        c.apply(Action::Up); // back to the first row
+        c.apply(Action::Down); // host 0 -> first app (item 3, after the add card)
         assert_eq!(c.focus(), Focus::Item(3));
+        c.apply(Action::Left);
+        assert_eq!(c.focus(), Focus::Item(3), "left of the first column stays");
+        c.apply(Action::Down); // 3 -> 7 (the second row, first column)
+        assert_eq!(c.focus(), Focus::Item(7));
+        c.apply(Action::Right);
+        assert_eq!(c.focus(), Focus::Item(8));
+        c.apply(Action::Up); // back to the first row
+        assert_eq!(c.focus(), Focus::Item(4));
         c.apply(Action::Up); // first row, column 1: the host in that position (host 1)
         assert_eq!(c.focus(), Focus::Item(1));
         c.apply(Action::Up);
@@ -229,9 +231,9 @@ mod tests {
         c.apply(Action::Right);
         c.apply(Action::Right);
         c.apply(Action::Right); // column 3 is the last one of the row
-        assert_eq!(c.focus(), Focus::Item(5));
-        c.apply(Action::Down); // 5 + 4 = 9 is past the 6 apps
-        assert_eq!(c.focus(), Focus::Item(5));
+        assert_eq!(c.focus(), Focus::Item(6));
+        c.apply(Action::Down); // 6 + 4 = 10 is past the 6 apps
+        assert_eq!(c.focus(), Focus::Item(6));
     }
 
     #[test]
@@ -241,9 +243,9 @@ mod tests {
         c.apply(Action::Right);
         c.apply(Action::Right);
         c.apply(Action::Right);
-        assert_eq!(c.focus(), Focus::Item(5));
+        assert_eq!(c.focus(), Focus::Item(6));
         c.apply_event(Event::Hosts(vec![]));
-        assert_eq!((c.focus(), c.selected()), (Focus::Tabs, None));
+        assert_eq!((c.focus(), c.selected()), (Focus::Item(0), None), "only the add card is left");
         assert!(c.apps().is_empty());
     }
 }

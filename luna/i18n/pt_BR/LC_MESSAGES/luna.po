@@ -97,3 +97,42 @@ msgstr "A: sim, B: não"
 
 msgid "The PC did not respond."
 msgstr "O PC não respondeu."
+
+msgid "Add host by IP"
+msgstr "Adicionar host por IP"
+
+msgid "IP or name"
+msgstr "IP ou nome"
+
+msgid "IP address or host name"
+msgstr "Endereço IP ou nome do host"
+
+msgid "Password"
+msgstr "Senha"
+
+msgid "Not a valid IPv4, IPv6 or host name."
+msgstr "Não é um IPv4, IPv6 ou nome de host válido."
+
+msgid "Space"
+msgstr "Espaço"
+
+msgid "Accents"
+msgstr "Acentos"
+
+msgid "Show"
+msgstr "Mostrar"
+
+msgid "Hide"
+msgstr "Ocultar"
+
+msgid "Delete"
+msgstr "Apagar"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "D-pad: move · A: type · B: delete · X: space · Y: caps · LB/RB: cursor · Start: OK"
+msgstr "Direcional: mover · A: digitar · B: apagar · X: espaço · Y: maiúsculas · LB/RB: cursor · Start: OK"

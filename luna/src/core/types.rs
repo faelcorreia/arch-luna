@@ -13,6 +13,10 @@ pub enum Action {
     TabPrev,
     TabNext,
     Menu,
+    /// X on the gamepad: a space on the virtual keyboard, nothing elsewhere.
+    Space,
+    /// Y on the gamepad: upper case on the virtual keyboard, nothing elsewhere.
+    Shift,
 }
 
 impl Action {

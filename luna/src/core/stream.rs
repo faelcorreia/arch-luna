@@ -32,7 +32,7 @@ impl Core {
         self.stream_failed = !started;
         if let Some(name) = played {
             if let Some(k) = self.apps.iter().position(|a| a.name == name) {
-                self.focus = Focus::Item(self.hosts.len() + k);
+                self.focus = Focus::Item(self.home_row() + k);
             }
         }
         self.clamp_focus();
@@ -82,7 +82,7 @@ mod tests {
         assert!(c.apply(Action::TabNext).is_empty());
         assert!(c.apply(Action::Back).is_empty());
         assert_eq!(c.tab(), Tab::Home);
-        assert_eq!(c.focus(), Focus::Item(2));
+        assert_eq!(c.focus(), Focus::Item(3));
     }
 
     #[test]
@@ -93,7 +93,7 @@ mod tests {
         assert_eq!(c.apply_event(Event::StreamEnded { started: true }), Vec::new());
         assert_eq!(c.playing(), None);
         assert!(!c.overlay_armed());
-        assert_eq!(c.focus(), Focus::Item(2), "focus is back on Steam, the app played");
+        assert_eq!(c.focus(), Focus::Item(3), "focus is back on Steam, the app played (after the host and the add card)");
         assert!(!c.stream_failed());
     }
 

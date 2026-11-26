@@ -1,18 +1,20 @@
 //! Drawing bridge: the only module that imports slint. Draws the core state and turns screen and input
 //! events into intents. No system I/O and no business rules. One file per screen: `home`, `settings`, `power`,
-//! `pair`; this file holds the shell (window, tab bar and focus), the input wiring, the language switch and the
-//! window itself (minimized while a stream runs).
+//! `pair`. This file holds the shell (window, tab bar and focus), the virtual keyboard (shared by the text fields;
+//! it mirrors `Core::keyboard`), the input wiring, the language switch and the window itself (minimized while a
+//! stream runs).
 
 mod home;
 mod pair;
 mod power;
 mod settings;
 
-use crate::core::{Action, Core, Event, Focus, Request};
+use crate::core::{Action, Core, Event, Focus, Key, KeyKind, Mode, Purpose, Request};
 use crate::input::{InputEvent, Link};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::mpsc::{Receiver, Sender};
+use slint::{ModelRc, VecModel};
 use std::time::Duration;
 
 slint::include_modules!();
@@ -93,6 +95,18 @@ pub fn run(
     {
         let bridge = bridge.clone();
         let weak = weak.clone();
+        // Printable text from the physical keyboard goes to the open keyboard (the core ignores it otherwise).
+        window.on_typed(move |text| {
+            let Some(w) = weak.upgrade() else { return };
+            bridge.update(&w, |c| {
+                c.type_text(&text);
+                Vec::new()
+            });
+        });
+    }
+    {
+        let bridge = bridge.clone();
+        let weak = weak.clone();
         window.on_action(move |code| {
             let (Some(action), Some(w)) = (Action::from_code(code), weak.upgrade()) else { return };
             bridge.update(&w, |c| c.apply(action));
@@ -136,6 +150,7 @@ fn draw(w: &MainWindow, core: &Core, applied_lang: &RefCell<String>) {
     });
     home::draw(w, core);
     pair::draw(w, core);
+    draw_keyboard(w, core);
     settings::draw(w, core);
     power::draw(w, core);
 
@@ -146,5 +161,48 @@ fn draw(w: &MainWindow, core: &Core, applied_lang: &RefCell<String>) {
             eprintln!("luna: language {lang}: {e}");
         }
         *applied_lang.borrow_mut() = lang.to_string();
+    }
+}
+
+// Virtual keyboard: the open keyboard, its text around the caret, its keys and the key in focus.
+fn draw_keyboard(w: &MainWindow, core: &Core) {
+    let Some(kb) = core.keyboard() else {
+        w.set_kb_open(false);
+        return;
+    };
+    let (before, after) = kb.display();
+    let keys = kb.keys();
+    w.set_kb_open(true);
+    // The numbers are read by the .slint (`Keyboard.purpose`, `Keyboard.mode`).
+    w.set_kb_purpose(match kb.purpose() {
+        Purpose::AddHost => 0,
+    });
+    w.set_kb_mode(match kb.mode() {
+        Mode::Text => 0,
+        Mode::Password => 1,
+        Mode::Ip => 2,
+    });
+    w.set_kb_before(before.into());
+    w.set_kb_after(after.into());
+    w.set_kb_invalid(kb.invalid());
+    w.set_kb_shown(kb.shown());
+    w.set_kb_focus(kb.focus() as i32);
+    let items: Vec<KeyItem> = keys.iter().enumerate().map(|(i, k)| keyboard_key(k, i == kb.focus())).collect();
+    w.set_kb_keys(ModelRc::new(VecModel::from(items)));
+}
+
+fn keyboard_key(k: &Key, focused: bool) -> KeyItem {
+    // Only a character is text of its own; the other keys are named in the .slint (translated there).
+    let label = match k.kind {
+        KeyKind::Char(c) => c.to_string(),
+        _ => String::new(),
+    };
+    KeyItem {
+        kind: k.kind.code(),
+        label: label.into(),
+        row: k.row as i32,
+        col: k.col as i32,
+        span: k.span as i32,
+        focused,
     }
 }

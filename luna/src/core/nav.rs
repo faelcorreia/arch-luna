@@ -2,6 +2,8 @@
 //! It is the coordinator of the core: the domain files (`hosts`, `settings`, `power`, `pairing`, `stream`)
 //! import only `types` and call back into `nav` through `Core` methods. Results of the owners are routed here.
 
+use super::address;
+use super::keyboard::{Done, Mode, Purpose};
 use super::types::{Action, Event, Focus, Request, Tab};
 use super::Core;
 
@@ -15,10 +17,14 @@ impl Core {
     }
 
     /// Applies an action and returns the effect requests it generated.
-    /// While the pairing screen is open it takes the controls; while a stream runs they belong to Moonlight.
+    /// While the pairing screen is open it takes the controls, and so does the virtual keyboard; while a stream
+    /// runs the controls belong to Moonlight.
     pub fn apply(&mut self, action: Action) -> Vec<Request> {
         if self.pairing_open() {
             return self.apply_pairing(action);
+        }
+        if self.keyboard_open() {
+            return self.apply_keyboard_action(action);
         }
         if self.playing.is_some() {
             return Vec::new();
@@ -45,6 +51,36 @@ impl Core {
             | Event::ConfigDirty => self.apply_pair_event(event),
             Event::StreamEnded { started } => self.apply_stream_ended(started),
         }
+    }
+
+    /// The keyboard takes the controls. Its close is routed here: a confirmed "Add host by IP" with a valid address
+    /// goes on to the pairing; any other confirm keeps the keyboard open, marked invalid.
+    fn apply_keyboard_action(&mut self, action: Action) -> Vec<Request> {
+        let Some(purpose) = self.keyboard().map(|kb| kb.purpose()) else { return Vec::new() };
+        match self.apply_keyboard(action) {
+            None => Vec::new(),
+            Some(Done::Cancel) => {
+                self.close_keyboard();
+                Vec::new()
+            }
+            Some(Done::Confirm(text)) => match purpose {
+                Purpose::AddHost => {
+                    let address = text.trim().to_string();
+                    if address::is_valid(&address) {
+                        self.close_keyboard();
+                        self.start_pairing(address)
+                    } else {
+                        self.mark_keyboard_invalid();
+                        Vec::new()
+                    }
+                }
+            },
+        }
+    }
+
+    /// Opens the virtual keyboard for "Add host by IP" (Accept on the add card).
+    fn open_add_host(&mut self) {
+        self.open_keyboard(Purpose::AddHost, Mode::Ip, address::MAX_LEN);
     }
 
     fn apply_on_tabs(&mut self, action: Action) -> Vec<Request> {
@@ -89,6 +125,11 @@ impl Core {
     fn accept_on_home(&mut self, i: usize) -> Vec<Request> {
         self.stream_failed = false;
         let hosts = self.hosts.len();
+        if i == hosts {
+            // The "Add host by IP" card, the last item of the host row.
+            self.open_add_host();
+            return Vec::new();
+        }
         if i < hosts {
             if !self.hosts[i].paired {
                 let address = self.hosts[i].address.clone();
@@ -96,7 +137,8 @@ impl Core {
             }
             return self.apply_on_home(i, Action::Accept);
         }
-        match self.apps.get(i - hosts).map(|a| a.name.clone()) {
+        let app = i - (hosts + 1);
+        match self.apps.get(app).map(|a| a.name.clone()) {
             Some(app) => self.start_stream(app),
             None => Vec::new(),
         }
@@ -114,7 +156,7 @@ impl Core {
     /// Number of focusable items on the current screen.
     pub(super) fn item_count(&self) -> usize {
         match self.tab {
-            Tab::Home => self.hosts.len() + self.apps.len(),
+            Tab::Home => self.home_row() + self.apps.len(),
             Tab::Settings => 2,
             Tab::Power => 1,
         }
@@ -151,6 +193,7 @@ impl Core {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core::{Host, KeyKind, PairState};
 
     /// Settings with the focus on its first item.
     fn on_settings() -> Core {
@@ -160,12 +203,24 @@ mod tests {
         c
     }
 
+    /// Empty Home with the focus on the add card (its only item).
+    fn on_add_card() -> Core {
+        let mut c = Core::new("pt_BR", 100);
+        c.apply(Action::Down);
+        assert_eq!(c.focus(), Focus::Item(0));
+        c
+    }
+
     #[test]
-    fn empty_home_puts_focus_on_the_tab_bar() {
+    fn empty_home_has_the_add_card_as_its_only_item() {
         let mut c = Core::new("pt_BR", 100);
         assert_eq!(c.focus(), Focus::Tabs);
         c.apply(Action::Down);
-        assert_eq!(c.focus(), Focus::Tabs, "Home without hosts has no focusable item");
+        assert_eq!(c.focus(), Focus::Item(0), "the add card is focusable on an empty Home");
+        c.apply(Action::Right);
+        assert_eq!(c.focus(), Focus::Item(0), "nothing to the right of the add card");
+        c.apply(Action::Up);
+        assert_eq!(c.focus(), Focus::Tabs);
         c.apply(Action::Right);
         assert_eq!(c.tab(), Tab::Settings, "the tab bar still switches tabs");
         assert_eq!(c.focus(), Focus::Tabs, "left/right on the tab bar keeps the focus there");
@@ -182,6 +237,12 @@ mod tests {
         c.apply(Action::Down);
         assert_eq!(c.focus(), Focus::Item(1));
         c.apply(Action::TabPrev);
+        assert_eq!((c.tab(), c.focus()), (Tab::Home, Focus::Item(0)));
+        c.apply(Action::TabPrev);
+        assert_eq!((c.tab(), c.focus()), (Tab::Power, Focus::Item(0)));
+        c.apply(Action::TabNext);
+        assert_eq!(c.tab(), Tab::Home);
+        c.apply(Action::Up);
         assert_eq!((c.tab(), c.focus()), (Tab::Home, Focus::Tabs));
         c.apply(Action::TabPrev);
         assert_eq!((c.tab(), c.focus()), (Tab::Power, Focus::Tabs));
@@ -207,7 +268,7 @@ mod tests {
     fn back_goes_to_home() {
         let mut c = on_settings();
         c.apply(Action::Back);
-        assert_eq!((c.tab(), c.focus()), (Tab::Home, Focus::Tabs));
+        assert_eq!((c.tab(), c.focus()), (Tab::Home, Focus::Item(0)));
     }
 
     #[test]
@@ -215,5 +276,74 @@ mod tests {
         let mut c = Core::new("pt_BR", 100);
         c.apply(Action::TabNext);
         assert_eq!(c.apply(Action::TabPrev), vec![Request::RefreshHosts]);
+    }
+
+    #[test]
+    fn accept_on_the_add_card_opens_the_keyboard_for_an_ip() {
+        let mut c = on_add_card();
+        assert!(c.apply(Action::Accept).is_empty());
+        let kb = c.keyboard().expect("keyboard open");
+        assert_eq!((kb.purpose(), kb.mode()), (Purpose::AddHost, Mode::Ip));
+        assert_eq!(c.apply(Action::Right), Vec::new(), "the keyboard takes the d-pad, not Home");
+        assert_eq!(c.focus(), Focus::Item(0), "Home keeps its focus behind the keyboard");
+    }
+
+    #[test]
+    fn a_valid_address_goes_on_to_pairing() {
+        let mut c = on_add_card();
+        c.apply(Action::Accept);
+        c.type_text("192.168.0.10");
+        let requests = c.apply(Action::Menu);
+        assert_eq!(requests, vec![Request::Pair { address: "192.168.0.10".into() }]);
+        assert!(c.keyboard().is_none(), "the keyboard closes");
+        assert!(matches!(c.pairing(), PairState::Waiting { address, .. } if address == "192.168.0.10"));
+    }
+
+    #[test]
+    fn an_invalid_address_keeps_the_keyboard_open_and_marked() {
+        let mut c = on_add_card();
+        c.apply(Action::Accept);
+        c.type_text("192.168.0.300");
+        assert!(c.apply(Action::Menu).is_empty());
+        let kb = c.keyboard().expect("still open");
+        assert!(kb.invalid());
+        assert_eq!(kb.text(), "192.168.0.300");
+        assert!(c.pairing() == &PairState::Idle);
+        c.type_text("1");
+        assert!(!c.keyboard().unwrap().invalid(), "the next edit clears the mark");
+    }
+
+    #[test]
+    fn cancel_closes_the_keyboard_without_pairing() {
+        let mut c = on_add_card();
+        c.apply(Action::Accept);
+        c.type_text("pc");
+        let cancel = c.keyboard().unwrap().keys().iter().position(|k| k.kind == KeyKind::Cancel).unwrap();
+        for _ in 0..50 {
+            let kb = c.keyboard().unwrap();
+            let (cur, target) = (kb.keys()[kb.focus()], kb.keys()[cancel]);
+            if kb.focus() == cancel {
+                break;
+            }
+            c.apply(if cur.row != target.row {
+                if target.row > cur.row { Action::Down } else { Action::Up }
+            } else if target.col > cur.col {
+                Action::Right
+            } else {
+                Action::Left
+            });
+        }
+        assert_eq!(c.keyboard().unwrap().focus(), cancel, "the cancel key is reachable");
+        assert!(c.apply(Action::Accept).is_empty());
+        assert!(c.keyboard().is_none());
+        assert_eq!(c.pairing(), &PairState::Idle);
+    }
+
+    #[test]
+    fn hosts_arriving_first_take_the_focus_from_the_tab_bar() {
+        let mut c = Core::new("pt_BR", 100);
+        let host = Host { name: "PC".into(), address: "192.0.2.1".into(), paired: false, online: true };
+        c.apply_event(Event::Hosts(vec![host]));
+        assert_eq!(c.focus(), Focus::Item(0));
     }
 }

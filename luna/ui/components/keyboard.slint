@@ -1,0 +1,120 @@
+import { Theme } from "../theme.slint";
+import { KeyItem } from "../types.slint";
+
+// Virtual keyboard, shared by every text field (the host address now; Wi-Fi password, IP/DNS and the vault
+// password later). The core holds the text, the layer and the key in focus; this only draws them.
+// purpose: 0 add host by IP. mode: 0 text, 1 password, 2 IP or name. kind (KeyItem.kind): 0 character, 1 space,
+// 2 abc, 3 123, 4 accents, 5 show/hide, 6 delete, 7 cancel, 8 OK (Core::KeyKind::code). Grid: 20 columns.
+export component Keyboard inherits Rectangle {
+    in property <int> purpose: 0;
+    in property <int> mode: 0;
+    in property <string> before;
+    in property <string> after;
+    in property <bool> invalid: false;
+    in property <bool> shown: false;
+    in property <int> focus-key: 0;
+    in property <[KeyItem]> keys;
+
+    background: Theme.background-top;
+    property <length> unit: (root.width - 64px * Theme.scale) / 20;
+    property <length> row-h: 60px * Theme.scale;
+
+    VerticalLayout {
+        padding: 32px * Theme.scale;
+        spacing: 16px * Theme.scale;
+
+        if purpose == 0: Text {
+            text: @tr("Add host by IP");
+            color: Theme.moon;
+            font-size: 32px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: mode == 1 ? @tr("Password") : @tr("IP address or host name");
+            color: Theme.shadow;
+            font-size: 22px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+        // The field: the text before the caret, a caret, the text after it.
+        Rectangle {
+            height: 68px * Theme.scale;
+            border-radius: 12px;
+            background: Theme.steel;
+            border-width: 3px;
+            border-color: invalid ? Theme.alert : Theme.glow;
+            HorizontalLayout {
+                padding-left: 16px * Theme.scale;
+                alignment: start;
+                spacing: 0px;
+                Text {
+                    text: before;
+                    color: Theme.moon;
+                    font-size: 34px * Theme.scale;
+                    font-family: Theme.font;
+                    vertical-alignment: center;
+                }
+                Rectangle {
+                    width: 3px;
+                    height: 42px * Theme.scale;
+                    background: Theme.glow;
+                }
+                Text {
+                    text: after;
+                    color: Theme.moon;
+                    font-size: 34px * Theme.scale;
+                    font-family: Theme.font;
+                    vertical-alignment: center;
+                }
+            }
+        }
+        if invalid && purpose == 0: Text {
+            text: @tr("Not a valid IPv4, IPv6 or host name.");
+            color: Theme.alert;
+            font-size: 22px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+
+        // The keys: each one placed on the grid by its row, column and span.
+        Rectangle {
+            height: 4 * row-h;
+            for key[i] in keys: Rectangle {
+                x: key.col * root.unit;
+                y: key.row * root.row-h;
+                width: key.span * root.unit - 8px * Theme.scale;
+                height: root.row-h - 8px * Theme.scale;
+                border-radius: 10px;
+                background: key.kind == 8 ? Theme.blue : Theme.steel;
+                border-width: 3px;
+                border-color: focus-key == i ? Theme.glow : Theme.steel;
+                Text {
+                    text: key.kind == 0 ? key.label
+                        : key.kind == 1 ? @tr("Space")
+                        : key.kind == 2 ? "abc"
+                        : key.kind == 3 ? "123"
+                        : key.kind == 4 ? @tr("Accents")
+                        : key.kind == 5 ? (root.shown ? @tr("Hide") : @tr("Show"))
+                        : key.kind == 6 ? @tr("Delete")
+                        : key.kind == 7 ? @tr("Cancel")
+                        : @tr("OK");
+                    color: Theme.moon;
+                    font-size: key.kind == 0 ? 32px * Theme.scale : 22px * Theme.scale;
+                    font-family: Theme.font;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        Text {
+            text: @tr("D-pad: move · A: type · B: delete · X: space · Y: caps · LB/RB: cursor · Start: OK");
+            color: Theme.shadow;
+            font-size: 18px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+}

@@ -1,13 +1,14 @@
 import { Theme } from "theme.slint";
-import { HostItem, AppItem } from "types.slint";
+import { HostItem, AppItem, KeyItem } from "types.slint";
 import { Header } from "components/header.slint";
+import { Keyboard } from "components/keyboard.slint";
 import { Home } from "screens/home.slint";
 import { Settings } from "screens/settings.slint";
 import { Power } from "screens/power.slint";
 import { Pair } from "screens/pair.slint";
 
 export { Theme }
-export { HostItem, AppItem }
+export { HostItem, AppItem, KeyItem }
 
 // Tab order = Core::Tab (0 Home, 1 Settings, 2 Power off). Actions = Core::Action (fixed order).
 // `focus-index` is the item of the screen, or -1 when the focus is on the tab bar.
@@ -31,8 +32,20 @@ export component MainWindow inherits Window {
     in property <int> pair-state: 0;
     in property <string> pair-host;
     in property <string> pair-pin;
+    // The virtual keyboard (Core::Keyboard); drawn over everything while it is open.
+    in property <bool> kb-open: false;
+    in property <int> kb-purpose: 0;
+    in property <int> kb-mode: 0;
+    in property <string> kb-before;
+    in property <string> kb-after;
+    in property <bool> kb-invalid: false;
+    in property <bool> kb-shown: false;
+    in property <int> kb-focus: 0;
+    in property <[KeyItem]> kb-keys;
     // Input action (0 Up, 1 Down, 2 Left, 3 Right, 4 Accept, 5 Back, 6 TabPrev, 7 TabNext, 8 Menu).
     callback action(int);
+    // Printable text typed on a physical keyboard.
+    callback typed(string);
 
     forward-focus: keys;
 
@@ -50,6 +63,9 @@ export component MainWindow inherits Window {
                 if (event.text == Key.Escape) { root.action(5); return accept; }
                 if (event.text == Key.Tab) { root.action(7); return accept; }
                 if (event.text == Key.Backtab) { root.action(6); return accept; }
+                if (event.text == Key.Backspace) { root.action(5); return accept; }
+                // Printable text from a physical keyboard types into the open keyboard (ignored otherwise).
+                if (event.text != "") { root.typed(event.text); return accept; }
                 reject
             }
         }
@@ -97,6 +113,20 @@ export component MainWindow inherits Window {
             phase: root.pair-state;
             host: root.pair-host;
             pin: root.pair-pin;
+        }
+
+        // The virtual keyboard covers the screen while it is open.
+        if root.kb-open: Keyboard {
+            width: root.width;
+            height: root.height;
+            purpose: root.kb-purpose;
+            mode: root.kb-mode;
+            before: root.kb-before;
+            after: root.kb-after;
+            invalid: root.kb-invalid;
+            shown: root.kb-shown;
+            focus-key: root.kb-focus;
+            keys: root.kb-keys;
         }
     }
 }

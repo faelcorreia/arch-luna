@@ -2,8 +2,10 @@ import { Theme } from "../theme.slint";
 import { HostItem, AppItem } from "../types.slint";
 import { HostCard } from "../components/host_card.slint";
 import { AppTile } from "../components/app_tile.slint";
+import { AddHostCard } from "../components/add_host_card.slint";
 
-// Home: host cards in a row (focus 0..hosts), then the apps grid (focus hosts..). Core::Hosts.
+// Home: the host row (focus 0..hosts: host cards, then the add card at index hosts), then the apps grid (focus
+// hosts+1..). Core::Hosts.
 export component Home inherits VerticalLayout {
     in property <[HostItem]> hosts;
     in property <[AppItem]> apps;
@@ -27,7 +29,7 @@ export component Home inherits VerticalLayout {
         horizontal-alignment: center;
         vertical-alignment: center;
     }
-    if hosts.length > 0: HorizontalLayout {
+    HorizontalLayout {
         spacing: 16px * Theme.scale;
         for host[i] in hosts: HostCard {
             name: host.name;
@@ -35,6 +37,9 @@ export component Home inherits VerticalLayout {
             paired: host.paired;
             chosen: host.chosen;
             focused: focus-index == i;
+        }
+        AddHostCard {
+            focused: focus-index == hosts.length;
         }
         Rectangle { horizontal-stretch: 1; }
     }
@@ -54,7 +59,7 @@ export component Home inherits VerticalLayout {
             row: app.row;
             col: app.col;
             name: app.name;
-            focused: focus-index == hosts.length + j;
+            focused: focus-index == hosts.length + 1 + j;
         }
     }
     Rectangle { vertical-stretch: 1; }
