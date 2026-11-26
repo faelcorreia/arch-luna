@@ -1,6 +1,20 @@
 import { Theme } from "theme.slint";
 export { Theme }
 
+// One host card and one app tile, as the bridge fills them from the core.
+export struct HostItem {
+    name: string,
+    online: bool,
+    paired: bool,
+    chosen: bool,
+}
+
+export struct AppItem {
+    name: string,
+    row: int,
+    col: int,
+}
+
 // Focusable row: focus and glow (#3C96FF) are state, not widget.
 component Linha inherits Rectangle {
     in property <string> rotulo;
@@ -32,7 +46,72 @@ component Linha inherits Rectangle {
     }
 }
 
+// Host card: name, online and paired state. Chosen (active) is a blue card; focus is the glow.
+component HostCard inherits Rectangle {
+    in property <string> name;
+    in property <bool> online;
+    in property <bool> paired;
+    in property <bool> chosen;
+    in property <bool> focused;
+    width: 260px * Theme.escala;
+    height: 120px * Theme.escala;
+    border-radius: 14px;
+    background: chosen ? Theme.azul : Theme.aco;
+    border-width: 3px;
+    border-color: focused ? Theme.glow : Theme.aco;
+    VerticalLayout {
+        padding: 16px * Theme.escala;
+        spacing: 6px * Theme.escala;
+        Text {
+            text: name;
+            color: Theme.lua;
+            font-size: 24px * Theme.escala;
+            font-family: Theme.fonte;
+            overflow: elide;
+        }
+        Text {
+            text: online ? @tr("Online") : @tr("Offline");
+            color: Theme.sombra;
+            font-size: 18px * Theme.escala;
+            font-family: Theme.fonte;
+        }
+        Text {
+            text: paired ? @tr("Paired") : @tr("Not paired");
+            color: Theme.sombra;
+            font-size: 18px * Theme.escala;
+            font-family: Theme.fonte;
+        }
+    }
+}
+
+// App tile of the grid. Focus is the glow, as in the host cards.
+component AppTile inherits Rectangle {
+    in property <string> name;
+    in property <bool> focused;
+    width: 180px * Theme.escala;
+    height: 120px * Theme.escala;
+    border-radius: 14px;
+    background: Theme.aco;
+    border-width: 3px;
+    border-color: focused ? Theme.glow : Theme.aco;
+    // The layout gives the text its width, so long names wrap inside the tile.
+    VerticalLayout {
+        padding: 10px * Theme.escala;
+        Text {
+            text: name;
+            color: Theme.lua;
+            font-size: 20px * Theme.escala;
+            font-family: Theme.fonte;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            overflow: elide;
+            wrap: word-wrap;
+        }
+    }
+}
+
 // Tab order = Core::Tab (0 Home, 1 Settings, 2 Power off). Actions = Core::Action (fixed order).
+// `foco` is the item of the screen, or -1 when the focus is on the tab bar.
 export component MainWindow inherits Window {
     title: "Arch Luna";
     no-frame: true;
@@ -44,6 +123,10 @@ export component MainWindow inherits Window {
     in property <int> foco: 0;
     in property <string> idioma: "en";
     in property <int> escala-pct: 100;
+    in property <[HostItem]> hosts;
+    in property <[AppItem]> apps;
+    // 0 no host chosen, 1 loading, 2 ready, 3 not paired or unreachable, 4 failed (Core::AppsState).
+    in property <int> apps-state: 0;
     // Input action (0 Up, 1 Down, 2 Left, 3 Right, 4 Accept, 5 Back, 6 TabPrev, 7 TabNext, 8 Menu).
     callback acao(int);
 
@@ -80,6 +163,9 @@ export component MainWindow inherits Window {
                 width: 180px * Theme.escala;
                 height: 56px * Theme.escala;
                 border-radius: 12px;
+                border-width: 3px;
+                // The focus on the tab bar (foco -1) shows as the glow on the current tab.
+                border-color: (root.foco == -1 && i == root.aba) ? Theme.glow : Theme.marinho;
                 background: i == root.aba ? Theme.aco : Theme.marinho;
                 Text {
                     text: nome;
@@ -92,9 +178,9 @@ export component MainWindow inherits Window {
             }
         }
 
-        if root.aba == 0: Rectangle {
-            vertical-stretch: 1;
-            Text {
+        if root.aba == 0: VerticalLayout {
+            spacing: 20px * Theme.escala;
+            if root.hosts.length == 0: Text {
                 text: @tr("No host yet.");
                 color: Theme.lua;
                 font-size: 32px * Theme.escala;
@@ -102,6 +188,37 @@ export component MainWindow inherits Window {
                 horizontal-alignment: center;
                 vertical-alignment: center;
             }
+            if root.hosts.length > 0: HorizontalLayout {
+                spacing: 16px * Theme.escala;
+                for host[i] in root.hosts: HostCard {
+                    name: host.name;
+                    online: host.online;
+                    paired: host.paired;
+                    chosen: host.chosen;
+                    focused: root.foco == i;
+                }
+                Rectangle { horizontal-stretch: 1; }
+            }
+            if root.hosts.length > 0 && root.apps.length == 0: Text {
+                text: root.apps-state == 0 ? @tr("Choose a host to see its apps.")
+                    : root.apps-state == 1 ? @tr("Loading apps…")
+                    : root.apps-state == 2 ? @tr("No apps.")
+                    : root.apps-state == 3 ? @tr("Not paired or unreachable.")
+                    : @tr("Could not list the apps.");
+                color: Theme.sombra;
+                font-size: 24px * Theme.escala;
+                font-family: Theme.fonte;
+            }
+            if root.apps.length > 0: GridLayout {
+                spacing: 16px * Theme.escala;
+                for app[j] in root.apps: AppTile {
+                    row: app.row;
+                    col: app.col;
+                    name: app.name;
+                    focused: root.foco == root.hosts.length + j;
+                }
+            }
+            Rectangle { vertical-stretch: 1; }
         }
 
         if root.aba == 1: VerticalLayout {
@@ -138,4 +255,3 @@ export component MainWindow inherits Window {
         }
     }
 }
-

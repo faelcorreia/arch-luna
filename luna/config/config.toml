@@ -1,8 +1,11 @@
 # System config of Arch Luna. Installed at /etc/luna/config.toml by the ISO build; read-only at runtime.
 # User prefs (language, text) live in ~/.config/luna/prefs.toml, not here.
 
-# Moonlight command (used from slice 9 on).
+# Moonlight command (hosts, pairing, apps and stream).
 moonlight_bin = "moonlight"
+
+# Moonlight.conf (QSettings with the hosts). Empty: the Moonlight default under $HOME.
+moonlight_conf = ""
 
 # Window renderer: "auto" (Slint picks), "femtovg" (GPU) or "software" (CPU, for testing without GL).
 renderer = "auto"

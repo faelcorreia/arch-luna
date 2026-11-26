@@ -34,3 +34,30 @@ msgstr "Desligar o computador"
 
 msgid "Arrows: move · Enter: choose · Esc: back · Tab: tabs"
 msgstr "Setas: mover · Enter: escolher · Esc: voltar · Tab: abas"
+
+msgid "Online"
+msgstr "Online"
+
+msgid "Offline"
+msgstr "Offline"
+
+msgid "Paired"
+msgstr "Pareado"
+
+msgid "Not paired"
+msgstr "Não pareado"
+
+msgid "Choose a host to see its apps."
+msgstr "Escolha um host para ver os apps."
+
+msgid "Loading apps…"
+msgstr "Carregando apps…"
+
+msgid "No apps."
+msgstr "Nenhum app."
+
+msgid "Not paired or unreachable."
+msgstr "Não pareado ou inalcançável."
+
+msgid "Could not list the apps."
+msgstr "Não foi possível listar os apps."

@@ -1,7 +1,8 @@
-//! Process entry: wires config, core and the drawing bridge. No business rules here.
+//! Process entry: wires config, core, effect owners and the drawing bridge. No business rules here.
 
 mod config;
 mod core;
+mod effects;
 mod input;
 mod ui_bridge;
 
@@ -20,6 +21,12 @@ fn main() {
     let prefs = prefs_file.as_deref().map(config::load_prefs).unwrap_or_default();
     let core = Core::new(&prefs.lang, prefs.text_scale);
 
+    let moonlight = effects::moonlight::Settings {
+        bin: sys.moonlight_bin.clone(),
+        conf: config::moonlight_conf_path(home.as_deref(), &sys.moonlight_conf),
+    };
+    let (moonlight_tx, moonlight_events) = effects::moonlight::spawn(moonlight);
+
     // Owner of prefs: writing goes through config.rs. Power off has no owner yet (slice 18).
     let sink = move |req: Request| match req {
         Request::SavePrefs { lang, text_scale } => {
@@ -30,10 +37,13 @@ fn main() {
             }
         }
         Request::PowerOff => eprintln!("luna: power off requested (no effect yet)"),
+        Request::RefreshHosts | Request::ListApps { .. } => {
+            let _ = moonlight_tx.send(req);
+        }
     };
 
     let input_link = input::spawn(sys.overlay_hold_ms);
-    if let Err(e) = ui_bridge::run(core, &sys.renderer, sink, input_link) {
+    if let Err(e) = ui_bridge::run(core, &sys.renderer, sink, input_link, moonlight_events) {
         eprintln!("luna: {e}");
         std::process::exit(1);
     }

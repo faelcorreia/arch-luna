@@ -11,6 +11,7 @@ slint = "1.19"
 serde = { version = "1", features = ["derive"] }
 toml = "1"
 gilrs = "0.11"
+mdns-sd = "0.13"
 
 [build-dependencies]
 slint-build = "1.19"

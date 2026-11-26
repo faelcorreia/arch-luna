@@ -10,7 +10,7 @@ document defines what applies.
 |---|---|---|---|
 | Core (state, screens, intents) | `luna/src/core/` | UI state, screens, intents (`Action`), rules (pair, play, overlay); pure | I/O, `Command`, `zbus`, `slint`, `std::fs`, `std::process`, `std::net`; importing any other layer |
 | Input | `luna/src/input/`: `input/mod.rs` (gilrs thread), `input/pad.rs` (gamepad map), `input/repeat.rs` (direction repeat), `input/hold.rs` (Select+Start hold) | gilrs and keyboard become core actions (`Up/Down/Left/Right/Accept/Back/TabPrev/TabNext/Menu`); Select+Start 2 s detector | `slint`, `zbus`, `Command`; screen state |
-| Effects (one module per effect) | `luna/src/effects/`: `network.rs`, `bluetooth.rs`, `audio.rs`, `display.rs`, `moonlight.rs`, `vault.rs`, `power.rs`, `diag.rs` | system I/O (NetworkManager, BlueZ, pactl, xrandr, moonlight, vault, logind); receives a request from core and returns an event | `slint`; importing `ui_bridge` or `input`; drawing screens |
+| Effects (one module per effect) | `luna/src/effects/`: `mod.rs`, `network.rs`, `bluetooth.rs`, `audio.rs`, `display.rs`, `moonlight.rs`, `vault.rs`, `power.rs`, `diag.rs` | system I/O (NetworkManager, BlueZ, pactl, xrandr, moonlight, vault, logind); receives a request from core and returns an event | `slint`; importing `ui_bridge` or `input`; drawing screens |
 | Drawing bridge | `luna/src/ui_bridge.rs` and `luna/ui/*.slint` | the only module that imports `slint`; draws core state, turns screen events into intents, controls the X11 window | system I/O, `Command`, `zbus`, business rules (these belong in core) |
 | Config | `luna/src/config.rs` | reads `/etc/luna/config.toml` (or `LUNA_CONFIG`) and `~/.config/luna/prefs.toml`; atomic write of prefs | effects; screen logic; core |
 | Process entry | `luna/src/main.rs` | wires the parts (config, core, input, effects, bridge) and runs the loop | business rules; direct I/O |
@@ -65,6 +65,7 @@ reason.
 | `OverlayRequested` | `input` (Select+Start held for 2000 ms) | channel to the bridge (`ui_bridge.rs`) | core (turns on the overlay window only while a stream runs) | core |
 | controller connected/disconnected (count) | `input` (gilrs, hotplug) and `effects/bluetooth.rs` | channel to the bridge (`ui_bridge.rs`) | core (count exposed to the core, policy of slice 14) | core |
 | end of stream | `effects/moonlight.rs` (process exited) | channel to `main.rs` | core (returns to the app screen, focused on the app that was played) | core |
+| hosts and apps read (`Event::Hosts`, `Event::Apps`: conf, mDNS, `serverinfo`, `moonlight list`) | `effects/moonlight.rs` (fresh read on each request, every 10 s when idle) | channel to the bridge (`ui_bridge.rs`) | core (applies the read; it does not diff); a host chosen asks for its apps | `effects/moonlight.rs` |
 
 Rule: a signal only wakes up; the state comes from re-reading the owner. The consumer does not trust the signal's
 payload to decide the state.
@@ -129,8 +130,8 @@ Hard requirement of the vault (decided by Rafael on 26/11, epic 4):
   harness rule); it is not repo documentation.
 - User-facing texts in pt-BR (main) and en, via `@tr` in the `.slint`, `.po` embedded in
   `i18n/pt_BR/LC_MESSAGES/luna.po`. No text originates in Rust.
-- External contracts stay as strings and do not change without migration: config keys (`moonlight_bin`, `renderer`,
-  `gamepadmouse`, `backgroundgamepad`), environment variables (`LUNA_CONFIG`, `LUNA_DEBUG_OVERLAY`, `MOON_USB`,
+- External contracts stay as strings and do not change without migration: config keys (`moonlight_bin`,
+  `moonlight_conf`, `renderer`, `gamepadmouse`, `backgroundgamepad`), environment variables (`LUNA_CONFIG`, `LUNA_DEBUG_OVERLAY`, `MOON_USB`,
   `MOON_ROOT`, `MOON_ISO_DATA`), format labels (`Salted__`, `srvcert`, `hostname`, `hosts`).
 
 ## Known debts

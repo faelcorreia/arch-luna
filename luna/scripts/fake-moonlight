@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Stand-in for the moonlight CLI, for tests and screenshots. It is not Moonlight: it prints fixed answers.
+#   fake-moonlight list <address> --csv   apps for 127.0.0.1; any other address exits 255 (not paired/unreachable)
+#   fake-moonlight pair <host>            exits 0
+#   fake-moonlight stream <host> <app>    runs FAKE_STREAM_SECONDS (default 1), exits 0
+#   fake-moonlight quit <host>            exits 0
+#   fake-moonlight write-conf <file>      writes a test Moonlight.conf: two paired hosts and one unpaired
+# Every call is appended to $FAKE_MOONLIGHT_LOG when that variable is set.
+set -euo pipefail
+
+if [ -n "${FAKE_MOONLIGHT_LOG:-}" ]; then
+  printf '%s\n' "$*" >> "$FAKE_MOONLIGHT_LOG"
+fi
+
+cmd="${1:-}"
+case "$cmd" in
+  list)
+    addr="${2:?usage: fake-moonlight list <address> --csv}"
+    if [ "$addr" != "127.0.0.1" ]; then
+      echo "fake-moonlight: $addr: not paired or unreachable" >&2
+      exit 255
+    fi
+    printf '%s\n' 'Desktop,1' '"Steam, Big Picture",2' '"Doom ""Eternal""",3' 'Retro Arch,4' 'Long name of a game that does not fit the tile,5' 'Media,6'
+    ;;
+  pair)
+    echo "fake-moonlight: paired with ${2:-?}"
+    ;;
+  stream)
+    echo "fake-moonlight: streaming ${3:-?} from ${2:-?}"
+    sleep "${FAKE_STREAM_SECONDS:-1}"
+    ;;
+  quit)
+    echo "fake-moonlight: quit ${2:-?}"
+    ;;
+  write-conf)
+    file="${2:?usage: fake-moonlight write-conf <file>}"
+    mkdir -p "$(dirname "$file")"
+    cat > "$file" <<'CONF'
+[General]
+version=1
+
+[hosts]
+size=3
+1\hostname=Gaming PC
+1\localaddress=127.0.0.1
+1\uuid=00000000-0000-0000-0000-000000000001
+1\srvcert=@ByteArray(fake-certificate)
+2\hostname=Living room
+2\localaddress=192.0.2.1
+2\srvcert=@ByteArray(fake-certificate)
+3\hostname=Unpaired box
+3\localaddress=192.0.2.2
+CONF
+    ;;
+  *)
+    echo "usage: fake-moonlight {list|pair|stream|quit|write-conf} ..." >&2
+    exit 2
+    ;;
+esac

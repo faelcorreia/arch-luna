@@ -18,6 +18,8 @@ pub const LANG_UNSET: &str = "";
 #[serde(default)]
 pub struct SystemConfig {
     pub moonlight_bin: String,
+    /// `Moonlight.conf` path. Empty means the Moonlight default under HOME (see `moonlight_conf_path`).
+    pub moonlight_conf: String,
     pub renderer: String,
     /// How long Select+Start must be held to open the overlay (ms).
     pub overlay_hold_ms: u64,
@@ -25,7 +27,12 @@ pub struct SystemConfig {
 
 impl Default for SystemConfig {
     fn default() -> Self {
-        SystemConfig { moonlight_bin: "moonlight".into(), renderer: "auto".into(), overlay_hold_ms: 2000 }
+        SystemConfig {
+            moonlight_bin: "moonlight".into(),
+            moonlight_conf: String::new(),
+            renderer: "auto".into(),
+            overlay_hold_ms: 2000,
+        }
     }
 }
 
@@ -55,6 +62,17 @@ pub fn system_config_path(luna_config_env: Option<&str>) -> PathBuf {
 pub fn prefs_path(home: Option<&str>) -> Option<PathBuf> {
     match home {
         Some(h) if !h.is_empty() => Some(Path::new(h).join(".config/luna/prefs.toml")),
+        _ => None,
+    }
+}
+
+/// The configured `Moonlight.conf` wins; without it, the Moonlight default under HOME, and without HOME `None`.
+pub fn moonlight_conf_path(home: Option<&str>, configured: &str) -> Option<PathBuf> {
+    if !configured.is_empty() {
+        return Some(PathBuf::from(configured));
+    }
+    match home {
+        Some(h) if !h.is_empty() => Some(Path::new(h).join(".config/Moonlight Game Streaming Project/Moonlight.conf")),
         _ => None,
     }
 }
@@ -125,6 +143,16 @@ mod tests {
     fn prefs_path_comes_from_home() {
         assert_eq!(prefs_path(Some("/home/u")), Some(PathBuf::from("/home/u/.config/luna/prefs.toml")));
         assert_eq!(prefs_path(None), None);
+    }
+
+    #[test]
+    fn moonlight_conf_comes_from_config_or_home() {
+        assert_eq!(
+            moonlight_conf_path(Some("/home/u"), ""),
+            Some(PathBuf::from("/home/u/.config/Moonlight Game Streaming Project/Moonlight.conf"))
+        );
+        assert_eq!(moonlight_conf_path(Some("/home/u"), "/x/Moonlight.conf"), Some(PathBuf::from("/x/Moonlight.conf")));
+        assert_eq!(moonlight_conf_path(None, ""), None);
     }
 
     #[test]
