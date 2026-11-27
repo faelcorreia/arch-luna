@@ -16,7 +16,6 @@ import { Display } from "screens/display.slint";
 import { System } from "screens/system.slint";
 import { Overlay } from "screens/overlay.slint";
 import { Toasts } from "components/toasts.slint";
-import { IdlePointer } from "components/pointer.slint";
 import { VaultScreens } from "components/vault_screens.slint";
 
 export { Theme }
@@ -168,8 +167,6 @@ export component MainWindow inherits Window {
     Rectangle {
         width: root.width;
         height: root.height;
-        // The mouse pointer is hidden until it moves (components/pointer.slint).
-        IdlePointer { }
         keys := FocusScope {
             key-pressed(event) => {
                 if (event.text == Key.UpArrow) { root.action(0); return accept; }

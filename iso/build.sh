@@ -35,6 +35,7 @@ xorg-xset
 xorg-setxkbmap
 xf86-input-libinput
 openbox
+unclutter
 sof-firmware
 alsa-firmware
 alsa-ucm-conf
@@ -139,6 +140,8 @@ export QT_QPA_PLATFORM=xcb
 for p in $(timeout 5 xrandr --listproviders | awk '/^Provider [1-9]/{sub(":","",$2);print $2}'); do timeout 5 xrandr --setprovideroutputsource $p 0 2>/dev/null; done
 timeout -k 2 10 moon-display auto
 openbox >/tmp/openbox.log 2>&1 &
+# Luna is run with the controller: the mouse pointer stays hidden until the mouse moves, and hides again after 3 s
+unclutter --start-hidden --timeout 3 --fork
 sleep 1
 while :; do luna; sleep 1; done
 EOF
