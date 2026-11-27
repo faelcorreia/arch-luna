@@ -5,6 +5,8 @@ export component ListRow inherits Rectangle {
     in property <string> label;
     in property <string> value;
     in property <bool> focused;
+    // A row with no action (its reason is in the value) is drawn with its label dimmed.
+    in property <bool> enabled: true;
     height: 84px * Theme.scale;
     border-radius: 14px;
     background: Theme.steel;
@@ -15,7 +17,7 @@ export component ListRow inherits Rectangle {
         padding-right: 28px * Theme.scale;
         Text {
             text: label;
-            color: Theme.moon;
+            color: root.enabled ? Theme.moon : Theme.shadow;
             font-size: 26px * Theme.scale;
             font-family: Theme.font;
             vertical-alignment: center;

@@ -39,3 +39,17 @@
   (Audio) is `Tab` then seven `Down`; row 7 (Display) is one more `Down`.
 - Item 16 (overlay over the stream): `SHOT_FAKE=1 LUNA_DEBUG_OVERLAY=2 FAKE_STREAM_SECONDS=30 SHOT_WAIT=4 scripts/shot.sh en /shots/overlay-en.png Down Return Down Return`
   (and `pt_BR`) starts a stream of Desktop; the overlay opens 2 s into it, over the fake stream window (a fullscreen xterm).
+- Item 18 (vault): `dev-container.sh 'dbus-run-session -- scripts/vault-check.sh'` is the vault end to end. A fake boot stick
+  (`vault-fixture.sh`: a LUNADATA partition found through `MOON_CMDLINE`, `MOON_DEV` and `MOON_SYSFS`, and a `moon-usb` that
+  answers with `MOON_USB`) gets a vault from Settings > Save settings (the password typed twice on the virtual keyboard); a
+  pairing fires ConfigDirty and the autosave rewrites the file (its mtime changes); `openssl enc -d -aes-256-cbc -pbkdf2
+  -iter 600000` opens it (the password on stdin, this test only) and finds the pairing and the preferences; Luna restarts on
+  the password screen, a wrong password only shows the error, and the right one restores the text size. Screens go to
+  `/shots`. The virtual keyboard's OK is reached by `Down` x4 and `Right` x6 (the bottom row, then OK). Its letters page has no
+  digits: the test password is letters only.
+- Item 18 screenshots: `SHOT_VAULT=locked scripts/shot.sh <pt_BR|en> <png>` starts with the password screen (the keyboard open;
+  `Down Down Down Down Right Right Right Right Right Return` closes it on Cancel, then `Down Down Down Return` opens the Delete
+  popup). `SHOT_VAULT=none` is a stick with no file (`Tab Down x10 Return` opens Save settings). `SHOT_LANG_UNSET=1` saves no
+  language (the picker shows with no vault; it is in English until a language is chosen). Power off popup: `Tab Tab Down Return`.
+- The crypto crates and the `luna` package are built with `opt-level` 2 in dev builds (`Cargo.toml`): the PBKDF2 loop of the
+  vault is generic, so a debug build takes seconds per open or save.

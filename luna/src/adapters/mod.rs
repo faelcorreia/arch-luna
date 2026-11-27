@@ -6,6 +6,7 @@ pub mod diag;
 pub mod display;
 pub mod moonlight;
 pub mod netprobe;
+pub mod power;
 pub mod network;
 pub mod timed;
 pub mod vault;

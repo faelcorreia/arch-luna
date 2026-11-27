@@ -6,7 +6,8 @@ import { InfoLine } from "../components/info_line.slint";
 // System (Settings row 8), drawn over the window until B. The facts are read only: Up and Down scroll them one line
 // at a time, and the list is the part above the action. "Generate diagnostics" is the one row to act on; it stays at
 // the bottom and Enter runs moon-diag. Codes (ui_bridge/system.rs): decode 0 unknown, 1 yes, 2 no; boot 0 unknown,
-// 1 Ventoy USB, 2 PXE; vault 0 none; diag 0 idle, 1 running, 2 saved on the pendrive, 3 saved in /tmp (`report` is the
+// 1 Ventoy USB, 2 PXE, 3 LUNADATA; vault (Core::VaultState) 0 none, 1 locked, 2 open, 3 no boot device, 4 no
+// partition; diag 0 idle, 1 running, 2 saved on the pendrive, 3 saved in /tmp (`report` is the
 // path), 4 moon-diag not installed, 5 failed. RAM is in MiB, -1 when unknown.
 export component System inherits Rectangle {
     in property <string> version;
@@ -93,9 +94,15 @@ export component System inherits Rectangle {
                 InfoLine { label: @tr("IP address"); value: root.ip == "" ? @tr("unknown") : root.ip; }
                 InfoLine {
                     label: @tr("Boot mode");
-                    value: root.boot == 1 ? @tr("Ventoy USB") : root.boot == 2 ? @tr("PXE (network)") : @tr("unknown");
+                    value: root.boot == 1 ? @tr("Ventoy USB") : root.boot == 2 ? @tr("PXE (network)")
+                        : root.boot == 3 ? @tr("USB stick with LUNADATA") : @tr("unknown");
                 }
-                InfoLine { label: @tr("Vault"); value: @tr("None"); }
+                InfoLine {
+                    label: @tr("Saved settings");
+                    value: root.vault == 1 ? @tr("Saved, locked") : root.vault == 2 ? @tr("Saved, open")
+                        : root.vault == 3 ? @tr("Not on a USB stick") : root.vault == 4 ? @tr("No partition on this stick")
+                        : @tr("None");
+                }
             }
         }
 

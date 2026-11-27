@@ -1,0 +1,42 @@
+import { VaultInfo, BootInfo, SaveInfo, ConfirmInfo } from "../types.slint";
+import { Boot } from "../screens/boot.slint";
+import { SaveSettings } from "../screens/save.slint";
+import { Confirm } from "../screens/confirm.slint";
+
+// The vault's screens (item 18), over the window: the first screen (until it is done), Save settings and the popup.
+// The popup is last, so it covers the overlay menu and the Power tab. The virtual keyboard is drawn by the window after
+// this layer (it opens over the first screen and Save settings).
+export component VaultScreens inherits Rectangle {
+    in property <VaultInfo> vault;
+    in property <BootInfo> boot;
+    in property <SaveInfo> save;
+    in property <ConfirmInfo> confirm;
+    // The language in use ("en" or "pt_BR"): the first screen's language row.
+    in property <string> lang;
+
+    if root.boot.gate != 0: Boot {
+        width: root.width;
+        height: root.height;
+        gate: root.boot.gate;
+        pick: root.boot.focus;
+        error: root.boot.error;
+        busy: root.boot.busy;
+        lang: root.lang;
+    }
+    if root.save.view != 0: SaveSettings {
+        width: root.width;
+        height: root.height;
+        view: root.save.view;
+        pick: root.save.focus;
+        error: root.save.error;
+        need: root.save.need;
+        vault: root.vault.code;
+        place: root.vault.place;
+    }
+    if root.confirm.kind != 0: Confirm {
+        width: root.width;
+        height: root.height;
+        kind: root.confirm.kind;
+        yes: root.confirm.yes;
+    }
+}

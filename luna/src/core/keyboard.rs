@@ -20,6 +20,14 @@ pub enum Purpose {
     WifiPassword,
     /// A field of the Manual IP or Manual DNS form (`netconf`).
     NetField(NetField),
+    /// The password that opens the saved settings on the first screen (`vault/boot.rs`).
+    VaultOpen,
+    /// A new password for the saved settings, typed first (`vault/save.rs`).
+    VaultNew,
+    /// The same new password again.
+    VaultRepeat,
+    /// The current password, to save with one the session does not hold (checked first).
+    VaultCurrent,
 }
 
 /// How the text is shown and where the keyboard starts. `Password` hides the text until the show key is pressed.

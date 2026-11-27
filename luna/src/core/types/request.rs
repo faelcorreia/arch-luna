@@ -100,12 +100,16 @@ pub enum Request {
     /// Decrypt the vault in memory and restore its allowed entries. Answer: `Event::VaultOpened`, then (on success)
     /// the core asks for `NetReloadConnections` and `BtRestart`.
     VaultOpen { password: Secret },
+    /// Decrypt the vault in memory only, to check a password (nothing is restored). Answer: `Event::VaultChecked`.
+    VaultCheck { password: Secret },
     /// Write the settings to the vault (`.tmp`, sync, `.bak`, rename). Answer: `Event::SettingsSaved`, or
     /// `Event::VaultFailed`.
     VaultSave { password: Secret },
     /// Remove `conf.tar.enc`, `.bak` and `.tmp` from the boot pendrive; no password. Answer: `Event::Vault(None)`, or
     /// `Event::VaultFailed`.
     VaultDelete,
+    /// Read the preferences file again (after a vault restore). Answer: `Event::Prefs`.
+    PrefsRefresh,
     /// Read the System facts (`adapters/diag.rs`). Answer: `Event::System`.
     SystemRefresh,
     /// Run `moon-diag` (time limit). Answer: `Event::Diagnostics`.

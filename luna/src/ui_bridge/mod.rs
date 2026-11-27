@@ -7,6 +7,8 @@
 
 mod audio;
 mod bluetooth;
+mod boot;
+mod confirm;
 mod display;
 mod home;
 mod netconf;
@@ -14,6 +16,7 @@ mod network;
 mod overlay;
 mod pair;
 mod power;
+mod save;
 mod settings;
 mod system;
 mod toast;
@@ -144,6 +147,11 @@ pub fn run(
             if expired {
                 bridge.update(&w, |_| Vec::new());
             }
+            // The autosave (item 18): due after its debounce, one save at a time. Empty most of the time.
+            let saves = bridge.core.borrow_mut().vault_tick();
+            if !saves.is_empty() {
+                bridge.update(&w, |_| saves);
+            }
             if let Some(after) = debug_overlay.filter(|_| !hook_done) {
                 if bridge.core.borrow().playing().is_some() {
                     let began = *stream_began.get_or_insert(started.elapsed());
@@ -185,6 +193,9 @@ fn draw(w: &MainWindow, core: &Core, applied_lang: &RefCell<String>) {
         Focus::Item(i) => i as i32,
     });
     home::draw(w, core);
+    boot::draw(w, core);
+    save::draw(w, core);
+    confirm::draw(w, core);
     network::draw(w, core);
     netconf::draw(w, core);
     bluetooth::draw(w, core);
@@ -226,6 +237,10 @@ fn draw_keyboard(w: &MainWindow, core: &Core) {
         Purpose::NetField(NetField::Gateway) => 5,
         Purpose::NetField(NetField::Dns1) => 6,
         Purpose::NetField(NetField::Dns2) => 7,
+        Purpose::VaultOpen => 8,
+        Purpose::VaultNew => 9,
+        Purpose::VaultRepeat => 10,
+        Purpose::VaultCurrent => 11,
     });
     w.set_kb_mode(match kb.mode() {
         Mode::Text => 0,

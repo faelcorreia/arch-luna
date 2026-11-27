@@ -86,12 +86,15 @@ fn end_stream_and_quit_game_ask_the_owner_and_the_overlay_stays_up() {
 }
 
 #[test]
-fn power_off_is_the_same_intent_as_the_power_tab() {
+fn power_off_asks_the_same_confirmation_as_the_power_tab() {
     let mut c = streaming();
     c.overlay_requested();
     for _ in 0..6 {
         c.apply(Action::Down);
     }
+    assert!(c.apply(Action::Accept).is_empty(), "no power off before the popup is answered");
+    assert_eq!(c.confirm(), Some(crate::core::ConfirmKind::PowerOff));
+    c.apply(Action::Right);
     assert_eq!(c.apply(Action::Accept), vec![Request::PowerOff]);
 }
 

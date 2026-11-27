@@ -326,6 +326,23 @@ pub enum Event {
     VaultFailed(VaultError),
     /// The settings were saved to the vault (the toast "Settings saved").
     SettingsSaved,
+    /// Where the vault file is: the partition the locator found and its layout, for the save explanation.
+    VaultPlace(String),
+    /// The answer to `Request::VaultCheck`: `Ok` when the password opens the file (nothing is restored).
+    VaultChecked(Result<(), VaultError>),
+    /// The preferences as read from the prefs file after a restore (`Request::PrefsRefresh`).
+    Prefs(Prefs),
+}
+
+/// The preferences of `config.rs` as the core takes them: the same fields as `Request::SavePrefs`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Prefs {
+    pub lang: String,
+    pub text_scale: u32,
+    pub auto_pad: bool,
+    pub audio_sink: String,
+    pub display_mode: String,
+    pub display_output: String,
 }
 
 #[cfg(test)]

@@ -668,3 +668,136 @@ msgstr "moon-diag não está instalado"
 
 msgid "Could not generate the diagnostics"
 msgstr "Não foi possível gerar o diagnóstico"
+
+msgid "Arrows: move · Enter: choose"
+msgstr "Setas: mover · Enter: escolher"
+
+msgid "Arrows: move · Enter: choose · Left/Right: language"
+msgstr "Setas: mover · Enter: escolher · Esquerda/Direita: idioma"
+
+msgid "B: back"
+msgstr "B: voltar"
+
+msgid "Choose your language"
+msgstr "Escolha o idioma"
+
+msgid "Continue"
+msgstr "Continuar"
+
+msgid "Continue without saved settings"
+msgstr "Continuar sem configurações salvas"
+
+msgid "Could not read the saved settings on this stick."
+msgstr "Não foi possível ler as configurações salvas neste pendrive."
+
+msgid "Could not save. Nothing was changed on the stick."
+msgstr "Não foi possível salvar. Nada foi alterado no pendrive."
+
+msgid "Delete saved settings"
+msgstr "Excluir configurações salvas"
+
+msgid "Delete saved settings?"
+msgstr "Excluir as configurações salvas?"
+
+msgid "Enter"
+msgstr "Digitar"
+
+msgid "Enter the password to open your saved settings"
+msgstr "Digite a senha para abrir as configurações salvas"
+
+msgid "Enter: choose · Back: close"
+msgstr "Enter: escolher · Voltar: fechar"
+
+msgid "It is written to: {}"
+msgstr "Será gravado em: {}"
+
+msgid "New password"
+msgstr "Nova senha"
+
+msgid "No partition on this stick"
+msgstr "Sem partição para salvar neste pendrive"
+
+msgid "Not on a USB stick"
+msgstr "Não está em um pendrive"
+
+msgid "Not saved"
+msgstr "Não salvo"
+
+msgid "Opening..."
+msgstr "Abrindo..."
+
+msgid "Password to save with"
+msgstr "Senha para salvar"
+
+msgid "Power off?"
+msgstr "Desligar?"
+
+msgid "Repeat the password"
+msgstr "Repita a senha"
+
+msgid "Save settings"
+msgstr "Salvar configurações"
+
+msgid "Saved settings"
+msgstr "Configurações salvas"
+
+
+msgid "Saved, locked"
+msgstr "Salvo, bloqueado"
+
+msgid "Saved, open"
+msgstr "Salvo, aberto"
+
+msgid "Saves the Wi-Fi networks, the Moonlight and Bluetooth pairings and the Luna settings on this USB stick."
+msgstr "Salva as redes Wi-Fi, os pareamentos do Moonlight e do Bluetooth e as configurações do Luna neste pendrive."
+
+msgid "Saving..."
+msgstr "Salvando..."
+
+msgid "That password does not open the saved settings."
+msgstr "Esta senha não abre as configurações salvas."
+
+msgid "That password does not open the saved settings. Try again."
+msgstr "Esta senha não abre as configurações salvas. Tente de novo."
+
+msgid "The computer will shut down."
+msgstr "O computador será desligado."
+
+msgid "The file is encrypted with a password. Without that password it cannot be recovered."
+msgstr "O arquivo é criptografado com uma senha. Sem ela, não há como recuperar."
+
+msgid "The password cannot be empty."
+msgstr "A senha não pode ficar vazia."
+
+msgid "The saved Wi-Fi, Moonlight and Bluetooth pairings and the Luna settings are erased from this stick. This cannot be undone, and no password is asked."
+msgstr "Os pareamentos salvos de Wi-Fi, Moonlight e Bluetooth e as configurações do Luna serão apagados deste pendrive. Não dá para desfazer, e nenhuma senha é pedida."
+
+msgid "The settings could not be saved, so the computer did not shut down."
+msgstr "Não foi possível salvar as configurações, então o computador não foi desligado."
+
+msgid "The two passwords are not the same. Type the new one again."
+msgstr "As duas senhas não são iguais. Digite a nova de novo."
+
+msgid "They are on this USB stick, encrypted with that password."
+msgstr "Elas estão neste pendrive, criptografadas com essa senha."
+
+msgid "Type the password of your saved settings"
+msgstr "Digite a senha das suas configurações salvas"
+
+msgid "Type the password the file was saved with"
+msgstr "Digite a senha com que o arquivo foi salvo"
+
+msgid "Type the same password again"
+msgstr "Digite a mesma senha de novo"
+
+msgid "USB stick with LUNADATA"
+msgstr "Pendrive com LUNADATA"
+
+msgid "Without it the saved settings cannot be opened"
+msgstr "Sem ela, as configurações salvas não abrem"
+
+msgid "You will create the password next, and type it twice."
+msgstr "Em seguida você cria a senha e a digita duas vezes."
+
+msgid "You will type the password of the saved settings first."
+msgstr "Primeiro você digita a senha das configurações salvas."

@@ -7,6 +7,7 @@
 
 mod address;
 mod audio;
+mod confirm;
 mod bluetooth;
 mod display;
 mod hosts;
@@ -25,6 +26,7 @@ mod types;
 mod vault;
 
 pub use audio::Row as AudioRow;
+pub use confirm::Kind as ConfirmKind;
 pub use bluetooth::{DeviceAction, Row as BtRow, View as BtView};
 pub use display::Row as DisplayRow;
 pub use system::DiagState;
@@ -34,10 +36,12 @@ pub use netconf::{FormError, FormKind, NetconfState, View as NetconfView};
 pub use network::{Opened, Status as WifiStatus};
 pub use pairing::PairState;
 pub use toast::{Kind as ToastKind, Toast};
+pub use vault::boot::Gate;
+pub use vault::save::{Need, Phase, SaveError};
 pub use types::{
     ActiveLink, Action, App, AppsError, AudioSnapshot, BootMode, BtDevice, BtOp, BtSnapshot, Check, Connectivity, Decode, DeviceKind,
     DiagError, DisplayMode, DisplayOutput, DisplaySnapshot, Event, Focus, Gpu, Host, HdmiProfile, IpConfig, LinkKind, NetField,
-    NetSnapshot, Network, Outcome, PromptKind, ReportPlace, Reason, Request, Secret, Sink, SinkKind, Support, SystemInfo, VaultError, VaultState, VaultWhy,
+    NetSnapshot, Network, Outcome, Prefs, PromptKind, ReportPlace, Reason, Request, Secret, Sink, SinkKind, Support, SystemInfo, VaultError, VaultState, VaultWhy,
 };
 
 use types::Tab;
@@ -82,8 +86,10 @@ pub struct Core {
     /// Toasts: the queue on screen and the baselines of the network and the output (`toast.rs`).
     /// Settings > System: the facts of the machine, the screen and the diagnostics (`system.rs`).
     system: system::SystemState,
-    /// The vault on the boot pendrive: its state and the last failure (`vault.rs`).
+    /// The vault on the boot pendrive: its state, the first screen, Save settings (`vault.rs`).
     vault: vault::VaultView,
+    /// The yes-or-no popup (Delete saved settings, Power off): `confirm.rs`.
+    confirm: confirm::State,
     /// Toasts: the queue on screen and the baselines of the network and the output (`toast.rs`).
     toasts: toast::State,
 }
@@ -118,6 +124,7 @@ impl Core {
             display: display::DisplayState::default(),
             system: system::SystemState::default(),
             vault: vault::VaultView::default(),
+            confirm: confirm::State::default(),
             toasts: toast::State::default(),
         }
     }

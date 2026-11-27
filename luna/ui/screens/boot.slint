@@ -1,0 +1,109 @@
+import { Theme } from "../theme.slint";
+import { ListRow } from "../components/list_row.slint";
+
+// The first screen (item 18), drawn over the window until it is done. `gate`: 1 password (the saved settings are on the
+// stick: the keyboard is open at once, Enter on the first row types again), 2 language picker (no language saved), 3
+// blank (waiting for the stick's answer). `focus` is the row (password screen: 0 password, 1 language, 2 continue
+// without saved settings, 3 delete). `error`: 0 none, 1 the password is wrong, 2 the stick could not be read. `busy`:
+// the stick is being opened or the file deleted. `lang` is the language in use ("en" or "pt_BR"; the language row).
+export component Boot inherits Rectangle {
+    in property <int> gate: 0;
+    in property <int> pick: 0;
+    in property <int> error: 0;
+    in property <bool> busy: false;
+    in property <string> lang: "en";
+
+    background: @linear-gradient(180deg, Theme.background-top 0%, Theme.background-base 100%);
+
+    // Password screen.
+    if root.gate == 1: VerticalLayout {
+        padding: 48px * Theme.scale;
+        spacing: 24px * Theme.scale;
+        Text {
+            text: @tr("Enter the password to open your saved settings");
+            color: Theme.moon;
+            font-size: 34px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        Text {
+            text: @tr("They are on this USB stick, encrypted with that password.");
+            color: Theme.shadow;
+            font-size: 24px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        Text {
+            text: root.busy ? @tr("Opening...")
+                : root.error == 1 ? @tr("That password does not open the saved settings. Try again.")
+                : root.error == 2 ? @tr("Could not read the saved settings on this stick.")
+                : "";
+            color: root.error == 0 ? Theme.shadow : Theme.alert;
+            font-size: 24px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        ListRow {
+            label: @tr("Password");
+            value: @tr("Enter");
+            focused: root.pick == 0;
+        }
+        ListRow {
+            label: @tr("Language");
+            value: root.lang == "pt_BR" ? "Português (Brasil)" : "English";
+            focused: root.pick == 1;
+        }
+        ListRow {
+            label: @tr("Continue without saved settings");
+            value: "";
+            focused: root.pick == 2;
+        }
+        ListRow {
+            label: @tr("Delete saved settings");
+            value: "";
+            focused: root.pick == 3;
+        }
+        Rectangle { vertical-stretch: 1; }
+        Text {
+            text: @tr("Arrows: move · Enter: choose · Left/Right: language");
+            color: Theme.shadow;
+            font-size: 18px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+    }
+
+    // Language picker: no language is saved yet.
+    if root.gate == 2: VerticalLayout {
+        padding: 48px * Theme.scale;
+        spacing: 24px * Theme.scale;
+        Text {
+            text: @tr("Choose your language");
+            color: Theme.moon;
+            font-size: 40px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+        ListRow {
+            label: "English";
+            value: "";
+            focused: root.pick == 0;
+        }
+        ListRow {
+            label: "Português (Brasil)";
+            value: "";
+            focused: root.pick == 1;
+        }
+        Rectangle { vertical-stretch: 1; }
+        Text {
+            text: @tr("Arrows: move · Enter: choose");
+            color: Theme.shadow;
+            font-size: 18px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+    }
+}

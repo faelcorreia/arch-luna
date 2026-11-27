@@ -4,11 +4,20 @@ import { ListRow } from "../components/list_row.slint";
 // Power off: one row. Enter asks the core for the power-off intent.
 export component Power inherits VerticalLayout {
     in property <int> focus-index: 0;
+    // The last power off did not happen because the settings could not be saved (Core::VaultView::power_failed).
+    in property <bool> failed: false;
     spacing: 16px * Theme.scale;
     ListRow {
         label: @tr("Shut down the computer");
         value: "";
         focused: focus-index == 0;
+    }
+    if root.failed: Text {
+        text: @tr("The settings could not be saved, so the computer did not shut down.");
+        color: Theme.alert;
+        font-size: 24px * Theme.scale;
+        font-family: Theme.font;
+        wrap: word-wrap;
     }
     Rectangle { vertical-stretch: 1; }
 }

@@ -4,7 +4,8 @@ import { ListRow } from "../components/list_row.slint";
 // Settings: language (item 0), text size (item 1), Wi-Fi (item 2, opens the Wi-Fi screen), Network (item 3, opens
 // the Network screen), Bluetooth (item 4, opens the Bluetooth screen), pairing of controllers by themselves (item 5,
 // on or off), Audio (item 6, opens the Audio screen), Display (item 7, opens the Display screen) and System (item 8,
-// opens the System screen, `system-version` its value). Left/right change a value; Enter toggles the language. `wifi-ssid` is the network in use ("" when there is none); `net-summary` is its IPv4
+// opens the System screen, `system-version` its value), Save settings (item 9, opens the explanation; disabled
+// without storage, `vault-code` says why). Left/right change a value; Enter toggles the language. `wifi-ssid` is the network in use ("" when there is none); `net-summary` is its IPv4
 // address ("" when there is none). The list scrolls, so the focused row stays on screen at a large text size.
 export component Settings inherits Rectangle {
     in property <string> lang;
@@ -15,6 +16,8 @@ export component Settings inherits Rectangle {
     in property <int> bt-state: 1;
     in property <bool> auto-pad: true;
     in property <string> system-version;
+    // Save settings (row 9): the vault's state (0 none, 1 locked, 2 open, 3 no boot device, 4 no partition).
+    in property <int> vault-code: 0;
     // Audio: the output's name ("" none). Display: the mode in use (0 auto, 1 mirror, 2 extend, 3 only) and its output.
     in property <string> audio-value;
     in property <int> display-code: 0;
@@ -76,6 +79,14 @@ export component Settings inherits Rectangle {
         label: @tr("System");
         value: system-version == "" ? @tr("unknown") : system-version;
         focused: focus-index == 8;
+    }
+    ListRow {
+        label: @tr("Save settings");
+        // Without storage the row is disabled and the value says why.
+        value: vault-code == 0 ? @tr("Not saved") : vault-code == 1 ? @tr("Saved, locked") : vault-code == 2 ? @tr("Saved")
+            : vault-code == 3 ? @tr("Not on a USB stick") : @tr("No partition on this stick");
+        enabled: vault-code < 3;
+        focused: focus-index == 9;
     }
     }
     }

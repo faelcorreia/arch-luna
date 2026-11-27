@@ -78,7 +78,7 @@ impl NetState {
         self.snapshot.networks.len() + 2
     }
 
-    fn online(&self) -> bool {
+    pub(super) fn online(&self) -> bool {
         self.snapshot.connectivity.online()
     }
 }
@@ -214,6 +214,11 @@ impl Core {
                 }
             }
             Event::BootNetworkTimeout => {
+                // The first screen (password, language) comes first: the Wi-Fi screen waits until it is over.
+                if self.boot_active() {
+                    self.boot_wifi_later();
+                    return Vec::new();
+                }
                 if !self.net.boot_done && self.net.screen.is_none() && !self.net.online() {
                     return self.open_wifi(Opened::Boot);
                 }

@@ -1,0 +1,81 @@
+import { Theme } from "../theme.slint";
+
+// A yes-or-no popup over the screen (item 18): drawn last, so it covers the overlay menu too. `kind`: 1 delete the saved
+// settings, 2 power off (Core::ConfirmKind + 1). `yes`: the focus is on the confirm button (Cancel is the default).
+export component Confirm inherits Rectangle {
+    in property <int> kind: 0;
+    in property <bool> yes: false;
+
+    background: #010408e6;
+
+    Rectangle {
+        width: min(parent.width - 96px * Theme.scale, 1000px * Theme.scale);
+        // A fixed card: the wrapped texts and the two buttons fit at every text size.
+        height: 470px * Theme.scale;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        background: Theme.navy;
+        border-radius: 18px;
+        border-width: 3px;
+        border-color: Theme.steel;
+
+        content := VerticalLayout {
+            x: 32px * Theme.scale;
+            y: 32px * Theme.scale;
+            width: parent.width - 64px * Theme.scale;
+            height: parent.height - 64px * Theme.scale;
+            spacing: 24px * Theme.scale;
+            Text {
+                text: root.kind == 1 ? @tr("Delete saved settings?") : @tr("Power off?");
+                color: Theme.moon;
+                font-size: 34px * Theme.scale;
+                font-family: Theme.font;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+            Text {
+                text: root.kind == 1
+                    ? @tr("The saved Wi-Fi, Moonlight and Bluetooth pairings and the Luna settings are erased from this stick. This cannot be undone, and no password is asked.")
+                    : @tr("The computer will shut down.");
+                color: Theme.shadow;
+                font-size: 24px * Theme.scale;
+                font-family: Theme.font;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: 24px * Theme.scale;
+                Rectangle {
+                    height: 80px * Theme.scale;
+                    border-radius: 14px;
+                    background: Theme.steel;
+                    border-width: 3px;
+                    border-color: root.yes ? Theme.steel : Theme.glow;
+                    Text {
+                        text: @tr("Cancel");
+                        color: Theme.moon;
+                        font-size: 26px * Theme.scale;
+                        font-family: Theme.font;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+                Rectangle {
+                    height: 80px * Theme.scale;
+                    border-radius: 14px;
+                    background: Theme.steel;
+                    border-width: 3px;
+                    border-color: root.yes ? Theme.glow : Theme.steel;
+                    Text {
+                        text: root.kind == 1 ? @tr("Delete") : @tr("Power off");
+                        color: Theme.moon;
+                        font-size: 26px * Theme.scale;
+                        font-family: Theme.font;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}

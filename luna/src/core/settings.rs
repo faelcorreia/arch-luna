@@ -1,7 +1,7 @@
 //! Settings: language, text size and "Pair controllers by themselves" (row 5, on by default). Left/right change a
 //! value; Accept on the language toggles it. Each change asks the owner to save the preferences.
 
-use super::types::{DisplayMode, Request, Tab};
+use super::types::{DisplayMode, Prefs, Request, Tab};
 use super::Core;
 
 /// Valid languages and scales; `config.rs` already filters what comes from disk.
@@ -67,7 +67,22 @@ impl Core {
         self.set_display_mode(DisplayMode::from_pref(display_mode, display_output));
     }
 
-    pub(super) fn save_request(&self) -> Vec<Request> {
+    /// Applies the preferences the prefs file holds after a vault restore (no request: the preferences are the file's).
+    /// The language and scale are checked as the file is read; the outputs keep the values they started with.
+    pub(super) fn apply_prefs(&mut self, prefs: Prefs) {
+        if LANGS.contains(&prefs.lang.as_str()) {
+            self.lang = prefs.lang;
+        }
+        if SCALES.contains(&prefs.text_scale) {
+            self.text_scale = prefs.text_scale;
+        }
+        self.auto_pad = prefs.auto_pad;
+        self.set_output_prefs(&prefs.audio_sink, &prefs.display_mode, &prefs.display_output);
+    }
+
+    /// The preferences request. A preference write is a change too: with the password in memory it autosaves.
+    pub(super) fn save_request(&mut self) -> Vec<Request> {
+        self.config_changed();
         let (display_mode, display_output) = self.display.mode().to_pref();
         vec![Request::SavePrefs {
             lang: self.lang.clone(),

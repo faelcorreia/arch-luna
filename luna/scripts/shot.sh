@@ -14,6 +14,11 @@
 # Home). Settings row 5 (pairing of controllers): `Tab Down Down Down Down Down Down`.
 # SHOT_SCALE (100, 125 or 150, default 100) is the text size of the preferences. System screen (Settings row 8):
 # `Tab Down Down Down Down Down Down Down Down Down Return`; Enter there runs moon-diag.
+# SHOT_LANG_UNSET=1 saves no language (the picker shows with no vault). SHOT_VAULT=locked|none puts a fake boot stick
+# (vault-fixture.sh): locked is a vault file (password "shot-pw") and the first screen is the password screen; none is a
+# stick with no file. Password screen: the keyboard is open at once. Delete confirmation: `Down Down Down Return` after
+# the keyboard is closed (Cancel key). Power off confirmation: `Tab Tab Down Return`. Save settings: Settings row 9 is
+# `Tab Down x10 Return`. Language picker: SHOT_LANG_UNSET=1 with no vault.
 # SHOT_TOASTS=1 starts Luna with LUNA_TOAST_DEMO=1: three toasts at start (controller, device, output), and a shorter
 # wait before the capture, since a toast lasts 4 s. Use SHOT_FAKE=1 with it to have hosts under them.
 set -euo pipefail
@@ -33,7 +38,12 @@ fi
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/home/.config/luna"
-printf 'lang = "%s"\ntext_scale = %s\n' "$LANG_CODE" "${SHOT_SCALE:-100}" > "$TMP/home/.config/luna/prefs.toml"
+if [ -n "${SHOT_LANG_UNSET:-}" ]; then
+  # No language saved: the language picker comes first when there is no vault (item 18).
+  printf 'text_scale = %s\n' "${SHOT_SCALE:-100}" > "$TMP/home/.config/luna/prefs.toml"
+else
+  printf 'lang = "%s"\ntext_scale = %s\n' "$LANG_CODE" "${SHOT_SCALE:-100}" > "$TMP/home/.config/luna/prefs.toml"
+fi
 if [ -n "${SHOT_FAKE:-}" ]; then
   CONF="$TMP/Moonlight.conf"
   "$HERE/fake-moonlight" write-conf "$CONF"
@@ -45,6 +55,14 @@ else
 fi
 
 printf 'network_timeout_s = %s\n' "${SHOT_NET_TIMEOUT:-0}" >> "$TMP/config.toml"
+# SHOT_VAULT=locked: a boot stick with a vault file (password "shot-pw"), so the first screen is the password screen;
+# SHOT_VAULT=none: a boot stick with no file (the Save settings explanation has a place to show).
+if [ -n "${SHOT_VAULT:-}" ]; then
+  . "$HERE/vault-fixture.sh"
+  vault_stick "$TMP/stick"
+  [ "$SHOT_VAULT" = locked ] && vault_file "$TMP/stick" "shot-pw" "$LANG_CODE"
+  printf '%s\n' "$VAULT_CONFIG_LINE" >> "$TMP/config.toml"
+fi
 
 NM_PID=""
 if [ "${SHOT_NET:-}" = "fake" ]; then

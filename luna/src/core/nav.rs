@@ -8,7 +8,7 @@ use super::netconf::field_max_len;
 use super::network::{Opened, PSK_MAX, SSID_MAX};
 use super::overlay::MenuItem;
 use super::types::{Action, Event, Focus, NetconfAction, Request, Tab, WifiAction};
-use super::Core;
+use super::{ConfirmKind, Core};
 
 impl Core {
     pub fn tab(&self) -> Tab {
@@ -29,11 +29,22 @@ impl Core {
     }
 
     fn apply_route(&mut self, action: Action) -> Vec<Request> {
+        // The yes-or-no popup is opened only with no keyboard up, and it answers first.
+        if let Some(requests) = self.confirm_answer(action) {
+            return requests;
+        }
         if self.pairing_open() {
             return self.apply_pairing(action);
         }
         if self.keyboard_open() {
             return self.apply_keyboard_action(action);
+        }
+        // The first screen (password or language) is the first thing the boot shows; nothing else takes the controls.
+        if self.boot_active() {
+            return self.apply_boot(action);
+        }
+        if self.save_open() {
+            return self.apply_save(action);
         }
         if self.bt_prompt_open() {
             return self.apply_bt_prompt(action);
@@ -92,8 +103,11 @@ impl Core {
             Event::Apps { address, result } => self.apply_apps(address, result),
             Event::PairPin { .. }
             | Event::PairResult { .. }
-            | Event::PairTimedOut { .. }
-            | Event::ConfigDirty => self.apply_pair_event(event),
+            | Event::PairTimedOut { .. } => self.apply_pair_event(event),
+            Event::ConfigDirty => {
+                self.config_changed();
+                self.apply_pair_event(event)
+            }
             Event::StreamEnded { started } => {
                 self.close_overlay();
                 self.apply_stream_ended(started)
@@ -106,8 +120,15 @@ impl Core {
             Event::Audio(_) | Event::AudioResult { .. } => self.apply_audio_event(event),
             Event::Display(_) | Event::DisplayResult { .. } => self.apply_display_event(event),
             Event::System(_) | Event::Diagnostics(_) => self.apply_system_event(event),
-            Event::Vault(_) | Event::VaultOpened(_) | Event::VaultFailed(_) | Event::SettingsSaved => {
-                self.apply_vault_event(event)
+            Event::Vault(_)
+            | Event::VaultPlace(_)
+            | Event::VaultOpened(_)
+            | Event::VaultChecked(_)
+            | Event::VaultFailed(_)
+            | Event::SettingsSaved => self.apply_vault_event(event),
+            Event::Prefs(prefs) => {
+                self.apply_prefs(prefs);
+                Vec::new()
             }
         }
     }
@@ -148,7 +169,7 @@ impl Core {
                     return vec![Request::QuitGame { address }];
                 }
             }
-            MenuItem::PowerOff => return vec![Request::PowerOff],
+            MenuItem::PowerOff => self.open_confirm(ConfirmKind::PowerOff),
         }
         Vec::new()
     }
@@ -202,9 +223,13 @@ impl Core {
             Some(Done::Cancel) => {
                 self.close_keyboard();
                 self.wifi_typing_cancelled();
+                self.save_typing_cancelled();
                 Vec::new()
             }
             Some(Done::Confirm(text)) => match purpose {
+                // The vault's keyboards decide for themselves whether they close (an empty or unequal one stays or returns).
+                Purpose::VaultOpen => self.boot_typed(text),
+                Purpose::VaultNew | Purpose::VaultRepeat | Purpose::VaultCurrent => self.save_typed(purpose, text),
                 Purpose::AddHost => {
                     let address = text.trim().to_string();
                     if address::is_valid(&address) {
@@ -320,6 +345,7 @@ impl Core {
             Tab::Settings if i == 6 => self.open_audio(),
             Tab::Settings if i == 7 => self.open_display(),
             Tab::Settings if i == 8 => self.open_system(),
+            Tab::Settings if i == 9 => self.open_save(),
             Tab::Settings => self.activate_setting(i),
             Tab::Power => self.activate_power(i),
             Tab::Home => Vec::new(),
@@ -330,7 +356,7 @@ impl Core {
     pub(super) fn item_count(&self) -> usize {
         match self.tab {
             Tab::Home => self.home_row() + self.apps.len(),
-            Tab::Settings => 9,
+            Tab::Settings => 10,
             Tab::Power => 1,
         }
     }

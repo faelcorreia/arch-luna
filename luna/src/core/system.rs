@@ -69,7 +69,9 @@ impl Core {
     pub(super) fn open_system(&mut self) -> Vec<Request> {
         self.system.open = true;
         self.system.scroll = 0;
-        vec![Request::SystemRefresh, Request::VaultRefresh]
+        let mut requests = vec![Request::SystemRefresh];
+        requests.extend(self.vault_refresh_request());
+        requests
     }
 
     /// Back returns to Settings; Up and Down scroll; Enter runs the diagnostics (the only row to act on).

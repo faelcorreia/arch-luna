@@ -4,7 +4,8 @@ use luna::{adapters, config, core};
 mod input;
 mod ui_bridge;
 
-use crate::core::{Core, DisplayMode, Request};
+use crate::core::{Core, DisplayMode, Event, Prefs, Request};
+use std::sync::mpsc;
 
 fn main() {
     let luna_config = std::env::var("LUNA_CONFIG").ok();
@@ -54,9 +55,12 @@ fn main() {
     // The vault (item 17): `moon-usb` mounts the located pendrive partition; the file work is inside the owner.
     let vault_settings = adapters::vault::Settings::from_env(sys.moon_usb.clone());
     let (vault_tx, vault_events) = adapters::vault::spawn(vault_settings);
+    // The preferences are read again after a vault restore (`Request::PrefsRefresh`): the answer is an event.
+    let (prefs_tx, prefs_events) = mpsc::channel::<Event>();
+    // Power off (item 18): logind over D-Bus, asked after the save (`adapters/power.rs`).
+    let power_tx = adapters::power::spawn();
 
-    // Owner of prefs: writing goes through config.rs. Power off has no owner yet (slice 18).
-    // Moonlight (hosts, pairing, apps, stream) goes to its owner thread.
+    // Owner of prefs: writing goes through config.rs. Moonlight (hosts, pairing, apps, stream) goes to its owner thread.
     let sink = move |req: Request| match req {
         Request::SavePrefs { lang, text_scale, auto_pad, audio_sink, display_mode, display_output } => {
             if let Some(path) = &prefs_file {
@@ -66,8 +70,28 @@ fn main() {
                 }
             }
         }
-        Request::PowerOff => eprintln!("luna: power off requested (no effect yet)"),
-        Request::VaultRefresh | Request::VaultOpen { .. } | Request::VaultSave { .. } | Request::VaultDelete => {
+        Request::PrefsRefresh => {
+            if let Some(path) = &prefs_file {
+                let p = config::load_prefs(path);
+                let prefs = Prefs {
+                    lang: p.lang,
+                    text_scale: p.text_scale,
+                    auto_pad: p.auto_pad,
+                    audio_sink: p.audio_sink,
+                    display_mode: p.display_mode,
+                    display_output: p.display_output,
+                };
+                let _ = prefs_tx.send(Event::Prefs(prefs));
+            }
+        }
+        Request::PowerOff => {
+            let _ = power_tx.send(req);
+        }
+        Request::VaultRefresh
+        | Request::VaultOpen { .. }
+        | Request::VaultCheck { .. }
+        | Request::VaultSave { .. }
+        | Request::VaultDelete => {
             let _ = vault_tx.send(req);
         }
         Request::RefreshNetwork
@@ -123,7 +147,12 @@ fn main() {
     let input_link = input::spawn(sys.overlay_hold_ms);
     // Test hook (ARCH.md, `LUNA_DEBUG_OVERLAY=<seconds>`): the overlay opens that long after a stream starts.
     let debug_overlay = std::env::var("LUNA_DEBUG_OVERLAY").ok().and_then(|s| s.parse::<u64>().ok()).map(std::time::Duration::from_secs);
+    // The first refresh of the vault decides the first screen (password, language or the Home).
+    for req in core.vault_start() {
+        sink(req);
+    }
     let events = vec![
+        prefs_events,
         moonlight_events,
         network_events,
         probe_events,

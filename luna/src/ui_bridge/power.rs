@@ -1,7 +1,9 @@
-//! Power screen. It has no state of its own yet: the focus and the tab come from the shell in `mod.rs`.
-//! The power-off owner (slice 18) will draw here if it needs to.
+//! Power tab: one row, and a line when the last power off did not happen because the save before it failed (item 18).
+//! The focus comes from the shell in `mod.rs`; the confirmation popup is `confirm.rs`.
 
 use super::MainWindow;
 use crate::core::Core;
 
-pub fn draw(_w: &MainWindow, _core: &Core) {}
+pub fn draw(w: &MainWindow, core: &Core) {
+    w.set_power_failed(core.vault().power_failed());
+}

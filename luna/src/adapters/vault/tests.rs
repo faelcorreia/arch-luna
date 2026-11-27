@@ -40,6 +40,8 @@ struct Fake {
     open: Option<Result<(), VaultError>>,
     save: Option<Result<(), VaultError>>,
     delete: Option<Result<(), VaultError>>,
+    check: Option<Result<(), VaultError>>,
+    place: Option<String>,
     calls: Vec<&'static str>,
 }
 
@@ -59,6 +61,13 @@ impl Vault for Fake {
     fn delete(&mut self) -> Result<(), VaultError> {
         self.calls.push("delete");
         self.delete.unwrap_or(Ok(()))
+    }
+    fn check(&mut self, _password: &Secret) -> Result<(), VaultError> {
+        self.calls.push("check");
+        self.check.unwrap_or(Ok(()))
+    }
+    fn place(&self) -> Option<String> {
+        self.place.clone()
     }
 }
 
@@ -126,4 +135,29 @@ fn other_owners_requests_are_ignored_and_the_loop_goes_on() {
     let (events, calls) = run(Fake::default(), vec![Request::SystemRefresh, Request::VaultRefresh]);
     assert_eq!(events, vec![Event::Vault(VaultState::None)]);
     assert_eq!(calls, vec!["exists"]);
+}
+
+#[test]
+fn check_decrypts_only_and_answers_with_the_result() {
+    let fake = Fake { check: Some(Err(VaultError::WrongPassword)), ..Fake::default() };
+    let pw = Secret::new("pw");
+    let (events, calls) = run(fake, vec![Request::VaultCheck { password: pw }]);
+    assert_eq!(events, vec![Event::VaultChecked(Err(VaultError::WrongPassword))]);
+    assert_eq!(calls, vec!["check"], "no open and no save: nothing is restored or written");
+}
+
+#[test]
+fn refresh_sends_the_place_after_the_state_when_storage_is_found() {
+    let fake = Fake { place: Some("/dev/sdb1 (LUNADATA)".into()), ..Fake::default() };
+    let (events, _) = run(fake, vec![Request::VaultRefresh]);
+    assert_eq!(
+        events,
+        vec![Event::Vault(VaultState::None), Event::VaultPlace("/dev/sdb1 (LUNADATA)".into())]
+    );
+}
+
+#[test]
+fn refresh_without_storage_sends_only_the_state() {
+    let (events, _) = run(Fake::default(), vec![Request::VaultRefresh]);
+    assert_eq!(events, vec![Event::Vault(VaultState::None)]);
 }

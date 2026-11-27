@@ -24,3 +24,24 @@ getrandom = "0.3"
 
 [build-dependencies]
 slint-build = "1.19"
+
+# The vault's key derivation runs 600 000 PBKDF2 rounds: unoptimised, a dev build takes seconds per open or save. The
+# crypto crates are built optimised in dev builds too (the rest of the code stays as it is).
+[profile.dev.package.pbkdf2]
+opt-level = 3
+
+[profile.dev.package.sha2]
+opt-level = 3
+
+[profile.dev.package.hmac]
+opt-level = 3
+
+[profile.dev.package.aes]
+opt-level = 3
+
+[profile.dev.package.cbc]
+opt-level = 3
+
+# The PBKDF2 loop is generic, so it is compiled in this crate with its opt level: the crate is optimised in dev builds.
+[profile.dev.package.luna]
+opt-level = 2

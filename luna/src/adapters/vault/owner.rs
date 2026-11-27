@@ -48,6 +48,10 @@ pub trait Vault: Send {
     fn exists(&mut self) -> Result<bool, VaultError>;
     /// Decrypts the file in memory and restores its allowed entries under the root.
     fn open(&mut self, password: &Secret) -> Result<(), VaultError>;
+    /// Decrypts the file in memory only: the password is right, and nothing is restored.
+    fn check(&mut self, password: &Secret) -> Result<(), VaultError>;
+    /// Where the file is, for the save explanation: the partition and its layout. None without storage.
+    fn place(&self) -> Option<String>;
     /// Writes the current settings: `.tmp`, sync, copy to `.bak`, rename.
     fn save(&mut self, password: &Secret) -> Result<(), VaultError>;
     /// Removes the three files (no password). Only on the located pendrive.
@@ -98,6 +102,26 @@ impl Vault for Real {
             let plain = format::decrypt(&data, password)?;
             archive::restore(&plain, &root)
         })
+    }
+
+    fn check(&mut self, password: &Secret) -> Result<(), VaultError> {
+        self.with_mount(|dir| {
+            let data = fs::read(dir.join(DIR).join(FILE)).map_err(|_| VaultError::Io)?;
+            format::decrypt(&data, password).map(|_| ())
+        })
+    }
+
+    fn place(&self) -> Option<String> {
+        match locate::locate(&self.settings.roots) {
+            Location::Found { partition, kind } => {
+                let layout = match kind {
+                    Kind::Ventoy => "Ventoy",
+                    Kind::LunaData => "LUNADATA",
+                };
+                Some(format!("{} ({layout})", partition.display()))
+            }
+            Location::Unavailable(_) => None,
+        }
     }
 
     fn save(&mut self, password: &Secret) -> Result<(), VaultError> {
@@ -170,13 +194,23 @@ pub fn spawn(settings: Settings) -> (Sender<Request>, Receiver<Event>) {
 pub fn serve(vault: &mut dyn Vault, jobs: &Receiver<Request>, out: &Sender<Event>) {
     while let Ok(req) = jobs.recv() {
         let event = match req {
-            Request::VaultRefresh => match vault.exists() {
-                Ok(true) => Event::Vault(VaultState::Locked),
-                Ok(false) => Event::Vault(VaultState::None),
-                Err(VaultError::Unavailable(why)) => Event::Vault(VaultState::Unavailable(why)),
-                Err(e) => Event::VaultFailed(e),
-            },
+            Request::VaultRefresh => {
+                let state = match vault.exists() {
+                    Ok(true) => Event::Vault(VaultState::Locked),
+                    Ok(false) => Event::Vault(VaultState::None),
+                    Err(VaultError::Unavailable(why)) => Event::Vault(VaultState::Unavailable(why)),
+                    Err(e) => Event::VaultFailed(e),
+                };
+                if out.send(state).is_err() {
+                    return;
+                }
+                match vault.place() {
+                    Some(place) => Event::VaultPlace(place),
+                    None => continue,
+                }
+            }
             Request::VaultOpen { password } => Event::VaultOpened(vault.open(&password)),
+            Request::VaultCheck { password } => Event::VaultChecked(vault.check(&password)),
             Request::VaultSave { password } => match vault.save(&password) {
                 Ok(()) => Event::SettingsSaved,
                 Err(e) => Event::VaultFailed(e),

@@ -85,3 +85,29 @@ export struct ToastItem {
     name: string,
     battery: int,
 }
+
+// The vault's screens (item 18), filled by the bridge from the core: the state and place (Settings row 9, System),
+// the first screen (`Boot`), Save settings (`SaveSettings`) and the yes-or-no popup (`Confirm`). Codes are in their files.
+export struct VaultInfo {
+    code: int,
+    place: string,
+}
+
+export struct BootInfo {
+    gate: int,
+    focus: int,
+    error: int,
+    busy: bool,
+}
+
+export struct SaveInfo {
+    view: int,
+    focus: int,
+    error: int,
+    need: int,
+}
+
+export struct ConfirmInfo {
+    kind: int,
+    yes: bool,
+}

@@ -1,0 +1,90 @@
+import { Theme } from "../theme.slint";
+import { ListRow } from "../components/list_row.slint";
+
+// Settings > Save settings (item 18), drawn over the window until B. `view`: 1 the explanation (Continue or Cancel),
+// 2 saving. `focus`: 0 Continue, 1 Cancel. `error`: 0 none, 1 the two passwords differ, 2 the password is empty, 3 the
+// password does not open the file, 4 the save failed. `need`: 0 nothing to type, 1 a new password, 2 the current one.
+// `vault`: the vault's state (Core::VaultState codes, see settings.slint). `place` is the stick's partition and layout
+// (`/dev/sdb1 (LUNADATA)`), from the owner.
+export component SaveSettings inherits Rectangle {
+    in property <int> view: 1;
+    in property <int> pick: 0;
+    in property <int> error: 0;
+    in property <int> need: 0;
+    in property <int> vault: 0;
+    in property <string> place;
+
+    background: @linear-gradient(180deg, Theme.background-top 0%, Theme.background-base 100%);
+
+    VerticalLayout {
+        padding: 48px * Theme.scale;
+        spacing: 20px * Theme.scale;
+        Text {
+            text: @tr("Save settings");
+            color: Theme.moon;
+            font-size: 40px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: @tr("Saves the Wi-Fi networks, the Moonlight and Bluetooth pairings and the Luna settings on this USB stick.");
+            color: Theme.moon;
+            font-size: 26px * Theme.scale;
+            font-family: Theme.font;
+            wrap: word-wrap;
+        }
+        Text {
+            text: @tr("The file is encrypted with a password. Without that password it cannot be recovered.");
+            color: Theme.moon;
+            font-size: 26px * Theme.scale;
+            font-family: Theme.font;
+            wrap: word-wrap;
+        }
+        Text {
+            text: place == "" ? "" : @tr("It is written to: {}", place);
+            color: Theme.glow;
+            font-size: 26px * Theme.scale;
+            font-family: Theme.font;
+            wrap: word-wrap;
+        }
+        Text {
+            text: root.vault == 0 ? @tr("You will create the password next, and type it twice.")
+                : root.vault == 1 ? @tr("You will type the password of the saved settings first.")
+                : "";
+            color: Theme.shadow;
+            font-size: 24px * Theme.scale;
+            font-family: Theme.font;
+            wrap: word-wrap;
+        }
+        Text {
+            text: root.view == 2 ? @tr("Saving...")
+                : root.error == 1 ? @tr("The two passwords are not the same. Type the new one again.")
+                : root.error == 2 ? @tr("The password cannot be empty.")
+                : root.error == 3 ? @tr("That password does not open the saved settings.")
+                : root.error == 4 ? @tr("Could not save. Nothing was changed on the stick.")
+                : "";
+            color: root.view == 2 ? Theme.shadow : Theme.alert;
+            font-size: 24px * Theme.scale;
+            font-family: Theme.font;
+            wrap: word-wrap;
+        }
+        if root.view == 1: ListRow {
+            label: @tr("Continue");
+            value: "";
+            focused: root.pick == 0;
+        }
+        if root.view == 1: ListRow {
+            label: @tr("Cancel");
+            value: "";
+            focused: root.pick == 1;
+        }
+        Rectangle { vertical-stretch: 1; }
+        Text {
+            text: root.view == 1 ? @tr("Enter: choose · Back: close") : "";
+            color: Theme.shadow;
+            font-size: 18px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+        }
+    }
+}

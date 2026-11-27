@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { HostItem, AppItem, KeyItem, WifiItem, TestItem, BtItem, RowItem, DisplayItem, GpuItem, ToastItem } from "types.slint";
+import { HostItem, AppItem, KeyItem, WifiItem, TestItem, BtItem, RowItem, DisplayItem, GpuItem, ToastItem, VaultInfo, BootInfo, SaveInfo, ConfirmInfo } from "types.slint";
 import { Header } from "components/header.slint";
 import { Keyboard } from "components/keyboard.slint";
 import { Home } from "screens/home.slint";
@@ -16,9 +16,10 @@ import { Display } from "screens/display.slint";
 import { System } from "screens/system.slint";
 import { Overlay } from "screens/overlay.slint";
 import { Toasts } from "components/toasts.slint";
+import { VaultScreens } from "components/vault_screens.slint";
 
 export { Theme }
-export { HostItem, AppItem, KeyItem, WifiItem, TestItem, BtItem, RowItem, DisplayItem, GpuItem, ToastItem }
+export { HostItem, AppItem, KeyItem, WifiItem, TestItem, BtItem, RowItem, DisplayItem, GpuItem, ToastItem, VaultInfo, BootInfo, SaveInfo, ConfirmInfo }
 
 // Tab order = Core::Tab (0 Home, 1 Settings, 2 Power off). Actions = Core::Action (fixed order).
 // `focus-index` is the item of the screen, or -1 when the focus is on the tab bar.
@@ -147,6 +148,12 @@ export component MainWindow inherits Window {
     in property <int> system-scroll: 0;
     in property <int> system-diag: 0;
     in property <string> system-report;
+    // The vault's screens (item 18, `components/vault_screens.slint`), and the last power off's failure.
+    in property <VaultInfo> vault;
+    in property <BootInfo> boot;
+    in property <SaveInfo> save;
+    in property <ConfirmInfo> confirm;
+    in property <bool> power-failed: false;
     // Overlay during a stream (Core::overlay_menu_open, Core::overlay_focus): the menu covers the window while it is up.
     in property <bool> overlay-open: false;
     in property <int> overlay-focus: 0;
@@ -156,6 +163,7 @@ export component MainWindow inherits Window {
     callback typed(string);
 
     forward-focus: keys;
+    changed kb-open => { if (!root.kb-open) { keys.focus(); } } // on close the keyboard's focus goes: the keys take it back
 
     Rectangle {
         width: root.width;
@@ -208,11 +216,13 @@ export component MainWindow inherits Window {
                 display-code: root.display-code;
                 display-name: root.display-name;
                 system-version: root.system-version;
+                vault-code: root.vault.code;
                 focus-index: root.focus-index;
             }
 
             if root.tab-index == 2: Power {
                 focus-index: root.focus-index;
+                failed: root.power-failed;
             }
 
             Text {
@@ -347,6 +357,7 @@ export component MainWindow inherits Window {
             resolution: root.system-resolution;
             ip: root.system-ip;
             boot: root.system-boot;
+            vault: root.vault.code;
             scroll: root.system-scroll;
             diag: root.system-diag;
             report: root.system-report;
@@ -361,6 +372,16 @@ export component MainWindow inherits Window {
             kind: root.bt-prompt-kind;
         }
 
+        // The vault's screens: the first screen, Save settings and the popup.
+        VaultScreens {
+            width: root.width;
+            height: root.height;
+            vault: root.vault;
+            boot: root.boot;
+            save: root.save;
+            confirm: root.confirm;
+            lang: root.lang;
+        }
         // The virtual keyboard covers the screen while it is open.
         if root.kb-open: Keyboard {
             width: root.width;
