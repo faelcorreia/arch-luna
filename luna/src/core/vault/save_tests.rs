@@ -64,7 +64,7 @@ fn a_new_password_typed_twice_creates_the_file_and_closes_the_screen() {
     c.apply(Action::Accept);
     type_and_confirm(&mut c, "same");
     let requests = type_and_confirm(&mut c, "same");
-    assert_eq!(requests, vec![Request::VaultSave { password: Secret::new("same") }]);
+    assert_eq!(requests, vec![Request::VaultSave { password: Secret::new("same"), create: true }]);
     assert_eq!(c.vault().save().phase(), Phase::Busy);
     c.apply_event(Event::SettingsSaved);
     assert_eq!(c.vault().save().phase(), Phase::Closed);
@@ -97,7 +97,40 @@ fn a_save_over_a_file_asks_the_current_password_and_checks_it_first() {
     let check = type_and_confirm(&mut locked, "pw");
     assert_eq!(check, vec![Request::VaultCheck { password: Secret::new("pw") }]);
     let save = locked.apply_event(Event::VaultChecked(Ok(())));
-    assert_eq!(save, vec![Request::VaultSave { password: Secret::new("pw") }]);
+    assert_eq!(save, vec![Request::VaultSave { password: Secret::new("pw"), create: false }]);
+}
+
+#[test]
+fn a_stick_whose_first_read_failed_is_read_again_before_a_save_writes_anything() {
+    let mut c = core_en();
+    c.apply_event(Event::VaultFailed(VaultError::Mount));
+    on_settings(&mut c);
+    for _ in 0..9 {
+        c.apply(Action::Down);
+    }
+    c.apply(Action::Accept);
+    assert_eq!(c.apply(Action::Accept), vec![Request::VaultRefresh], "Continue reads the stick first");
+    assert!(c.keyboard().is_none(), "no new password is asked while the state is unknown");
+    assert!(c.apply(Action::Accept).is_empty(), "a second Continue waits for the read");
+    // The file is there after all: the save asks for its current password, it does not create one.
+    assert!(c.apply_event(Event::Vault(VaultState::Locked)).is_empty());
+    assert_eq!(c.keyboard().map(|k| k.purpose()), Some(crate::core::Purpose::VaultCurrent));
+}
+
+#[test]
+fn a_failed_read_before_a_save_says_why_and_writes_nothing() {
+    let mut c = core_en();
+    c.apply_event(Event::VaultFailed(VaultError::Mount));
+    on_settings(&mut c);
+    for _ in 0..9 {
+        c.apply(Action::Down);
+    }
+    c.apply(Action::Accept);
+    assert_eq!(c.apply(Action::Accept), vec![Request::VaultRefresh]);
+    assert!(c.apply_event(Event::VaultFailed(VaultError::Mount)).is_empty());
+    assert_eq!(c.vault().save().phase(), Phase::Explain);
+    assert_eq!(c.vault().save().error(), Some(SaveError::Failed));
+    assert!(c.keyboard().is_none());
 }
 
 #[test]
@@ -110,7 +143,7 @@ fn a_save_with_the_password_in_memory_writes_at_once_after_the_explanation() {
     }
     c.apply(Action::Accept);
     assert_eq!(c.vault().save().phase(), Phase::Explain, "the explanation first, with the place");
-    assert_eq!(c.apply(Action::Accept), vec![Request::VaultSave { password: Secret::new("pw") }]);
+    assert_eq!(c.apply(Action::Accept), vec![Request::VaultSave { password: Secret::new("pw"), create: false }]);
 }
 
 #[test]

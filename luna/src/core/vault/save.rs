@@ -45,6 +45,8 @@ pub struct SaveState {
     error: Option<SaveError>,
     /// The first password of a new one; the repeat is checked against it.
     first: Option<Secret>,
+    /// Continue found the stick's state unknown: it is read first, and the save goes on from its answer.
+    refreshing: bool,
 }
 
 pub const ITEM_CONTINUE: usize = 0;
@@ -84,7 +86,7 @@ impl Core {
 
     /// Routes the controls to the explanation. Busy takes nothing but waits.
     pub(in crate::core) fn apply_save(&mut self, action: Action) -> Vec<Request> {
-        if self.vault.save.phase != Phase::Explain {
+        if self.vault.save.phase != Phase::Explain || self.vault.save.refreshing {
             return Vec::new();
         }
         match action {
@@ -109,6 +111,11 @@ impl Core {
     /// Continue: the password the case needs, or straight to the save when this session holds one.
     fn save_continue(&mut self) -> Vec<Request> {
         self.vault.save.error = None;
+        if !self.vault.known {
+            // The stick was never read (its first refresh failed): the state comes first, so a file is not taken for none.
+            self.vault.save.refreshing = true;
+            return self.vault_refresh_request();
+        }
         match (self.vault.state, self.vault.password.is_some()) {
             (VaultState::Unavailable(_), _) => Vec::new(),
             (VaultState::None, _) => {
@@ -164,6 +171,23 @@ impl Core {
                 self.vault.save.phase = Phase::Busy;
                 self.vault_send_check(Secret::new(text))
             }
+        }
+    }
+
+    /// The state was read for a Continue that waited on it: the save goes on from there.
+    pub(in crate::core) fn save_refreshed(&mut self) -> Vec<Request> {
+        if !self.vault.save.refreshing {
+            return Vec::new();
+        }
+        self.vault.save.refreshing = false;
+        self.save_continue()
+    }
+
+    /// The read for a Continue failed: the explanation shows why, and nothing is written.
+    pub(in crate::core) fn save_refresh_failed(&mut self, e: VaultError) {
+        if self.vault.save.refreshing {
+            self.vault.save.refreshing = false;
+            self.save_check_failed(e);
         }
     }
 

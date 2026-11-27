@@ -3,6 +3,7 @@
 //! child past its limit is killed, so a stuck tool never holds the owner (and through it, the UI) for long.
 
 use std::io::Read;
+use std::os::unix::process::CommandExt;
 use std::process::{Child, Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -31,6 +32,8 @@ fn run(program: &str, args: &[&str], limit: Duration, capture: bool) -> Result<S
         .args(args)
         .stdin(Stdio::null())
         .stdout(if capture { Stdio::piped() } else { Stdio::null() })
+        // Its own process group, so a timeout kills what the program started too (`moon-usb` runs `mount`).
+        .process_group(0)
         .spawn()
         .map_err(|e| match e.kind() {
             std::io::ErrorKind::NotFound => RunError::NotFound,
@@ -52,6 +55,7 @@ fn run(program: &str, args: &[&str], limit: Duration, capture: bool) -> Result<S
                 return if status.success() { Ok(text) } else { Err(RunError::Failed(format!("{program}: {status}"))) };
             }
             Ok(None) if Instant::now() >= deadline => {
+                kill_group(child.id());
                 let _ = child.kill();
                 let _ = child.wait();
                 return Err(RunError::Failed(format!("{program}: no answer in {}s", limit.as_secs())));
@@ -60,6 +64,18 @@ fn run(program: &str, args: &[&str], limit: Duration, capture: bool) -> Result<S
             Err(e) => return Err(RunError::Failed(format!("{program}: {e}"))),
         }
     }
+}
+
+/// Kills the process group of `pid` (the child leads it: see `process_group(0)` in `run`). A child that started a
+/// program of its own (a script that runs `mount`) leaves nothing running behind it.
+fn kill_group(pid: u32) {
+    let group = format!("-{pid}");
+    let _ = Command::new("kill")
+        .args(["-KILL", "--", &group])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
 }
 
 /// Starts a child whose stdout is read line by line (`pactl subscribe`). The caller owns it: dropping it kills it.
@@ -92,6 +108,21 @@ mod tests {
     #[test]
     fn a_failing_program_is_an_error() {
         assert!(matches!(status("false", &[], Duration::from_secs(5)), Err(RunError::Failed(_))));
+    }
+
+    #[test]
+    fn a_program_past_its_limit_takes_what_it_started_with_it() {
+        // The shell starts a sleeper that would touch a marker in half a second; the timeout kills the group first.
+        let dir = std::env::temp_dir().join(format!("luna-timed-group-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let marker = dir.join("marker");
+        let _ = std::fs::remove_file(&marker);
+        let script = format!("(sleep 0.5; touch '{}') & sleep 30", marker.display());
+        let r = status("sh", &["-c", &script], Duration::from_millis(200));
+        assert!(matches!(r, Err(RunError::Failed(ref m)) if m.contains("no answer")), "{r:?}");
+        std::thread::sleep(Duration::from_millis(900));
+        assert!(!marker.exists(), "the started child outlived its timeout");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

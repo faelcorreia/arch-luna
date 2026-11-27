@@ -36,6 +36,10 @@ pub enum Kind {
     NetworkConnected,
     NetworkLost,
     SettingsSaved,
+    /// Logind refused the power off, or could not be reached.
+    PowerOffFailed,
+    /// The stick did not answer in time: the boot goes on without the saved settings.
+    VaultSkipped,
 }
 
 /// A toast. `name` is the controller, device, output or network (empty when there is none). `battery` is a
@@ -127,8 +131,14 @@ impl Core {
                 }
             }
             Event::SettingsSaved => self.push_toast(Kind::SettingsSaved, "", None),
+            Event::PowerFailed => self.push_toast(Kind::PowerOffFailed, "", None),
             _ => {}
         }
+    }
+
+    /// A toast that has no event of its own (the vault's wait ran out): `Kind` and no name.
+    pub(super) fn toast_notice(&mut self, kind: Kind) {
+        self.push_toast(kind, "", None);
     }
 
     /// After a Bluetooth connect or disconnect was routed: the transition the Bluetooth state kept. A controller is

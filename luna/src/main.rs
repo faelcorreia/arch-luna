@@ -57,8 +57,9 @@ fn main() {
     let (vault_tx, vault_events) = adapters::vault::spawn(vault_settings);
     // The preferences are read again after a vault restore (`Request::PrefsRefresh`): the answer is an event.
     let (prefs_tx, prefs_events) = mpsc::channel::<Event>();
-    // Power off (item 18): logind over D-Bus, asked after the save (`adapters/power.rs`).
-    let power_tx = adapters::power::spawn();
+    // Power off (item 18): logind over D-Bus, asked after the save (`adapters/power.rs`); a refusal comes back as an event.
+    let (power_ev_tx, power_events) = mpsc::channel::<Event>();
+    let power_tx = adapters::power::spawn(power_ev_tx);
 
     // Owner of prefs: writing goes through config.rs. Moonlight (hosts, pairing, apps, stream) goes to its owner thread.
     let sink = move |req: Request| match req {
@@ -161,6 +162,7 @@ fn main() {
         display_events,
         diag_events,
         vault_events,
+        power_events,
     ];
     if let Err(e) = ui_bridge::run(core, &sys.renderer, sink, input_link, events, debug_overlay) {
         eprintln!("luna: {e}");

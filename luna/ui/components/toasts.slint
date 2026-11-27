@@ -39,8 +39,10 @@ component ToastCard inherits Rectangle {
                                 ? @image-url("../icons/wifi.svg")
                                 : kind == 6
                                     ? @image-url("../icons/wifi-off.svg")
-                                    : @image-url("../icons/check.svg");
-                colorize: kind == 6 ? Theme.alert : Theme.glow;
+                                    : kind == 8
+                                        ? @image-url("../icons/power.svg")
+                                        : @image-url("../icons/check.svg");
+                colorize: kind == 6 || kind == 8 ? Theme.alert : Theme.glow;
                 width: 40px * Theme.scale;
                 height: 40px * Theme.scale;
                 image-fit: contain;
@@ -57,7 +59,9 @@ component ToastCard inherits Rectangle {
                         : kind == 4 ? @tr("Sound now on: {}", name)
                         : kind == 5 ? @tr("Network connected")
                         : kind == 6 ? @tr("Network lost")
-                        : @tr("Settings saved");
+                        : kind == 7 ? @tr("Settings saved")
+                        : kind == 8 ? @tr("Could not power off")
+                        : @tr("Saved settings were not read: continuing without them");
                     color: Theme.moon;
                     font-size: 24px * Theme.scale;
                     font-family: Theme.font;
@@ -78,7 +82,8 @@ component ToastCard inherits Rectangle {
 // Toasts (Core::toasts): a stack at the top right, under the header row so the tabs stay clear. Each one slides in and
 // fades in once (200 ms) when it appears. No TouchArea and no FocusScope: a toast never takes focus or input.
 // The kind codes are Core::ToastKind's order: 0 controller connected, 1 controller disconnected, 2 device connected,
-// 3 device disconnected, 4 audio output, 5 network connected, 6 network lost, 7 settings saved.
+// 3 device disconnected, 4 audio output, 5 network connected, 6 network lost, 7 settings saved, 8 power off failed,
+// 9 saved settings not read (the boot went on without them).
 export component Toasts inherits Rectangle {
     in property <[ToastItem]> items;
     background: transparent;

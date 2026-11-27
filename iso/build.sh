@@ -143,7 +143,28 @@ openbox >/tmp/openbox.log 2>&1 &
 # Luna is run with the controller: the mouse pointer stays hidden until the mouse moves, and hides again after 3 s
 unclutter --start-hidden --timeout 3 --fork
 sleep 1
-while :; do luna; sleep 1; done
+# Luna's stdout and stderr go to /tmp/luna.log (cleared when it is past 1 MiB, and at reboot: /tmp is a tmpfs).
+# A run that exits within 10 s is a fast restart. After 5 fast restarts in a row the loop stops (see the end).
+LOG=/tmp/luna.log
+fast=0
+while :; do
+  [ "$(stat -c %s "$LOG" 2>/dev/null || echo 0)" -gt 1048576 ] && : > "$LOG"
+  began=$(date +%s)
+  echo "$(date '+%F %T') start" >> "$LOG"
+  luna >> "$LOG" 2>&1
+  status=$?
+  echo "$(date '+%F %T') exit $status" >> "$LOG"
+  if [ $(( $(date +%s) - began )) -lt 10 ]; then fast=$((fast + 1)); else fast=0; fi
+  [ "$fast" -ge 5 ] && break
+  sleep 1
+done
+# Gives up: the message goes to a marker file and the session ends. xinit then closes X, and root's .bash_profile
+# sees the marker and stays on tty1 in text mode (showing it) instead of starting X again.
+printf '%s\n' "" "Luna did not stay up: it exited 5 times in a row, each time within 10 seconds." \
+  "Last lines of $LOG:" "$(tail -n 25 "$LOG")" "" \
+  "The full log is $LOG (cleared at reboot). To keep it, copy it to a USB stick." \
+  "Type 'rm /tmp/luna-failed; exit' to try again, or reboot." > /tmp/luna-failed
+exit 1
 EOF
 mkdir -p $A/root/.config/openbox
 # Moonlight: defaults (keys from moonlight-qt/app/settings/streamingpreferences.cpp). videocfg 2=HEVC, language 19=pt-BR
@@ -186,6 +207,8 @@ cat > $A/usr/local/bin/moon-usb <<'EOF'
 case $1 in
   up)
     [ -n "${MOON_USB:-}" ] && { echo "$MOON_USB"; exit 0; }
+    # A mount left by an earlier run (a timed-out mount that finished late) is taken off first, so /mnt/usb is ours.
+    mountpoint -q /mnt/usb 2>/dev/null && umount /mnt/usb 2>/dev/null
     # moon-usb up <partition>: mounts that exact partition (Luna's vault, located by ID, never searched here).
     if [ -n "${2:-}" ]; then
       case $2 in /dev/*) ;; *) echo "moon-usb: partition must be a /dev node" >&2; exit 2 ;; esac
@@ -204,7 +227,10 @@ esac
 EOF
 chmod +x $A/usr/local/bin/moon-display $A/usr/local/bin/moon-session $A/usr/local/bin/moon-usb
 cat > $A/root/.bash_profile <<'BP'
-[ "$(tty)" = "/dev/tty1" ] && exec startx /usr/local/bin/moon-session -- vt1 -keeptty -nolisten tcp
+# After Luna crashed at start 5 times (moon-session writes /tmp/luna-failed), tty1 stays in text mode with the reason.
+if [ "$(tty)" = "/dev/tty1" ]; then
+  if [ -e /tmp/luna-failed ]; then clear; cat /tmp/luna-failed; else exec startx /usr/local/bin/moon-session -- vt1 -keeptty -nolisten tcp; fi
+fi
 BP
 # silent boot: the kernel and systemd messages stay off the screen (the session starts on tty1). Only the boot
 # entries that load the archiso kernel (grub, syslinux, systemd-boot) get the options; a line already having them is kept.

@@ -332,6 +332,8 @@ pub enum Event {
     VaultChecked(Result<(), VaultError>),
     /// The preferences as read from the prefs file after a restore (`Request::PrefsRefresh`).
     Prefs(Prefs),
+    /// Logind refused the power off, or could not be reached: the computer stays on (`adapters/power.rs`).
+    PowerFailed,
 }
 
 /// The preferences of `config.rs` as the core takes them: the same fields as `Request::SavePrefs`.

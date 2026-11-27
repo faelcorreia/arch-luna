@@ -64,6 +64,15 @@ pub struct Keyboard {
     invalid: bool,
 }
 
+impl Drop for Keyboard {
+    /// The text is wiped when the keyboard closes: a password is typed here. (`Done::Confirm` copies it into a
+    /// `Secret` first, which wipes its own copy; a `SharedString` the drawing layer made from a key is a copy Luna
+    /// cannot wipe, see ARCH.md.)
+    fn drop(&mut self) {
+        zeroize::Zeroize::zeroize(&mut self.text);
+    }
+}
+
 impl Core {
     pub fn keyboard(&self) -> Option<&Keyboard> {
         self.keyboard.as_ref()

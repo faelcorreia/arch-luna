@@ -153,7 +153,12 @@ fn a_file_luna_writes_opens_with_openssl() {
     let vault = pendrive.vault(&root);
     let mut vault = vault;
     assert!(!vault.exists().unwrap(), "no file before the first save");
-    vault.save(&Secret::new("correct horse")).unwrap();
+    vault.save(&Secret::new("correct horse"), true).unwrap();
+    assert_eq!(
+        vault.save(&Secret::new("correct horse"), true),
+        Err(VaultError::Exists),
+        "a first save never writes over the file it found"
+    );
     assert!(vault.exists().unwrap());
     assert_eq!(fs::read_to_string(&pendrive.log).unwrap().trim(), pendrive.roots.dev.join("sdb1").to_str().unwrap(), "the exact partition is mounted");
 
@@ -204,7 +209,7 @@ fn a_wrong_password_fails_cleanly_and_restores_nothing() {
     settings_tree(&root, "w");
     let pendrive = Pendrive::new(&dir);
     let mut vault = pendrive.vault(&root);
-    vault.save(&Secret::new("right")).unwrap();
+    vault.save(&Secret::new("right"), true).unwrap();
     let target = dir.path().join("target");
     fs::create_dir_all(&target).unwrap();
     let mut other = pendrive.vault(&target);
@@ -264,10 +269,10 @@ fn save_keeps_the_previous_version_in_bak_and_delete_removes_the_three_files_onl
     settings_tree(&root, "one");
     let pendrive = Pendrive::new(&dir);
     let mut vault = pendrive.vault(&root);
-    vault.save(&Secret::new("pw")).unwrap();
+    vault.save(&Secret::new("pw"), true).unwrap();
     let first = fs::read(pendrive.file(FILE)).unwrap();
     settings_tree(&root, "two");
-    vault.save(&Secret::new("pw")).unwrap();
+    vault.save(&Secret::new("pw"), false).unwrap();
     assert_eq!(fs::read(pendrive.file(BAK)).unwrap(), first, ".bak keeps the previous file");
     assert!(!pendrive.file(TMP).exists(), "the .tmp is renamed away");
     let keep = pendrive.file("keep.txt");

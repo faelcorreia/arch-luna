@@ -18,6 +18,8 @@ fn kind_code(kind: ToastKind) -> i32 {
         ToastKind::NetworkConnected => 5,
         ToastKind::NetworkLost => 6,
         ToastKind::SettingsSaved => 7,
+        ToastKind::PowerOffFailed => 8,
+        ToastKind::VaultSkipped => 9,
     }
 }
 

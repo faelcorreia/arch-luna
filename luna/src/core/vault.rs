@@ -32,6 +32,9 @@ pub(super) enum Op {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct VaultView {
     state: VaultState,
+    /// The owner has answered a refresh, so `state` is what it read. Until then (a refresh that failed at boot),
+    /// Save settings reads the state first, and a first save never writes over a file it has not seen.
+    known: bool,
     last_error: Option<VaultError>,
     /// The partition the file is on and its layout (`/dev/sdb1 (LUNADATA)`), when the locator found one.
     place: Option<String>,
@@ -98,6 +101,7 @@ impl Core {
     pub(super) fn apply_vault_event(&mut self, event: Event) -> Vec<Request> {
         match event {
             Event::Vault(state) => {
+                self.vault.known = true;
                 self.vault.last_error = None;
                 self.vault.state = match (state, self.vault.state) {
                     (VaultState::Locked, VaultState::Open) => VaultState::Open,
@@ -111,7 +115,9 @@ impl Core {
                     self.vault.password = None;
                     self.vault.place = None;
                 }
-                self.boot_vault_state(state)
+                let mut requests = self.boot_vault_state(state);
+                requests.extend(self.save_refreshed());
+                requests
             }
             Event::VaultPlace(place) => {
                 self.vault.place = Some(place);
@@ -171,7 +177,10 @@ impl Core {
                 }
             }
             Op::Open | Op::Delete => self.boot_open_failed(e),
-            Op::Refresh => self.boot_refresh_failed(),
+            Op::Refresh => {
+                self.save_refresh_failed(e);
+                self.boot_refresh_failed()
+            }
             Op::Check => {
                 self.save_check_failed(e);
                 Vec::new()
@@ -210,7 +219,9 @@ impl Core {
         self.vault.op = Op::Save;
         self.vault.autosave_at = None;
         self.vault.pending = Some(password.clone());
-        vec![Request::VaultSave { password }]
+        // A save with no file in view is the first one: the owner refuses it if the file is there after all.
+        let create = self.vault.state == VaultState::None;
+        vec![Request::VaultSave { password, create }]
     }
 
     /// A change to the settings (a pairing, a Wi-Fi or Bluetooth pairing, a preference). With the password in memory
@@ -221,19 +232,19 @@ impl Core {
         }
     }
 
-    /// Called by the loop on each tick: the autosave, when it is due and no save runs. Empty most of the time.
+    /// Called by the loop on each tick: the first screen's wait, and the autosave when it is due and no save runs.
+    /// Empty most of the time.
     pub fn vault_tick(&mut self) -> Vec<Request> {
+        let mut requests = self.boot_wait_expired();
         let due = self.vault.autosave_at.is_some_and(|at| at <= self.clock);
         if !due || self.vault.in_flight {
-            return Vec::new();
+            return requests;
         }
         match self.vault.password.clone() {
-            Some(password) => self.start_save(password),
-            None => {
-                self.vault.autosave_at = None;
-                Vec::new()
-            }
+            Some(password) => requests.extend(self.start_save(password)),
+            None => self.vault.autosave_at = None,
         }
+        requests
     }
 
     /// Asks the owner to delete the vault (the confirmed "Delete saved settings"). No password.
@@ -254,6 +265,14 @@ impl Core {
                 self.start_save(password)
             }
         }
+    }
+
+    /// Power off after a failed save, confirmed by the user who was told it failed: the settings stay as they were on
+    /// the stick, and the computer goes off now. No save is asked.
+    pub(super) fn power_off_unsaved(&mut self) -> Vec<Request> {
+        self.vault.power_failed = false;
+        self.vault.power_wait = false;
+        vec![Request::PowerOff]
     }
 
     /// Asks the owner to open the file with a password the user typed (the first screen and the save check).
@@ -280,7 +299,7 @@ impl Core {
     /// At start: the first screen waits for the stick's answer, which decides it (`vault/boot.rs`). The loop sends these
     /// requests before it runs.
     pub fn vault_start(&mut self) -> Vec<Request> {
-        self.vault.boot.set_gate(boot::Gate::Waiting);
+        self.vault.boot.start_wait(self.clock);
         self.vault_refresh_request()
     }
 }

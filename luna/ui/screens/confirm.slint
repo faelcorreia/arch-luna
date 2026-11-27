@@ -5,6 +5,8 @@ import { Theme } from "../theme.slint";
 export component Confirm inherits Rectangle {
     in property <int> kind: 0;
     in property <bool> yes: false;
+    // Power off after a save that failed: the body says so and the button skips the save (Core::VaultView::power_failed).
+    in property <bool> failed: false;
 
     background: #010408e6;
 
@@ -36,7 +38,9 @@ export component Confirm inherits Rectangle {
             Text {
                 text: root.kind == 1
                     ? @tr("The saved Wi-Fi, Moonlight and Bluetooth pairings and the Luna settings are erased from this stick. This cannot be undone, and no password is asked.")
-                    : @tr("The computer will shut down.");
+                    : root.failed
+                        ? @tr("The settings could not be saved, so the computer did not shut down.")
+                        : @tr("The computer will shut down.");
                 color: Theme.shadow;
                 font-size: 24px * Theme.scale;
                 font-family: Theme.font;
@@ -67,7 +71,7 @@ export component Confirm inherits Rectangle {
                     border-width: 3px;
                     border-color: root.yes ? Theme.glow : Theme.steel;
                     Text {
-                        text: root.kind == 1 ? @tr("Delete") : @tr("Power off");
+                        text: root.kind == 1 ? @tr("Delete") : root.failed ? @tr("Power off without saving") : @tr("Power off");
                         color: Theme.moon;
                         font-size: 26px * Theme.scale;
                         font-family: Theme.font;

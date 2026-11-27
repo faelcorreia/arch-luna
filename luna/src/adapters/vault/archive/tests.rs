@@ -111,21 +111,26 @@ fn a_hard_link_is_refused() {
 }
 
 #[test]
-fn a_symlink_that_escapes_its_prefix_is_refused() {
-    let dst = scratch("escape-link");
-    let bad = raw_entry("root/.config/luna/x", EntryType::Symlink, Some("../../../../../etc/shadow"), b"");
-    assert_eq!(restore(&archive(&[bad]), &dst), Err(VaultError::Refused));
+fn a_symlink_is_refused_even_when_it_stays_inside_its_prefix() {
+    // None of the four trees needs a link, so every symlink refuses the archive, and nothing is written from it.
+    let dst = scratch("link");
+    let file = raw_entry("root/.config/luna/a", EntryType::Regular, None, b"v");
+    let inside = raw_entry("root/.config/luna/b", EntryType::Symlink, Some("a"), b"");
+    assert_eq!(restore(&archive(&[file, inside]), &dst), Err(VaultError::Refused));
+    assert!(!dst.join("root/.config/luna/a").exists(), "the refusal comes before any write");
+    let escape = raw_entry("root/.config/luna/x", EntryType::Symlink, Some("../../../../../etc/shadow"), b"");
+    assert_eq!(restore(&archive(&[escape]), &dst), Err(VaultError::Refused));
     let absolute = raw_entry("root/.config/luna/y", EntryType::Symlink, Some("/etc/shadow"), b"");
     assert_eq!(restore(&archive(&[absolute]), &dst), Err(VaultError::Refused));
 }
 
 #[test]
-fn a_symlink_that_stays_inside_its_prefix_is_restored() {
-    let dst = scratch("inside-link");
-    let file = raw_entry("root/.config/luna/a", EntryType::Regular, None, b"v");
-    let link = raw_entry("root/.config/luna/b", EntryType::Symlink, Some("a"), b"");
-    restore(&archive(&[file, link]), &dst).unwrap();
-    assert_eq!(fs::read_link(dst.join("root/.config/luna/b")).unwrap(), PathBuf::from("a"));
+fn a_save_with_a_symlink_in_an_allowed_tree_is_refused() {
+    // The save checks what it built: an archive restore would refuse is never written.
+    let src = scratch("save-link");
+    fill(&src, "root/.config/luna/prefs.toml", "lang = \"en\"\n");
+    std::os::unix::fs::symlink("prefs.toml", src.join("root/.config/luna/alias")).unwrap();
+    assert_eq!(build(&src).map(|_| ()), Err(VaultError::Refused));
 }
 
 #[test]

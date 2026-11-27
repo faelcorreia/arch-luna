@@ -77,6 +77,8 @@ pub enum VaultError {
     Unavailable(VaultWhy),
     /// Another I/O error while reading or writing the files.
     Io,
+    /// A first save found a vault file already there: nothing was written (the file was not read by this session).
+    Exists,
 }
 
 /// The facts of Settings > System that the owner reads. Memory is in MiB; `None` when it could not be read.

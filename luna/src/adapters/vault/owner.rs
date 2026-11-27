@@ -7,6 +7,7 @@
 
 use super::archive;
 use super::format;
+use super::pad_keys;
 use super::locate::{self, Kind, Location, Roots};
 use crate::adapters::timed;
 use crate::core::{Event, Request, Secret, VaultError, VaultState};
@@ -14,6 +15,7 @@ use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::{Mutex, PoisonError};
 use std::thread;
 use std::time::Duration;
 
@@ -24,6 +26,8 @@ pub const TMP: &str = "conf.tar.enc.tmp";
 pub const BAK: &str = "conf.tar.enc.bak";
 /// Mounting and unmounting (with the sync) are quick; a stuck mount must not hold the owner for long.
 const MOUNT_LIMIT: Duration = Duration::from_secs(15);
+/// One mount at a time: the vault and the diagnostics report both use `/mnt/usb`, from their own threads.
+static MOUNT: Mutex<()> = Mutex::new(());
 
 /// `moon_usb`: the `moon-usb` script (a bare name is looked up in PATH). `root`: where the settings are read from
 /// and restored to (`/` on the device; `MOON_ROOT` in tests). `roots`: the boot-chain roots (`locate.rs`).
@@ -52,8 +56,9 @@ pub trait Vault: Send {
     fn check(&mut self, password: &Secret) -> Result<(), VaultError>;
     /// Where the file is, for the save explanation: the partition and its layout. None without storage.
     fn place(&self) -> Option<String>;
-    /// Writes the current settings: `.tmp`, sync, copy to `.bak`, rename.
-    fn save(&mut self, password: &Secret) -> Result<(), VaultError>;
+    /// Writes the current settings: `.tmp`, sync, copy to `.bak`, rename. With `create` (the first save, no file yet) it
+    /// is refused with `Exists` when a file is there: a save never replaces a vault it did not read.
+    fn save(&mut self, password: &Secret, create: bool) -> Result<(), VaultError>;
     /// Removes the three files (no password). Only on the located pendrive.
     fn delete(&mut self) -> Result<(), VaultError>;
 }
@@ -66,6 +71,7 @@ pub struct Real {
 impl Real {
     /// Mounts the located partition, runs `work` on the mount point, and unmounts it whatever `work` answered.
     fn with_mount<T>(&self, work: impl FnOnce(&Path) -> Result<T, VaultError>) -> Result<T, VaultError> {
+        let _one_at_a_time = MOUNT.lock().unwrap_or_else(PoisonError::into_inner);
         let mount = self.mount()?;
         let answer = work(&mount);
         if timed::status(&self.settings.moon_usb, &["down"], MOUNT_LIMIT).is_err() {
@@ -92,7 +98,7 @@ impl Real {
 
 impl Vault for Real {
     fn exists(&mut self) -> Result<bool, VaultError> {
-        self.with_mount(|dir| Ok(fs::symlink_metadata(dir.join(DIR).join(FILE)).is_ok()))
+        self.with_mount(|dir| file_present(&dir.join(DIR).join(FILE)))
     }
 
     fn open(&mut self, password: &Secret) -> Result<(), VaultError> {
@@ -100,14 +106,15 @@ impl Vault for Real {
         self.with_mount(|dir| {
             let data = fs::read(dir.join(DIR).join(FILE)).map_err(|_| VaultError::Io)?;
             let plain = format::decrypt(&data, password)?;
-            archive::restore(&plain, &root)
+            archive::restore(&plain, &root)?;
+            pad_keys::enforce(&root)
         })
     }
 
     fn check(&mut self, password: &Secret) -> Result<(), VaultError> {
         self.with_mount(|dir| {
             let data = fs::read(dir.join(DIR).join(FILE)).map_err(|_| VaultError::Io)?;
-            format::decrypt(&data, password).map(|_| ())
+            verify(&data, password)
         })
     }
 
@@ -124,9 +131,10 @@ impl Vault for Real {
         }
     }
 
-    fn save(&mut self, password: &Secret) -> Result<(), VaultError> {
+    fn save(&mut self, password: &Secret, create: bool) -> Result<(), VaultError> {
         let root = self.settings.root.clone();
         self.with_mount(|dir| {
+            refuse_overwrite(&dir.join(DIR).join(FILE), create)?;
             let plain = archive::build(&root)?;
             let sealed = format::encrypt(&plain, password)?;
             write_atomic(&dir.join(DIR), &sealed)
@@ -146,6 +154,30 @@ impl Vault for Real {
             sync_dir(&folder)
         })
     }
+}
+
+/// Whether a file (or a link) is at `path`. Only "not there" is `false`; any other error is `Io`, never a guess.
+fn file_present(path: &Path) -> Result<bool, VaultError> {
+    match fs::symlink_metadata(path) {
+        Ok(_) => Ok(true),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false),
+        Err(_) => Err(VaultError::Io),
+    }
+}
+
+/// A first save (`create`) refuses to write over a file that is already there.
+pub(super) fn refuse_overwrite(path: &Path, create: bool) -> Result<(), VaultError> {
+    if create && file_present(path)? {
+        return Err(VaultError::Exists);
+    }
+    Ok(())
+}
+
+/// The check of a password: the file decrypts and the bytes are an archive (`archive::check`). Nothing is restored.
+/// A wrong password whose padding happens to pass fails here, not later at the save that would write the file.
+pub(super) fn verify(data: &[u8], password: &Secret) -> Result<(), VaultError> {
+    let plain = format::decrypt(data, password)?;
+    archive::check(&plain)
 }
 
 /// `.tmp` written and synced, the current file copied to `.bak`, then the rename: a power cut leaves either the old
@@ -179,12 +211,15 @@ fn sync_dir(folder: &Path) -> Result<(), VaultError> {
 pub fn spawn(settings: Settings) -> (Sender<Request>, Receiver<Event>) {
     let (req_tx, req_rx) = mpsc::channel();
     let (ev_tx, ev_rx) = mpsc::channel();
+    let fallback = ev_tx.clone();
     let spawned = thread::Builder::new().name("luna-vault".into()).spawn(move || {
         let mut vault = Real { settings };
         serve(&mut vault, &req_rx, &ev_tx);
     });
     if let Err(e) = spawned {
+        // No thread means no answer to a refresh: the first screen would wait for ever. The failure is the answer.
         eprintln!("luna: vault thread: {e}");
+        let _ = fallback.send(Event::VaultFailed(VaultError::Io));
     }
     (req_tx, ev_rx)
 }
@@ -211,7 +246,7 @@ pub fn serve(vault: &mut dyn Vault, jobs: &Receiver<Request>, out: &Sender<Event
             }
             Request::VaultOpen { password } => Event::VaultOpened(vault.open(&password)),
             Request::VaultCheck { password } => Event::VaultChecked(vault.check(&password)),
-            Request::VaultSave { password } => match vault.save(&password) {
+            Request::VaultSave { password, create } => match vault.save(&password, create) {
                 Ok(()) => Event::SettingsSaved,
                 Err(e) => Event::VaultFailed(e),
             },

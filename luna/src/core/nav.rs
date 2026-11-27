@@ -126,6 +126,8 @@ impl Core {
             | Event::VaultChecked(_)
             | Event::VaultFailed(_)
             | Event::SettingsSaved => self.apply_vault_event(event),
+            // A toast says it (`toast_observe`); the power tab and the popup read the vault's state.
+            Event::PowerFailed => Vec::new(),
             Event::Prefs(prefs) => {
                 self.apply_prefs(prefs);
                 Vec::new()

@@ -4,7 +4,7 @@
 //! takes the text as typed).
 
 use super::super::types::{Action, Event, Prefs, Request, Secret, VaultError, VaultState};
-use super::super::{ConfirmKind, Core, Gate};
+use super::super::{ConfirmKind, Core, Gate, ToastKind};
 use std::time::Duration;
 
 /// A core as the loop starts it: the first screen waits for the stick's answer.
@@ -211,7 +211,7 @@ fn a_change_to_the_settings_autosaves_after_the_debounce() {
     c.set_clock(Duration::from_secs(14));
     assert!(c.vault_tick().is_empty(), "the second change moved the save three seconds on");
     c.set_clock(Duration::from_secs(15));
-    assert_eq!(c.vault_tick(), vec![Request::VaultSave { password: Secret::new("pw") }]);
+    assert_eq!(c.vault_tick(), vec![Request::VaultSave { password: Secret::new("pw"), create: false }]);
 }
 
 #[test]
@@ -221,13 +221,13 @@ fn only_one_save_is_in_flight_and_a_change_during_it_waits_for_the_answer() {
     c.set_clock(Duration::from_secs(10));
     c.apply_event(Event::ConfigDirty);
     c.set_clock(Duration::from_secs(14));
-    assert_eq!(c.vault_tick(), vec![Request::VaultSave { password: Secret::new("pw") }]);
+    assert_eq!(c.vault_tick(), vec![Request::VaultSave { password: Secret::new("pw"), create: false }]);
     // A change while that save runs: the debounce passes, but nothing new is sent until the answer.
     c.apply_event(Event::ConfigDirty);
     c.set_clock(Duration::from_secs(30));
     assert!(c.vault_tick().is_empty(), "one at a time");
     c.apply_event(Event::SettingsSaved);
-    assert_eq!(c.vault_tick(), vec![Request::VaultSave { password: Secret::new("pw") }]);
+    assert_eq!(c.vault_tick(), vec![Request::VaultSave { password: Secret::new("pw"), create: false }]);
 }
 
 #[test]
@@ -251,7 +251,7 @@ fn a_preference_change_is_a_change_too() {
     let saved = c.apply(Action::Right);
     assert!(matches!(saved.as_slice(), [Request::SavePrefs { .. }]));
     c.set_clock(Duration::from_secs(14));
-    assert_eq!(c.vault_tick(), vec![Request::VaultSave { password: Secret::new("pw") }]);
+    assert_eq!(c.vault_tick(), vec![Request::VaultSave { password: Secret::new("pw"), create: false }]);
 }
 
 #[test]
@@ -263,7 +263,7 @@ fn power_off_with_the_password_in_memory_saves_first_and_then_goes_off() {
     c.apply(Action::Down);
     c.apply(Action::Accept);
     c.apply(Action::Right);
-    assert_eq!(c.apply(Action::Accept), vec![Request::VaultSave { password: Secret::new("pw") }]);
+    assert_eq!(c.apply(Action::Accept), vec![Request::VaultSave { password: Secret::new("pw"), create: false }]);
     assert_eq!(c.apply_event(Event::SettingsSaved), vec![Request::PowerOff]);
     assert!(!c.vault().power_failed());
 }
@@ -284,6 +284,56 @@ fn a_failed_save_before_power_off_keeps_the_computer_on_and_says_so() {
 }
 
 #[test]
+fn after_a_failed_save_the_power_off_popup_offers_power_off_without_saving() {
+    let mut c = core_en();
+    opened_with(&mut c, "pw");
+    c.apply(Action::TabNext);
+    c.apply(Action::TabNext);
+    c.apply(Action::Down);
+    c.apply(Action::Accept);
+    c.apply(Action::Right);
+    assert_eq!(c.apply(Action::Accept), vec![Request::VaultSave { password: Secret::new("pw"), create: false }]);
+    c.apply_event(Event::VaultFailed(VaultError::Mount));
+    // The popup again: it says the save failed, and a yes is the power off with no save.
+    c.apply(Action::Down);
+    c.apply(Action::Accept);
+    assert_eq!(c.confirm(), Some(ConfirmKind::PowerOff));
+    assert!(c.vault().power_failed(), "the popup reads the failure");
+    c.apply(Action::Right);
+    assert_eq!(c.apply(Action::Accept), vec![Request::PowerOff]);
+    assert!(!c.vault().power_failed());
+}
+
+#[test]
+fn a_refused_power_off_is_a_toast() {
+    let mut c = core_en();
+    assert!(c.apply_event(Event::PowerFailed).is_empty());
+    assert_eq!(c.toasts().iter().map(|t| t.kind).collect::<Vec<_>>(), vec![ToastKind::PowerOffFailed]);
+}
+
+#[test]
+fn a_first_read_that_fails_lets_the_boot_go_on_with_the_same_toast() {
+    let mut c = core_en();
+    assert!(c.apply_event(Event::VaultFailed(VaultError::Mount)).is_empty());
+    assert_eq!(c.vault().boot().gate(), Gate::Done);
+    assert_eq!(c.toasts().iter().map(|t| t.kind).collect::<Vec<_>>(), vec![ToastKind::VaultSkipped]);
+}
+
+#[test]
+fn a_stick_that_never_answers_lets_the_boot_go_on_after_thirty_seconds_with_a_toast() {
+    let mut c = core_en();
+    c.set_clock(Duration::from_secs(29));
+    assert!(c.vault_tick().is_empty());
+    assert_eq!(c.vault().boot().gate(), Gate::Waiting);
+    c.set_clock(Duration::from_secs(30));
+    assert!(c.vault_tick().is_empty(), "no request: the boot goes on without the saved settings");
+    assert_eq!(c.vault().boot().gate(), Gate::Done);
+    assert_eq!(c.toasts().iter().map(|t| t.kind).collect::<Vec<_>>(), vec![ToastKind::VaultSkipped]);
+    c.apply_event(Event::Vault(VaultState::Locked));
+    assert_eq!(c.vault().boot().gate(), Gate::Done, "a late answer does not bring the screen back");
+}
+
+#[test]
 fn a_save_asked_during_another_one_waits_and_then_goes() {
     let mut c = core_en();
     opened_with(&mut c, "pw");
@@ -298,7 +348,7 @@ fn a_save_asked_during_another_one_waits_and_then_goes() {
     c.apply(Action::Accept);
     c.apply(Action::Right);
     assert!(c.apply(Action::Accept).is_empty());
-    assert_eq!(c.apply_event(Event::SettingsSaved), vec![Request::VaultSave { password: Secret::new("pw") }]);
+    assert_eq!(c.apply_event(Event::SettingsSaved), vec![Request::VaultSave { password: Secret::new("pw"), create: false }]);
     assert_eq!(c.apply_event(Event::SettingsSaved), vec![Request::PowerOff]);
 }
 

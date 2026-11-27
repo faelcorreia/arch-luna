@@ -77,7 +77,7 @@ fn a_failed_save_or_delete_keeps_the_state() {
 #[test]
 fn the_password_is_only_in_the_request_and_never_in_the_state() {
     let mut c = core();
-    let request = Request::VaultSave { password: Secret::new("hunter2") };
+    let request = Request::VaultSave { password: Secret::new("hunter2"), create: false };
     assert_eq!(format!("{request:?}").contains("hunter2"), false);
     c.apply_event(Event::SettingsSaved);
     assert!(!format!("{:?}", c.vault()).contains("hunter2"));

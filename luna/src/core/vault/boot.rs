@@ -6,7 +6,12 @@
 //! here). Pure: the vault's calls go through `vault.rs`. Tests in `core/vault/tests.rs`.
 
 use super::PASSWORD_MAX;
-use crate::core::{Action, ConfirmKind, Core, Mode, Opened, Purpose, Request, Secret, VaultError, VaultState};
+use crate::core::{Action, ConfirmKind, Core, Mode, Opened, Purpose, Request, Secret, ToastKind, VaultError, VaultState};
+use std::time::Duration;
+
+/// The first answer of the stick may take this long (the mount has its own 15 s limit). Past it the boot goes on without
+/// the saved settings, and a toast says so.
+pub const BOOT_WAIT: Duration = Duration::from_secs(30);
 
 /// Where the boot is: waiting for the first answer (blank), the password screen, the language picker, or done. A new
 /// core is `Done` (no first screen); the loop calls `vault_start`, which starts the wait for the stick.
@@ -35,6 +40,8 @@ pub struct BootState {
     busy: bool,
     /// The network check of the boot ran out while this screen was up: the Wi-Fi screen opens when it is done.
     wifi_wanted: bool,
+    /// The core's clock when the wait for the stick began (`BOOT_WAIT` counts from here).
+    wait_since: Option<Duration>,
 }
 
 impl BootState {
@@ -54,9 +61,11 @@ impl BootState {
         self.busy
     }
 
-    /// Starts the wait for the stick (`vault_start`): the first screen is blank until the first answer.
-    pub(in crate::core) fn set_gate(&mut self, gate: Gate) {
-        self.gate = gate;
+    /// Starts the wait for the stick (`vault_start`): the first screen is blank until the first answer, or until
+    /// `BOOT_WAIT` has passed on the core's clock.
+    pub(in crate::core) fn start_wait(&mut self, clock: Duration) {
+        self.gate = Gate::Waiting;
+        self.wait_since = Some(clock);
     }
 }
 
@@ -90,9 +99,25 @@ impl Core {
         }
     }
 
-    /// The refresh failed (the stick could not be mounted): the boot goes on without the vault.
+    /// The stick did not answer within `BOOT_WAIT`: the boot goes on without the saved settings (as "Continue without
+    /// saved settings" does), and a toast says so. Once only, and only while the first screen waits.
+    pub(in crate::core) fn boot_wait_expired(&mut self) -> Vec<Request> {
+        let expired = self.vault.boot.gate == Gate::Waiting
+            && self.vault.boot.wait_since.is_some_and(|since| self.clock >= since + BOOT_WAIT);
+        if !expired {
+            return Vec::new();
+        }
+        self.vault.boot.wait_since = None;
+        self.toast_notice(ToastKind::VaultSkipped);
+        self.boot_resolve()
+    }
+
+    /// The first refresh failed (the stick could not be mounted, or the vault thread did not start): the boot goes on
+    /// without the saved settings, and a toast says so. A later refresh failure is only kept for the screen that asked.
     pub(in crate::core) fn boot_refresh_failed(&mut self) -> Vec<Request> {
         if self.vault.boot.gate == Gate::Waiting {
+            self.vault.boot.wait_since = None;
+            self.toast_notice(ToastKind::VaultSkipped);
             return self.boot_resolve();
         }
         Vec::new()

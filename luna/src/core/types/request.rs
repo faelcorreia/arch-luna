@@ -102,9 +102,9 @@ pub enum Request {
     VaultOpen { password: Secret },
     /// Decrypt the vault in memory only, to check a password (nothing is restored). Answer: `Event::VaultChecked`.
     VaultCheck { password: Secret },
-    /// Write the settings to the vault (`.tmp`, sync, `.bak`, rename). Answer: `Event::SettingsSaved`, or
-    /// `Event::VaultFailed`.
-    VaultSave { password: Secret },
+    /// Write the settings to the vault (`.tmp`, sync, `.bak`, rename). `create`: the first save, which is refused when
+    /// a file is already there (`VaultError::Exists`). Answer: `Event::SettingsSaved`, or `Event::VaultFailed`.
+    VaultSave { password: Secret, create: bool },
     /// Remove `conf.tar.enc`, `.bak` and `.tmp` from the boot pendrive; no password. Answer: `Event::Vault(None)`, or
     /// `Event::VaultFailed`.
     VaultDelete,

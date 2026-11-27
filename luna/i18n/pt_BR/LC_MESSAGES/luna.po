@@ -798,3 +798,12 @@ msgstr "Em seguida você cria a senha e a digita duas vezes."
 
 msgid "You will type the password of the saved settings first."
 msgstr "Primeiro você digita a senha das configurações salvas."
+
+msgid "Power off without saving"
+msgstr "Desligar sem salvar"
+
+msgid "Could not power off"
+msgstr "Não foi possível desligar"
+
+msgid "Saved settings were not read: continuing without them"
+msgstr "As configurações salvas não foram lidas: seguindo sem elas"

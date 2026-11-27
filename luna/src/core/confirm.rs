@@ -45,6 +45,7 @@ impl Core {
         }
         Some(match self.apply_confirm(action) {
             Some(Kind::DeleteVault) => self.boot_delete_request(),
+            Some(Kind::PowerOff) if self.vault().power_failed() => self.power_off_unsaved(),
             Some(Kind::PowerOff) => self.power_off_now(),
             None => Vec::new(),
         })

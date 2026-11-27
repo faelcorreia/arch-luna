@@ -3,7 +3,8 @@
 //! `openssl` interop in `tests/vault_openssl.rs`.
 
 use super::format::{self, MAGIC};
-use super::owner::serve;
+use super::archive;
+use super::owner::{refuse_overwrite, serve, verify, DIR, FILE};
 use super::Vault;
 use crate::core::{Event, Request, Secret, VaultError, VaultState, VaultWhy};
 use std::sync::mpsc;
@@ -54,7 +55,7 @@ impl Vault for Fake {
         self.calls.push("open");
         self.open.unwrap_or(Ok(()))
     }
-    fn save(&mut self, _password: &Secret) -> Result<(), VaultError> {
+    fn save(&mut self, _password: &Secret, _create: bool) -> Result<(), VaultError> {
         self.calls.push("save");
         self.save.unwrap_or(Ok(()))
     }
@@ -114,11 +115,11 @@ fn open_answers_with_the_result_and_the_password_is_not_kept() {
 
 #[test]
 fn save_success_sends_settings_saved_and_failure_sends_the_reason() {
-    let (events, _) = run(Fake::default(), vec![Request::VaultSave { password: Secret::new("pw") }]);
+    let (events, _) = run(Fake::default(), vec![Request::VaultSave { password: Secret::new("pw"), create: false }]);
     assert_eq!(events, vec![Event::SettingsSaved]);
     let failed = Fake { save: Some(Err(VaultError::Mount)), ..Fake::default() };
     assert_eq!(
-        run(failed, vec![Request::VaultSave { password: Secret::new("pw") }]).0,
+        run(failed, vec![Request::VaultSave { password: Secret::new("pw"), create: false }]).0,
         vec![Event::VaultFailed(VaultError::Mount)]
     );
 }
@@ -161,3 +162,54 @@ fn refresh_without_storage_sends_only_the_state() {
     let (events, _) = run(Fake::default(), vec![Request::VaultRefresh]);
     assert_eq!(events, vec![Event::Vault(VaultState::None)]);
 }
+
+/// Random bytes, fixed seed: stands in for what a wrong password decrypts to.
+fn garbage(len: usize) -> Vec<u8> {
+    let mut x: u64 = 0x9E37_79B9_7F4A_7C15;
+    (0..len)
+        .map(|_| {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            x as u8
+        })
+        .collect()
+}
+
+#[test]
+fn a_wrong_password_whose_padding_passes_is_refused_by_the_archive_check() {
+    // Valid PKCS#7 padding happens for about one wrong password in 256: the padding alone cannot tell a right password
+    // from a wrong one. The check goes on to the archive, so the save that would re-encrypt the file never runs.
+    let sealed = format::encrypt_with_salt(&garbage(2048), &Secret::new("right"), &[9; 8]);
+    assert!(format::decrypt(&sealed, &Secret::new("right")).is_ok(), "the padding passes");
+    assert_eq!(verify(&sealed, &Secret::new("right")), Err(VaultError::WrongPassword));
+}
+
+#[test]
+fn the_right_password_passes_the_check_of_a_real_archive() {
+    let root = std::env::temp_dir().join(format!("luna-verify-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("root/.config/luna")).unwrap();
+    std::fs::write(root.join("root/.config/luna/prefs.toml"), "lang = \"en\"\n").unwrap();
+    let plain = archive::build(&root).unwrap();
+    let sealed = format::encrypt_with_salt(&plain[..], &Secret::new("right"), &[3; 8]);
+    assert_eq!(verify(&sealed, &Secret::new("right")), Ok(()));
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_first_save_is_refused_when_a_file_is_already_there_and_a_failed_look_is_not_a_no() {
+    let dir = std::env::temp_dir().join(format!("luna-create-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join(DIR)).unwrap();
+    let file = dir.join(DIR).join(FILE);
+    assert_eq!(refuse_overwrite(&file, true), Ok(()), "no file yet");
+    std::fs::write(&file, b"x").unwrap();
+    assert_eq!(refuse_overwrite(&file, true), Err(VaultError::Exists));
+    assert_eq!(refuse_overwrite(&file, false), Ok(()), "an open or a save of a read file may replace it");
+    // A path under a regular file cannot be looked at: the answer is an error, not "no file" (which would allow a create).
+    let under_file = file.join("deeper");
+    assert_eq!(refuse_overwrite(&under_file, true), Err(VaultError::Io));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
