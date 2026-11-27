@@ -1,0 +1,138 @@
+#!/bin/bash
+# Tests scripts/flash.sh on a regular file (no root, no loop device, no real block device).
+# Writes a copy of the ISO and a sparse target under $FLASH_TEST_DIR (default: /mnt/Data/Apps/moonlight-iso/flash-test),
+# runs flash.sh in file mode, checks the partition table, the LUNADATA filesystem and the ISO hash, and runs the
+# refusal cases (they must fail with a clear message and leave the target untouched).
+#
+# Usage: scripts/flash-check.sh            (ISO: $FLASH_CHECK_ISO or the first out/*.iso of the build)
+# Set FLASH_CHECK_KEEP=1 to keep the large files after the run.
+set -euo pipefail
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+FLASH="$HERE/flash.sh"
+TEST_DIR="${FLASH_TEST_DIR:-/mnt/Data/Apps/moonlight-iso/flash-test}"
+ISO_SRC="${FLASH_CHECK_ISO:-$(ls /mnt/Data/Apps/moonlight-iso/out/*.iso 2>/dev/null | head -n 1)}"
+SECTOR=512
+DATA_SECTORS=131072          # 64 MiB
+TIMEOUT=900                  # per flash.sh run
+
+mkdir -p "$TEST_DIR"
+ISO="$TEST_DIR/iso-under-test.iso"
+TARGET="$TEST_DIR/target.img"
+TINY="$TEST_DIR/tiny.img"
+FAKE_SYS="$TEST_DIR/fake-sys"
+
+cleanup() {
+  if [ "${FLASH_CHECK_KEEP:-0}" != 1 ]; then
+    rm -f "$ISO" "$TARGET" "$TINY" "$TEST_DIR"/part.img "$TEST_DIR/last.out"
+    rm -rf "$FAKE_SYS"
+  fi
+}
+trap cleanup EXIT
+
+pass=0
+fail=0
+ok()   { pass=$((pass + 1)); echo "  PASS: $1"; }
+bad()  { fail=$((fail + 1)); echo "  FAIL: $1"; }
+
+# expect_ok <desc> <cmd...>: the command must succeed.
+expect_ok() {
+  local desc="$1"; shift
+  if "$@" >"$TEST_DIR/last.out" 2>&1; then ok "$desc"; else bad "$desc"; sed 's/^/        /' "$TEST_DIR/last.out"; fi
+}
+
+# expect_refused <desc> <message fragment> <cmd...>: must exit non-zero with the fragment on its output.
+expect_refused() {
+  local desc="$1" fragment="$2"; shift 2
+  local status=0
+  timeout "$TIMEOUT" "$@" >"$TEST_DIR/last.out" 2>&1 || status=$?
+  if [ "$status" -ne 0 ] && grep -qF -- "$fragment" "$TEST_DIR/last.out"; then
+    ok "$desc (exit $status: $(tail -n 1 "$TEST_DIR/last.out"))"
+  else
+    bad "$desc (exit $status)"; sed 's/^/        /' "$TEST_DIR/last.out"
+  fi
+}
+
+fingerprint() { { head -c 1048576 "$1"; tail -c 1048576 "$1"; stat -c '%s %Y' "$1"; } | sha256sum; }
+
+for tool in sfdisk mkfs.fat blkid file sha256sum truncate; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "missing tool: $tool" >&2; exit 1; }
+done
+[ -f "$ISO_SRC" ] || { echo "no ISO found (set FLASH_CHECK_ISO)" >&2; exit 1; }
+
+echo "Preparing $TEST_DIR (copy of the ISO, sparse target)..."
+rm -f "$ISO" "$TARGET" "$TINY"
+timeout "$TIMEOUT" cp "$ISO_SRC" "$ISO"
+ISO_BYTES=$(stat -c %s "$ISO")
+truncate -s $((ISO_BYTES + 128 * 1024 * 1024)) "$TARGET"
+truncate -s $((ISO_BYTES / 4)) "$TINY"          # too small on purpose
+ISO_NAME="$(basename "$ISO")"
+TARGET_NAME="$(basename "$TARGET")"
+
+echo "Refusal cases (must fail before writing):"
+# A device that is not a removable disk, found through a fake sysfs.
+mkdir -p "$FAKE_SYS/block/flashtestfake0" "$FAKE_SYS/block/flashtestfake1p1"
+echo 0 > "$FAKE_SYS/block/flashtestfake0/removable"
+touch "$FAKE_SYS/block/flashtestfake1p1/partition"
+
+fp_before=$(fingerprint "$TARGET")
+expect_refused "NVMe device" "NVMe" env FLASH_SYSFS="$FAKE_SYS" "$FLASH" "$ISO" /dev/nvme0n1
+expect_refused "NVMe device (even in file mode)" "NVMe" env FLASH_TARGET_FILE=1 "$FLASH" "$ISO" /dev/nvme0n1
+expect_refused "non-removable disk (fake sysfs)" "not removable" env FLASH_SYSFS="$FAKE_SYS" "$FLASH" "$ISO" /dev/flashtestfake0
+expect_refused "a partition, not the disk" "is a partition" env FLASH_SYSFS="$FAKE_SYS" "$FLASH" "$ISO" /dev/flashtestfake1p1
+expect_refused "file mode refuses /dev paths" "must be a regular file" env FLASH_TARGET_FILE=1 "$FLASH" "$ISO" /dev/sda
+expect_refused "real mode needs a /dev node" "whole disk node" "$FLASH" "$ISO" "$TARGET"
+expect_refused "target too small" "too small" env FLASH_TARGET_FILE=1 "$FLASH" "$ISO" "$TINY"
+expect_refused "wrong confirmation" "not confirmed" env FLASH_TARGET_FILE=1 "$FLASH" "$ISO" "$TARGET" <<<"wrong"
+expect_refused "no input at the prompt" "not confirmed" env FLASH_TARGET_FILE=1 "$FLASH" "$ISO" "$TARGET" </dev/null
+expect_refused "not an ISO" "not an ISO 9660" env FLASH_TARGET_FILE=1 "$FLASH" "$TARGET" "$TARGET"
+fp_after=$(fingerprint "$TARGET")
+if [ "$fp_before" = "$fp_after" ]; then ok "target untouched by the refusals"; else bad "target changed by a refusal"; fi
+
+echo "Positive run (file mode):"
+expect_ok "flash.sh writes the ISO, appends LUNADATA and checks the hash" \
+  bash -c 'printf "%s\n" "$2" | timeout "$3" env FLASH_TARGET_FILE=1 "$1" "$4" "$5"' _ "$FLASH" "$TARGET_NAME" "$TIMEOUT" "$ISO" "$TARGET"
+cat "$TEST_DIR/last.out"
+
+table=$(sfdisk -d "$TARGET")
+iso_table=$(sfdisk -d "$ISO")
+echo "  partition table:"; printf '%s\n' "$table" | grep ' : start=' | sed 's/^/    /'
+
+normalize() { sed -e 's/^[^ ]* : //' -e 's/ *= */=/g' -e 's/, */,/g' -e 's/ *$//'; }
+iso_lines=$(printf '%s\n' "$iso_table" | grep ' : start=' | normalize)
+missing=0
+while read -r line; do
+  printf '%s\n' "$table" | normalize | grep -qxF "$line" || missing=$((missing + 1))
+done <<<"$iso_lines"
+if [ "$missing" -eq 0 ]; then ok "the ISO partitions are unchanged"; else bad "$missing ISO partition(s) changed"; fi
+
+last=$(printf '%s\n' "$table" | sed -n 's/.*: *start= *\([0-9]*\), *size= *\([0-9]*\), *type=c.*/\1 \2/p' | sort -n | tail -n 1)
+read -r data_start data_size <<<"$last"
+if [ "${data_size:-0}" = "$DATA_SECTORS" ] && [ "$data_start" -ge $(( (ISO_BYTES + SECTOR - 1) / SECTOR )) ]; then
+  ok "LUNADATA after the ISO: sector $data_start, $data_size sectors (64 MiB, type c)"
+else
+  bad "LUNADATA not after the ISO or wrong size (start=${data_start:-?} size=${data_size:-?})"
+fi
+
+timeout 60 dd if="$TARGET" of="$TEST_DIR/part.img" bs=$SECTOR skip="$data_start" count="$DATA_SECTORS" status=none
+fs_info=$(file -s "$TEST_DIR/part.img")
+echo "  file -s: $fs_info"
+blk=$(blkid -p -o export "$TEST_DIR/part.img")
+echo "$blk" | sed 's/^/    /'
+if printf '%s' "$fs_info" | grep -q 'FAT (32 bit)' && printf '%s' "$fs_info" | grep -q "LUNADATA"; then
+  ok "LUNADATA is FAT32 with label LUNADATA (file -s)"; else bad "LUNADATA filesystem (file -s)"; fi
+if echo "$blk" | grep -qx 'LABEL=LUNADATA' && echo "$blk" | grep -qx 'TYPE=vfat'; then
+  ok "blkid sees LABEL=LUNADATA TYPE=vfat"; else bad "blkid does not see LUNADATA"; fi
+
+# Same region as flash.sh: the first ISO_BYTES bytes minus the 64-byte MBR partition table (bytes 446-509).
+region_hash() { { head -c 446 "$1"; dd if="$1" iflag=skip_bytes,count_bytes skip=510 count=$((ISO_BYTES - 510)) bs=4M status=none; } | sha256sum | cut -d' ' -f1; }
+iso_hash=$(region_hash "$ISO")
+target_hash=$(region_hash "$TARGET")
+if [ "$iso_hash" = "$target_hash" ]; then ok "ISO region hash equals the ISO's, MBR table aside ($iso_hash)"; else bad "ISO region hash differs"; fi
+# The only bytes of the ISO region that changed are the MBR entry of LUNADATA (sector 0, bytes 446-509).
+changed=$(cmp -l "$ISO" "$TARGET" 2>/dev/null | awk -v n="$ISO_BYTES" '$1 <= n {print $1 - 1}' | awk '$1 < 446 || $1 > 509' | wc -l || true)
+if [ "$changed" -eq 0 ]; then ok "no byte of the ISO region changed outside the MBR partition table"; else bad "$changed byte(s) of the ISO region changed outside the MBR table"; fi
+
+echo
+echo "Result: $pass passed, $fail failed"
+[ "$fail" -eq 0 ]

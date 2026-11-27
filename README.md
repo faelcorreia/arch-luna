@@ -28,10 +28,34 @@ HDMI mirroring (default) or extended (F9). It runs live (no installer, no SSH), 
 
 ## USB drive
 
+First build the ISO: `iso/docker-build.sh fast` (it lands in `$MOON_ISO_DATA/out`). Then choose one of two recommended ways
+to put it on a stick. Both boot the same ISO; they differ in where the saved configuration (Wi-Fi, Bluetooth pairings,
+Moonlight hosts, Luna settings) can be kept.
+
+**1. Ventoy: the vault on the Ventoy data partition**
+
+Install [Ventoy](https://www.ventoy.net) on the stick and copy the ISO to it. Ventoy's data partition is then also the
+place where Luna keeps the encrypted configuration (`moonlight/conf.tar.enc`), and the stick can hold other ISOs too.
+
+**2. `scripts/flash.sh`: the vault on a LUNADATA partition**
+
 ```
-iso/docker-build.sh fast                     # builds the ISO into $MOON_ISO_DATA/out
-sudo dd if=<iso> of=/dev/sdX bs=4M conv=fsync status=progress
+sudo scripts/flash.sh out/arch-luna-<date>-x86_64.iso /dev/sdX
 ```
+
+It writes the ISO with `dd`, then adds a 64 MiB FAT32 partition labelled `LUNADATA` right after the ISO (the ISO partitions
+are not touched), and reads the ISO back from the stick to check its hash. Before writing it refuses NVMe disks, disks that
+are not removable USB sticks, and the disk that holds `/` or any mounted partition. It then asks you to type the device name
+(`sdX`) to confirm. The whole stick is erased. Check the device name with `lsblk` first.
+
+**Plain `dd` works, but saves nothing**
+
+`sudo dd if=<iso> of=/dev/sdX bs=4M conv=fsync status=progress` boots Luna, but the stick then holds only the read-only ISO
+and its EFI partition. There is nowhere to keep the configuration, so Luna starts without a saved one. Use it only for a quick look.
+
+**Persistence is optional.** By default Luna is stateless: nothing is kept between boots. Saving the configuration needs a
+vault on the boot stick (one of the two ways above), and it is encrypted with the password you choose. Nothing is ever written
+to the PC's disks, and PXE has no persistence at all.
 
 # PXE — Moonlight over the network
 
