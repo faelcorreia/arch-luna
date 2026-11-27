@@ -10,6 +10,7 @@ mod parse;
 mod tests;
 
 use crate::adapters::timed::{self, RunError};
+use crate::adapters::vault;
 use crate::core::{BootMode, Decode, DiagError, Event, ReportPlace, Request, Support, SystemInfo, VaultState};
 use std::path::Path;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -73,7 +74,10 @@ pub fn read_system() -> SystemInfo {
         ram_free_mib,
         gpus: timed::output("lspci", &["-k"], READ_LIMIT).map(|t| parse::gpus(&t)).unwrap_or_default(),
         decode: decode_of(timed::output("vainfo", &[], READ_LIMIT)),
-        boot: boot_mode(Path::new(CMDLINE_FILE), Path::new(VENTOY_NODE)),
+        boot: match vault::owner::located_kind(&vault::locate::Roots::from_env()) {
+            Some(vault::locate::Kind::LunaData) => BootMode::LunaData,
+            _ => boot_mode(Path::new(CMDLINE_FILE), Path::new(VENTOY_NODE)),
+        },
         vault: VaultState::None,
     }
 }

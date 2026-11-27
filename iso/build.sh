@@ -208,6 +208,12 @@ cat > $A/usr/local/bin/moon-usb <<'EOF'
 case $1 in
   up)
     [ -n "${MOON_USB:-}" ] && { echo "$MOON_USB"; exit 0; }
+    # moon-usb up <partition>: mounts that exact partition (Luna's vault, located by ID, never searched here).
+    if [ -n "${2:-}" ]; then
+      case $2 in /dev/*) ;; *) echo "moon-usb: partition must be a /dev node" >&2; exit 2 ;; esac
+      case $2 in *..*) echo "moon-usb: bad partition" >&2; exit 2 ;; esac
+      mkdir -p /mnt/usb; mount "$2" /mnt/usb 2>/dev/null && { echo /mnt/usb; exit 0; }; exit 1
+    fi
     for d in $(blkid -t LABEL=Ventoy -o device); do
       mkdir -p /mnt/usb; mount "$d" /mnt/usb 2>/dev/null || continue
       if ls /mnt/usb/arch-luna*.iso /mnt/usb/archlinux-moonlight*.iso /mnt/usb/archlinux-baseline*.iso >/dev/null 2>&1; then echo /mnt/usb; exit 0; fi

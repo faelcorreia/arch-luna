@@ -21,7 +21,7 @@ fn opened() -> Core {
 fn accept_on_row_8_opens_and_asks_for_a_read() {
     let mut c = at_system_row();
     assert_eq!(c.focus(), Focus::Item(SETTINGS_ROW));
-    assert_eq!(c.apply(Action::Accept), vec![Request::SystemRefresh]);
+    assert_eq!(c.apply(Action::Accept), vec![Request::SystemRefresh, Request::VaultRefresh]);
     assert!(c.system().is_open());
 }
 

@@ -106,7 +106,9 @@ impl Core {
             Event::Audio(_) | Event::AudioResult { .. } => self.apply_audio_event(event),
             Event::Display(_) | Event::DisplayResult { .. } => self.apply_display_event(event),
             Event::System(_) | Event::Diagnostics(_) => self.apply_system_event(event),
-            Event::SettingsSaved => Vec::new(),
+            Event::Vault(_) | Event::VaultOpened(_) | Event::VaultFailed(_) | Event::SettingsSaved => {
+                self.apply_vault_event(event)
+            }
         }
     }
 

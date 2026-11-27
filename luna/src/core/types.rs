@@ -11,7 +11,7 @@ pub use audio::{AudioSnapshot, HdmiProfile, Sink, SinkKind};
 pub use bluetooth::{BtDevice, BtOp, BtSnapshot, DeviceKind, PromptKind};
 pub use display::{DisplayMode, DisplaySnapshot, Output as DisplayOutput};
 pub use request::Request;
-pub use system::{BootMode, Decode, DiagError, Gpu, ReportPlace, Support, SystemInfo, VaultState};
+pub use system::{BootMode, Decode, DiagError, Gpu, ReportPlace, Support, SystemInfo, VaultError, VaultState, VaultWhy};
 
 use std::net::Ipv4Addr;
 
@@ -226,8 +226,9 @@ pub enum Outcome {
     Skipped,
 }
 
-/// A secret (the Wi-Fi password). Its `Debug` prints `Secret(***)`, so a request logged with `{:?}` never shows it.
-/// It is read only with `expose`, at the last step before the D-Bus dictionary.
+/// A secret (the Wi-Fi password, the vault password). Its `Debug` prints `Secret(***)`, so a request logged with
+/// `{:?}` never shows it. It is read only with `expose`, at the last step before its use. The text is wiped when the
+/// last copy drops (`zeroize`).
 #[derive(Clone, PartialEq, Eq)]
 pub struct Secret(String);
 
@@ -238,6 +239,12 @@ impl Secret {
 
     pub fn expose(&self) -> &str {
         &self.0
+    }
+}
+
+impl Drop for Secret {
+    fn drop(&mut self) {
+        zeroize::Zeroize::zeroize(&mut self.0);
     }
 }
 
@@ -311,7 +318,13 @@ pub enum Event {
     System(SystemInfo),
     /// The result of `moon-diag`: where the report went, or why it was not written.
     Diagnostics(Result<ReportPlace, DiagError>),
-    #[cfg_attr(not(test), allow(dead_code))] // settings saved: emitted by the vault (item 17)
+    /// The vault's state after a refresh or a delete (`VaultState::None` after a delete).
+    Vault(VaultState),
+    /// The answer to `Request::VaultOpen`: `Ok` when the file opened and its entries were restored.
+    VaultOpened(Result<(), VaultError>),
+    /// A vault save, delete or refresh failed (the reason only; no password, no contents).
+    VaultFailed(VaultError),
+    /// The settings were saved to the vault (the toast "Settings saved").
     SettingsSaved,
 }
 

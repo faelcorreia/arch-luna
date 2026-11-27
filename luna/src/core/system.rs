@@ -69,7 +69,7 @@ impl Core {
     pub(super) fn open_system(&mut self) -> Vec<Request> {
         self.system.open = true;
         self.system.scroll = 0;
-        vec![Request::SystemRefresh]
+        vec![Request::SystemRefresh, Request::VaultRefresh]
     }
 
     /// Back returns to Settings; Up and Down scroll; Enter runs the diagnostics (the only row to act on).
@@ -104,7 +104,10 @@ impl Core {
 
     pub(super) fn apply_system_event(&mut self, event: Event) -> Vec<Request> {
         match event {
-            Event::System(info) => self.system.info = info,
+            Event::System(info) => {
+                self.system.info = info;
+                self.system.info.vault = self.vault.state();
+            }
             Event::Diagnostics(Ok(place)) => self.system.diag = DiagState::Saved(place),
             Event::Diagnostics(Err(e)) => self.system.diag = DiagState::Failed(e),
             _ => {}

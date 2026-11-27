@@ -22,6 +22,7 @@ mod stream;
 mod system;
 mod toast;
 mod types;
+mod vault;
 
 pub use audio::Row as AudioRow;
 pub use bluetooth::{DeviceAction, Row as BtRow, View as BtView};
@@ -36,7 +37,7 @@ pub use toast::{Kind as ToastKind, Toast};
 pub use types::{
     ActiveLink, Action, App, AppsError, AudioSnapshot, BootMode, BtDevice, BtOp, BtSnapshot, Check, Connectivity, Decode, DeviceKind,
     DiagError, DisplayMode, DisplayOutput, DisplaySnapshot, Event, Focus, Gpu, Host, HdmiProfile, IpConfig, LinkKind, NetField,
-    NetSnapshot, Network, Outcome, PromptKind, ReportPlace, Reason, Request, Secret, Sink, SinkKind, Support, SystemInfo, VaultState,
+    NetSnapshot, Network, Outcome, PromptKind, ReportPlace, Reason, Request, Secret, Sink, SinkKind, Support, SystemInfo, VaultError, VaultState, VaultWhy,
 };
 
 use types::Tab;
@@ -81,6 +82,8 @@ pub struct Core {
     /// Toasts: the queue on screen and the baselines of the network and the output (`toast.rs`).
     /// Settings > System: the facts of the machine, the screen and the diagnostics (`system.rs`).
     system: system::SystemState,
+    /// The vault on the boot pendrive: its state and the last failure (`vault.rs`).
+    vault: vault::VaultView,
     /// Toasts: the queue on screen and the baselines of the network and the output (`toast.rs`).
     toasts: toast::State,
 }
@@ -114,6 +117,7 @@ impl Core {
             audio: audio::AudioState::default(),
             display: display::DisplayState::default(),
             system: system::SystemState::default(),
+            vault: vault::VaultView::default(),
             toasts: toast::State::default(),
         }
     }

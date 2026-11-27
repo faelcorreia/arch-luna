@@ -30,6 +30,8 @@ pub enum Request {
     /// End the stream that runs (as `EndStream`), then `moonlight quit <address>` so the game closes on the PC. Answer:
     /// `Event::StreamEnded` after the quit. Asked by the overlay's "Quit game on the PC".
     QuitGame { address: String },
+    /// Tell NetworkManager to reload its connection profiles (after the vault restored them). Answer: `Event::Network`.
+    NetReloadConnections,
     /// Re-read the network (NetworkManager signals also send this). Answer: `Event::Network`.
     RefreshNetwork,
     /// Ask for a Wi-Fi scan, then re-read. Answer: `Event::Network`.
@@ -89,6 +91,21 @@ pub enum Request {
     /// Apply a screen mode with `moon-display`. Answer: `Event::DisplayResult`, then `Event::ConfigDirty` on success,
     /// then `Event::Display`.
     DisplayApply(DisplayMode),
+    /// Restart `bluetooth.service` through systemd over D-Bus (after the vault restored the pairings). No event of its
+    /// own: the next Bluetooth read shows the restart.
+    BtRestart,
+    /// Read the vault's state (the file on the boot pendrive, or why there is none). Answer: `Event::Vault`, or
+    /// `Event::VaultFailed`.
+    VaultRefresh,
+    /// Decrypt the vault in memory and restore its allowed entries. Answer: `Event::VaultOpened`, then (on success)
+    /// the core asks for `NetReloadConnections` and `BtRestart`.
+    VaultOpen { password: Secret },
+    /// Write the settings to the vault (`.tmp`, sync, `.bak`, rename). Answer: `Event::SettingsSaved`, or
+    /// `Event::VaultFailed`.
+    VaultSave { password: Secret },
+    /// Remove `conf.tar.enc`, `.bak` and `.tmp` from the boot pendrive; no password. Answer: `Event::Vault(None)`, or
+    /// `Event::VaultFailed`.
+    VaultDelete,
     /// Read the System facts (`adapters/diag.rs`). Answer: `Event::System`.
     SystemRefresh,
     /// Run `moon-diag` (time limit). Answer: `Event::Diagnostics`.

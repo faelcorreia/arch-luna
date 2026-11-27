@@ -56,6 +56,8 @@ pub trait Bluez: Send {
     fn forget(&mut self, address: &str) -> Result<(), String>;
     /// Cancels a pairing that waits on the device.
     fn cancel_pair(&mut self, address: &str) -> Result<(), String>;
+    /// Restarts `bluetooth.service` through systemd (after the vault restored the pairings).
+    fn restart(&mut self) -> Result<(), String>;
 }
 
 /// Makes a bus connection for one job, with the given time limit for each call (`method_timeout`).
@@ -215,6 +217,17 @@ fn handle(req: Request, ctx: &Ctx, bt: &mut dyn Bluez, out: &Sender<Event>, sear
             ctx.answers.answer(accept);
             true
         }
+        Request::BtRestart => {
+            // Answered by the next read (the restart takes a moment; the loop reads again on its own tick).
+            let timeout = ctx.settings.connect_timeout;
+            let worker = ctx.worker.clone();
+            thread::spawn(move || {
+                if let Err(e) = worker(timeout).restart() {
+                    eprintln!("luna: bluetooth restart: {e}");
+                }
+            });
+            true
+        }
         Request::BtCancelPair { address } => {
             // The waiting agent call is rejected at once; the pairing job then ends with its own result. BlueZ is
             // asked to cancel too, on a connection of its own (the pairing call may still be on the other one).
@@ -348,6 +361,9 @@ impl Bluez for Unavailable {
         Err("no Bluetooth adapter".into())
     }
     fn cancel_pair(&mut self, _: &str) -> Result<(), String> {
+        Err("no Bluetooth adapter".into())
+    }
+    fn restart(&mut self) -> Result<(), String> {
         Err("no Bluetooth adapter".into())
     }
 }

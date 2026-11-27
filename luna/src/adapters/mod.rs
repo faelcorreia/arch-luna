@@ -8,3 +8,4 @@ pub mod moonlight;
 pub mod netprobe;
 pub mod network;
 pub mod timed;
+pub mod vault;

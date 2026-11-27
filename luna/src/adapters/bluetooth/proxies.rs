@@ -22,6 +22,12 @@ pub(super) trait Adapter {
     fn set_powered(&self, value: bool) -> zbus::Result<()>;
 }
 
+/// systemd's manager, for the restart of `bluetooth.service` (`RestartUnit`).
+#[zbus::proxy(interface = "org.freedesktop.systemd1.Manager", default_service = "org.freedesktop.systemd1", default_path = "/org/freedesktop/systemd1")]
+pub(super) trait SystemdManager {
+    fn restart_unit(&self, name: &str, mode: &str) -> zbus::Result<OwnedObjectPath>;
+}
+
 #[zbus::proxy(interface = "org.bluez.Device1", default_service = "org.bluez")]
 pub(super) trait Device {
     fn connect(&self) -> zbus::Result<()>;

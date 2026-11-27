@@ -52,7 +52,7 @@ SLINT_OWNERS = {
 COMMAND_OWNERS = {
     "adapters/moonlight.rs",
     "adapters/timed.rs",
-    "adapters/vault.rs",
+    "adapters/vault/owner.rs",
     "adapters/diag.rs",
 }
 DBUS_OWNERS = {

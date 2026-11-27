@@ -41,6 +41,10 @@ impl Nm for FakeNm {
         self.calls.push(format!("apply {}", matches!(config, IpConfig::Auto)));
         Ok(self.connect_ok)
     }
+    fn reload_connections(&mut self) -> Result<(), String> {
+        self.calls.push("reload".into());
+        Ok(())
+    }
 }
 
 /// Runs the loop with `jobs` (sent before the start) and returns the events once it ends. The loop ends when the

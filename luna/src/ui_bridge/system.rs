@@ -44,6 +44,8 @@ fn boot_code(b: BootMode) -> i32 {
         BootMode::Unknown => 0,
         BootMode::Ventoy => 1,
         BootMode::Pxe => 2,
+        // The screen has no text for it yet (the System screen is item 18's); the code is kept for it.
+        BootMode::LunaData => 3,
     }
 }
 

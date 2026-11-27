@@ -42,6 +42,8 @@ pub trait Nm {
     fn forget(&mut self, ssid: &str) -> Result<(), String>;
     /// Sets the IPv4 of the connection in use and activates it again. `Ok(false)` when it is not active again in time.
     fn apply_ip(&mut self, config: &IpConfig, wait: Duration) -> Result<bool, String>;
+    /// Makes NetworkManager read its profiles again (after the vault restored them).
+    fn reload_connections(&mut self) -> Result<(), String>;
 }
 
 /// Starts the owner thread. The receiver gets `Event`s; requests (and the signal wake-ups from NetworkManager) go
@@ -99,6 +101,12 @@ pub fn serve(settings: &Settings, nm: &mut dyn Nm, jobs: &Receiver<Request>, out
 fn handle(req: Request, nm: &mut dyn Nm, out: &Sender<Event>, online: &mut bool) -> bool {
     match req {
         Request::RefreshNetwork => read(nm, out, online),
+        Request::NetReloadConnections => {
+            if let Err(e) = nm.reload_connections() {
+                eprintln!("luna: network reload: {e}");
+            }
+            read(nm, out, online)
+        }
         Request::WifiScan => {
             if let Err(e) = nm.scan() {
                 eprintln!("luna: wifi scan: {e}");
@@ -168,6 +176,9 @@ impl Nm for Unavailable {
         Err("NetworkManager is not available".into())
     }
     fn apply_ip(&mut self, _: &IpConfig, _: Duration) -> Result<bool, String> {
+        Err("NetworkManager is not available".into())
+    }
+    fn reload_connections(&mut self) -> Result<(), String> {
         Err("NetworkManager is not available".into())
     }
 }

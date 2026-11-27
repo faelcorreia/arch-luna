@@ -120,6 +120,11 @@ impl Bluez for Dbus {
         Ok(snapshot)
     }
 
+    fn restart(&mut self) -> Result<(), String> {
+        let manager = SystemdManagerProxyBlocking::new(&self.conn).map_err(err)?;
+        manager.restart_unit("bluetooth.service", "replace").map(|_| ()).map_err(err)
+    }
+
     fn set_discovery(&mut self, on: bool) -> Result<(), String> {
         let adapter = self.adapter()?;
         if on {

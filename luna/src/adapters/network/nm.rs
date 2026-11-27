@@ -181,6 +181,11 @@ impl Nm for Dbus {
         Dbus::apply_ip(self, config, wait)
     }
 
+    fn reload_connections(&mut self) -> Result<(), String> {
+        let settings = SettingsProxyBlocking::new(&self.conn).map_err(err)?;
+        settings.reload_connections().map(|_| ()).map_err(err)
+    }
+
     fn forget(&mut self, ssid: &str) -> Result<(), String> {
         for (profile, name) in self.profiles()? {
             if name == ssid {

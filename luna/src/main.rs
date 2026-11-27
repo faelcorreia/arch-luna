@@ -1,8 +1,6 @@
 //! Process entry: wires config, core, effect owners and the drawing bridge. No business rules here.
 
-mod config;
-mod core;
-mod adapters;
+use luna::{adapters, config, core};
 mod input;
 mod ui_bridge;
 
@@ -53,6 +51,9 @@ fn main() {
     // Settings > System: the facts of the machine and `moon-diag` (time limits inside the owner).
     let diag = adapters::diag::Settings { moon_diag: sys.moon_diag.clone() };
     let (diag_tx, diag_events) = adapters::diag::spawn(diag);
+    // The vault (item 17): `moon-usb` mounts the located pendrive partition; the file work is inside the owner.
+    let vault_settings = adapters::vault::Settings::from_env(sys.moon_usb.clone());
+    let (vault_tx, vault_events) = adapters::vault::spawn(vault_settings);
 
     // Owner of prefs: writing goes through config.rs. Power off has no owner yet (slice 18).
     // Moonlight (hosts, pairing, apps, stream) goes to its owner thread.
@@ -66,7 +67,11 @@ fn main() {
             }
         }
         Request::PowerOff => eprintln!("luna: power off requested (no effect yet)"),
+        Request::VaultRefresh | Request::VaultOpen { .. } | Request::VaultSave { .. } | Request::VaultDelete => {
+            let _ = vault_tx.send(req);
+        }
         Request::RefreshNetwork
+        | Request::NetReloadConnections
         | Request::WifiScan
         | Request::WifiConnect { .. }
         | Request::WifiForget { .. }
@@ -85,7 +90,8 @@ fn main() {
         | Request::BtPair { .. }
         | Request::BtForget { .. }
         | Request::BtReply { .. }
-        | Request::BtCancelPair { .. } => {
+        | Request::BtCancelPair { .. }
+        | Request::BtRestart => {
             let _ = bt_tx.send(req);
         }
         Request::AudioRefresh
@@ -117,7 +123,16 @@ fn main() {
     let input_link = input::spawn(sys.overlay_hold_ms);
     // Test hook (ARCH.md, `LUNA_DEBUG_OVERLAY=<seconds>`): the overlay opens that long after a stream starts.
     let debug_overlay = std::env::var("LUNA_DEBUG_OVERLAY").ok().and_then(|s| s.parse::<u64>().ok()).map(std::time::Duration::from_secs);
-    let events = vec![moonlight_events, network_events, probe_events, bt_events, audio_events, display_events, diag_events];
+    let events = vec![
+        moonlight_events,
+        network_events,
+        probe_events,
+        bt_events,
+        audio_events,
+        display_events,
+        diag_events,
+        vault_events,
+    ];
     if let Err(e) = ui_bridge::run(core, &sys.renderer, sink, input_link, events, debug_overlay) {
         eprintln!("luna: {e}");
         std::process::exit(1);

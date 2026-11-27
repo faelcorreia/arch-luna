@@ -40,13 +40,43 @@ pub enum BootMode {
     Unknown,
     Ventoy,
     Pxe,
+    /// A dd-flashed pendrive with the LUNADATA partition (`scripts/flash.sh`); the boot device is found by ID.
+    LunaData,
 }
 
-/// The vault on the pendrive. Only `None` exists until the vault (items 17 and 18) reads it.
+/// Why the vault has no storage: the boot device cannot be found by ID (PXE, or no boot media), or the boot pendrive
+/// has neither the Ventoy data partition nor a LUNADATA partition.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VaultWhy {
+    NoBootDevice,
+    NoPersistentStorage,
+}
+
+/// The vault on the boot pendrive: `None` (no `conf.tar.enc` yet), `Locked` (a file, no password in this session),
+/// `Open` (a password was accepted or saved in this session), or `Unavailable` (no storage to use).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum VaultState {
     #[default]
     None,
+    Locked,
+    Open,
+    Unavailable(VaultWhy),
+}
+
+/// Why a vault operation failed. Nothing in it carries the password or the contents.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VaultError {
+    /// The password does not open the file: the padding is wrong, or the decrypted bytes are not a readable archive
+    /// (a file that is damaged reads the same way; the vault cannot tell them apart).
+    WrongPassword,
+    /// An archive entry was refused (absolute, `..`, escaping link, device file, path outside the allowed set).
+    Refused,
+    /// The pendrive could not be mounted or written.
+    Mount,
+    /// The vault has no storage (see `VaultWhy`).
+    Unavailable(VaultWhy),
+    /// Another I/O error while reading or writing the files.
+    Io,
 }
 
 /// The facts of Settings > System that the owner reads. Memory is in MiB; `None` when it could not be read.

@@ -36,6 +36,9 @@ fn device(address: &str, paired: bool, connected: bool) -> BtDevice {
 }
 
 impl Bluez for FakeBt {
+    fn restart(&mut self) -> Result<(), String> {
+        Ok(())
+    }
     fn snapshot(&mut self) -> Result<BtSnapshot, String> {
         let w = self.0.lock().unwrap();
         if !w.adapter {
