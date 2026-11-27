@@ -1,21 +1,33 @@
 #!/bin/bash
-# Writes the Arch Luna ISO to a USB stick with dd, then appends a 64 MiB FAT32 partition labelled LUNADATA right
-# after the ISO. The ISO partitions are not touched. The vault is found by that label (see
-# luna/src/adapters/vault/locate.rs). After writing, the ISO region is read back from the device and its hash must
-# match the ISO's.
+# Writes the Arch Luna ISO to a USB stick with dd, then appends a 64 MiB FAT32 partition labelled LUNADATA right after the ISO.
+# The ISO partitions are not touched. The vault is found by that label (see luna/src/adapters/vault/locate.rs). After
+# writing, the ISO region is read back from the device and its hash must match the ISO's.
 #
 # Usage: scripts/flash.sh <iso> <device>        (e.g. scripts/flash.sh out/arch-luna.iso /dev/sdb)
 #
-# Test mode: FLASH_TARGET_FILE=1 takes <device> as a regular file (never under /dev), runs every check except the
-# removable, sysfs and mount checks, and needs no root. FLASH_SYSFS replaces /sys (tests only).
+# The device checks run before the confirmation prompt and again after it. The disk's identity (sysfs path, device
+# number, model, serial, size) is recorded before the prompt and must be the same after it, so a different disk that
+# took the same name while the prompt was open is refused.
+#
+# Test mode: FLASH_TARGET_FILE=1 takes <device> as a regular file (never under /dev), needs no root, and skips the
+# mount and transport checks. FLASH_SYSFS replaces /sys for the sysfs checks, and is honoured only in test mode; in test
+# mode the sysfs checks run only when FLASH_SYSFS is set, against the file's name. FLASH_TEST_SWAP=1 (test mode only)
+# replaces the target file after the prompt, to exercise the identity check.
 set -euo pipefail
 
 DATA_MIB=64                 # size of the LUNADATA partition
 SECTOR=512
 ALIGN_SECTORS=2048          # partitions start on 1 MiB boundaries
 DATA_SECTORS=$((DATA_MIB * 1024 * 1024 / SECTOR))
-SYS="${FLASH_SYSFS:-/sys}"
 FILE_MODE="${FLASH_TARGET_FILE:-0}"
+if [ "$FILE_MODE" = 1 ]; then
+  SYS="${FLASH_SYSFS:-}"    # empty: no sysfs checks in test mode
+else
+  SYS=/sys
+  if [ -n "${FLASH_SYSFS:-}" ]; then
+    echo "flash.sh: FLASH_SYSFS is ignored outside test mode (FLASH_TARGET_FILE=1)" >&2
+  fi
+fi
 
 die() { echo "flash.sh: $*" >&2; exit 1; }
 
@@ -38,28 +50,54 @@ case "$NAME" in
   nvme*) die "refusing $DEV: NVMe disks are never flashed by this script" ;;
 esac
 
-if [ "$FILE_MODE" = 1 ]; then
-  case "$DEV" in
-    /dev/*|/proc/*|/sys/*) die "refusing $DEV: with FLASH_TARGET_FILE=1 the target must be a regular file" ;;
-  esac
-  [ -f "$DEV" ] || die "not a regular file: $DEV"
-  [ -w "$DEV" ] || die "not writable: $DEV"
-else
-  [ "$(dirname -- "$DEV")" = /dev ] || die "device must be a whole disk node such as /dev/sdb, got: $DEV"
-  command -v lsblk >/dev/null 2>&1 || die "missing tool: lsblk"
-  command -v blockdev >/dev/null 2>&1 || die "missing tool: blockdev"
+# One field of lsblk for the target ("" when unknown).
+disk_field() { lsblk -dno "$1" "$DEV" 2>/dev/null | sed -e 's/^ *//' -e 's/ *$//' || true; }
+
+# Checks on the sysfs entry of the target ($SYS/block/$NAME).
+check_sysfs() {
   [ -d "$SYS/block/$NAME" ] || die "$DEV is not a disk known to sysfs"
   [ ! -e "$SYS/block/$NAME/partition" ] || die "$DEV is a partition: give the whole disk (e.g. /dev/sdb, not /dev/sdb1)"
+  local removable transport
   removable=$(cat "$SYS/block/$NAME/removable" 2>/dev/null || echo 0)
-  transport=$(lsblk -dno TRAN "$DEV" 2>/dev/null | tr -d '[:space:]' || true)
+  transport=""
+  [ "$FILE_MODE" = 1 ] || transport=$(lsblk -dno TRAN "$DEV" 2>/dev/null | tr -d '[:space:]' || true)
   if [ "$removable" != 1 ] && [ "$transport" != usb ]; then
-    die "refusing $DEV: not removable (removable=$removable, transport=${transport:-unknown}); only USB sticks are accepted"
+    die "refusing $DEV: not removable and not on USB (removable=$removable, transport=${transport:-unknown}); only removable or USB disks are accepted"
   fi
-  [ -b "$DEV" ] || die "not a block device: $DEV"
-  # Refuses the disk that holds / (or any mounted partition, swap included): lsblk lists the disk and every child.
-  mounted=$(lsblk -rnpo NAME,MOUNTPOINT "$DEV" 2>/dev/null | awk 'NF >= 2 && $2 != "" {print $1 " at " $2; exit}')
-  [ -z "$mounted" ] || die "refusing $DEV: $mounted is mounted or in use; unmount it first"
-fi
+}
+
+# Every check on the target. Called before the prompt and again after it.
+check_target() {
+  if [ "$FILE_MODE" = 1 ]; then
+    case "$DEV" in
+      /dev/*|/proc/*|/sys/*) die "refusing $DEV: with FLASH_TARGET_FILE=1 the target must be a regular file" ;;
+    esac
+    [ -f "$DEV" ] || die "not a regular file: $DEV"
+    [ -w "$DEV" ] || die "not writable: $DEV"
+    if [ -n "$SYS" ]; then check_sysfs; fi
+  else
+    [ "$(dirname -- "$DEV")" = /dev ] || die "device must be a whole disk node such as /dev/sdb, got: $DEV"
+    command -v lsblk >/dev/null 2>&1 || die "missing tool: lsblk"
+    command -v blockdev >/dev/null 2>&1 || die "missing tool: blockdev"
+    check_sysfs
+    [ -b "$DEV" ] || die "not a block device: $DEV"
+    # Refuses the disk that holds / (or any mounted partition, swap included): lsblk lists the disk and every child.
+    mounted=$(lsblk -rnpo NAME,MOUNTPOINT "$DEV" 2>/dev/null | awk 'NF >= 2 && $2 != "" {print $1 " at " $2; exit}')
+    [ -z "$mounted" ] || die "refusing $DEV: $mounted is mounted or in use; unmount it first"
+  fi
+}
+
+# Identity of the target: the sysfs path, the device number and, for a disk, model, serial and size.
+device_identity() {
+  if [ "$FILE_MODE" = 1 ]; then
+    stat -c 'file %d:%i' -- "$DEV"
+  else
+    printf 'disk %s %s %s|%s|%s\n' "$(readlink -f "$SYS/block/$NAME/device" 2>/dev/null || true)" \
+      "$(stat -c %t:%T -- "$DEV")" "$(disk_field MODEL)" "$(disk_field SERIAL)" "$(disk_field SIZE)"
+  fi
+}
+
+check_target
 
 # The ISO must be an MBR (hybrid) image: the new partition goes into the MBR, next free slot.
 ISO_TABLE=$(sfdisk -d "$ISO" 2>/dev/null) || die "cannot read the partition table of $ISO"
@@ -82,13 +120,29 @@ fi
 need_bytes=$(( (DATA_START + DATA_SECTORS) * SECTOR ))
 [ "$DEV_BYTES" -ge "$need_bytes" ] || die "$DEV is too small: needs $((need_bytes / 1048576)) MiB, has $((DEV_BYTES / 1048576)) MiB"
 
+IDENT_BEFORE=$(device_identity)
+
 echo "ISO:    $ISO ($((ISO_BYTES / 1048576)) MiB)"
 echo "Target: $DEV ($((DEV_BYTES / 1048576)) MiB)"
+if [ "$FILE_MODE" != 1 ]; then
+  echo "Model:  $(disk_field MODEL)"
+  echo "Serial: $(disk_field SERIAL)"
+  echo "Size:   $(disk_field SIZE)"
+fi
 echo "WARNING: everything on $DEV will be erased."
 printf 'Type the device name (%s) to confirm: ' "$NAME" >&2
 answer=""
 read -r answer || true
 [ "$answer" = "$NAME" ] || die "not confirmed, nothing was written"
+
+# Test hook (file mode only): replaces the target with a copy under a new inode, as a stick swapped during the prompt would.
+if [ "$FILE_MODE" = 1 ] && [ "${FLASH_TEST_SWAP:-0}" = 1 ]; then
+  cp -p --sparse=always -- "$DEV" "$DEV.swap" && mv -f -- "$DEV.swap" "$DEV"
+fi
+
+# Re-run every check after the prompt, then require the same identity as before it.
+check_target
+[ "$(device_identity)" = "$IDENT_BEFORE" ] || die "$DEV changed while the prompt was open (another disk now has this name?): nothing was written"
 
 echo "Writing the ISO with dd..."
 dd if="$ISO" of="$DEV" bs=4M conv=fsync,notrunc status=progress
@@ -100,8 +154,12 @@ printf 'start=%d, size=%d, type=c\n' "$DATA_START" "$DATA_SECTORS" | sfdisk --ap
 sync
 [ "$FILE_MODE" = 1 ] || blockdev --rereadpt "$DEV" 2>/dev/null || true
 
+# Read-back on a disk drops the device's cached blocks first, so the hash and the table are read from the stick itself.
+flush_device() { [ "$FILE_MODE" = 1 ] || blockdev --flushbufs "$DEV" || die "cannot flush the cache of $DEV before the read-back"; }
+
 # sfdisk -d lines are "<device> : start= N, size= M, type=T"; normalized to "start=N,size=M,type=T" for comparing.
 normalize() { sed -e 's/^[^ ]* : //' -e 's/ *= */=/g' -e 's/, */,/g' -e 's/ *$//'; }
+flush_device
 dev_table=$(sfdisk -d "$DEV")
 printf '%s\n' "$ISO_TABLE" | grep ' : start=' | normalize | while read -r line; do
   printf '%s\n' "$dev_table" | normalize | grep -qxF "$line" || die "partition table changed: missing '$line'"
@@ -122,10 +180,12 @@ sync
 region_hash() { { head -c 446 "$1"; dd if="$1" iflag=skip_bytes,count_bytes skip=510 count=$((ISO_BYTES - 510)) bs=4M status=none; } | sha256sum | cut -d' ' -f1; }
 echo "Checking the ISO region on the device..."
 iso_hash=$(region_hash "$ISO")
+flush_device
 dev_hash=$(region_hash "$DEV")
 [ "$iso_hash" = "$dev_hash" ] || die "hash mismatch: the device does not hold the ISO (iso $iso_hash, device $dev_hash)"
 echo "ISO hash ok (MBR partition table excluded): $iso_hash"
 
+flush_device
 dd if="$DEV" of="$TMP/part.img" bs=1M skip=$((DATA_START * SECTOR / 1048576)) count="$DATA_MIB" status=none
 label=$(blkid -p -o value -s LABEL "$TMP/part.img" 2>/dev/null || true)
 [ "$label" = LUNADATA ] || die "LUNADATA label not found on the new partition (got '${label:-none}')"

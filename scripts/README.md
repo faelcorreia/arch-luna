@@ -19,12 +19,16 @@ sudo scripts/flash.sh <iso> <device>        # e.g. sudo scripts/flash.sh out/arc
    it is not an NVMe disk; it is removable (`/sys/block/<name>/removable` is 1) or on the USB transport (`lsblk` TRAN);
    no partition of it is mounted (this covers the disk that holds `/` and swap); it is big enough for the ISO and the
    64 MiB partition.
-2. Asks you to type the device name (for example `sdb`) to confirm. Anything else aborts with nothing written.
+2. Shows the model, serial and size of the disk, and asks you to type the device name (for example `sdb`) to confirm.
+   Anything else aborts with nothing written. After the answer, every check of step 1 runs again, and the disk's identity
+   (sysfs path, device number, model, serial, size) must equal the one shown before the prompt. If another disk took the
+   name while the prompt was open, nothing is written.
 3. `dd` writes the ISO (`conv=fsync,notrunc`), then `sfdisk --append` adds partition 3 (type `c`, FAT32 LBA), starting
    at the first 1 MiB boundary after the ISO. The script checks that the ISO partitions are still listed as before.
 4. Formats the partition as FAT32 with label `LUNADATA` (`mkfs.fat` in a temporary file, copied to the partition offset,
    so no loop device or mount is needed).
-5. Reads the ISO region back from the device and compares its SHA-256 with the ISO's. The MBR partition table is left out
+5. Reads the ISO region back from the device and compares its SHA-256 with the ISO's. Before each read-back the device's
+   cached blocks are dropped (`blockdev --flushbufs`), so the hash comes from the stick. The MBR partition table is left out
    of that hash, because step 3 writes the new entry there; the table is checked on its own in step 3.
 
 Where the vault goes: Luna (`luna/src/adapters/vault/locate.rs`) finds a `LUNADATA` partition on the same disk as the ISO,
@@ -33,9 +37,13 @@ the FAT32 filesystem are what that locator needs; the partition must be the only
 
 Environment:
 
-- `FLASH_TARGET_FILE=1`: the device argument is a regular file (never under `/dev`). The removable, sysfs and mount
-  checks are skipped; every other check and the hash check still run. Needs no root. For tests only.
-- `FLASH_SYSFS=<dir>`: replaces `/sys` for the removable check (tests only).
+- `FLASH_TARGET_FILE=1`: the device argument is a regular file (never under `/dev`). The mount checks are skipped, and
+  the sysfs checks run only when `FLASH_SYSFS` is set. Every other check and the hash check still run. Needs no root.
+  For tests only.
+- `FLASH_SYSFS=<dir>`: replaces `/sys` for the sysfs checks (disk known, not a partition, removable or USB). It is
+  honoured only with `FLASH_TARGET_FILE=1`; without test mode it is ignored with a warning, and the real `/sys` is used.
+- `FLASH_TEST_SWAP=1`: only with `FLASH_TARGET_FILE=1`. Replaces the target file after the prompt, to test the identity
+  check.
 
 ## flash-check.sh
 
@@ -43,8 +51,9 @@ Runs `flash.sh` in file mode on a copy of the ISO, under `$FLASH_TEST_DIR` (defa
 `/mnt/Data/Apps/moonlight-iso/flash-test`), and checks:
 
 - refusals fail with a clear message and leave the target unchanged: an NVMe path, a non-removable disk (fake sysfs), a
-  partition instead of a disk, a `/dev` path in file mode, a target that is too small, a wrong or missing confirmation,
-  a file that is not an ISO;
+  partition instead of a disk, `FLASH_SYSFS` ignored outside test mode, a `/dev` path in file mode, a target that is too
+  small, a wrong or missing confirmation, a file that is not an ISO, and a target replaced after the prompt (identity
+  changed, `FLASH_TEST_SWAP=1`);
 - the partition table has the ISO partitions unchanged and a new FAT32 partition (type `c`) of 64 MiB after the ISO;
 - `file -s` and `blkid` read the partition as FAT32 with label `LUNADATA`;
 - the ISO region hash (MBR table aside) equals the ISO's, and only the MBR table bytes changed.

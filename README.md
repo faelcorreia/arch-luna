@@ -52,9 +52,11 @@ sudo scripts/flash.sh out/arch-luna-<date>-x86_64.iso /dev/sdX
 
 It writes the ISO with `dd`, then adds a 64 MiB FAT32 partition labelled `LUNADATA` right after the ISO
 (the ISO partitions are not touched), and reads the ISO back from the stick to check its hash. Before
-writing it refuses NVMe disks, disks that are not removable USB sticks, and the disk that holds `/` or any
-mounted partition. It then asks you to type the device name (`sdX`) to confirm. The whole stick is erased.
-Check the device name with `lsblk` first. The details are in [`scripts/README.md`](scripts/README.md).
+writing it refuses NVMe disks, disks that are neither removable nor on USB (external USB hard disks are accepted), and the
+disk that holds `/` or any mounted partition. It then shows the disk's model, serial and size and asks you to type the device
+name (`sdX`) to confirm; the typed name with that model and serial is the guard against the wrong disk. If the disk changes
+while the prompt is open, nothing is written. The whole disk is erased.
+Check the device name, model and serial with `lsblk` first. The details are in [`scripts/README.md`](scripts/README.md).
 
 **Plain `dd` boots, but saves nothing**
 
@@ -250,6 +252,7 @@ Built from the archiso `baseline` configuration by [`iso/build.sh`](iso/build.sh
 
 - **Session:** autologin on tty1 starts Luna directly (`luna`, restarted if it exits). Luna runs fullscreen on X11
   (`xorg-server`, `xorg-xinit`) with openbox. X11 and not Wayland, because the display mirroring depends on it.
+  Luna's output is in `/tmp/luna.log` (see [Troubleshooting](#troubleshooting)).
 - **Streaming:** `moonlight-qt`, with Luna as the interface. Moonlight starts at the defaults shipped in the
   image: 4K, 60 fps, HEVC, 150 Mbps, frame pacing on, `capturesyskeys=0` (the grab does not swallow system keys
   such as volume and brightness).
@@ -265,6 +268,14 @@ there is none). Luna's Display screen switches between mirror and extended.
 
 **Boot Wi-Fi:** if there is no network after 10 seconds, Luna opens its Wi-Fi screen. It can be skipped with B.
 Wi-Fi is also in Settings.
+
+## Troubleshooting
+
+- **Luna's log:** everything Luna prints goes to `/tmp/luna.log`. The file is cleared at reboot and truncated once it is
+  past 1 MiB. Each start and exit is marked in it with the exit status.
+- **Luna does not stay up:** if it exits 5 times in a row, each time within 10 seconds, the session stops Luna's
+  restart loop. The screen then shows the last lines of `/tmp/luna.log` and says that the full log is there. To keep it,
+  copy the file to a USB stick. Reboot to try again.
 
 ## Known limits
 
