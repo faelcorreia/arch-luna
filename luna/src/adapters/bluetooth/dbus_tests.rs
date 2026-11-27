@@ -131,6 +131,7 @@ fn a_confirmed_pairing_pairs_trusts_and_connects_the_headset() {
     r.main.set_discovery(true).unwrap();
     snapshot(&mut r);
     let prompt = answer_prompt(take_events(&mut r), r.answers.clone(), true);
+    let _mark = r.answers.mark_pairing(HEADSET);
     r.job.pair(HEADSET).expect("pair ok");
     let Some(Event::BtPrompt { address, code, kind }) = prompt.join().unwrap() else { panic!("no prompt") };
     assert_eq!((address.as_str(), code.as_str(), kind), (HEADSET, "123456", PromptKind::Confirm));
@@ -147,6 +148,7 @@ fn a_passkey_is_shown_to_the_owner_and_the_pairing_goes_on() {
     let mut r = rig(state);
     r.main.set_discovery(true).unwrap();
     snapshot(&mut r);
+    let _mark = r.answers.mark_pairing(SPEAKER);
     r.job.pair(SPEAKER).expect("passkey pairing ok");
     let shown = r.events.recv_timeout(WAIT).expect("the passkey");
     assert_eq!(
@@ -164,6 +166,7 @@ fn a_confirmation_answered_no_fails_the_pairing() {
     r.main.set_discovery(true).unwrap();
     snapshot(&mut r);
     let prompt = answer_prompt(take_events(&mut r), r.answers.clone(), false);
+    let _mark = r.answers.mark_pairing(UNNAMED);
     assert!(r.job.pair(UNNAMED).is_err(), "the agent rejected: BlueZ reports the pairing failed");
     assert!(prompt.join().unwrap().is_some());
     assert!(device(&snapshot(&mut r), UNNAMED).is_some_and(|d| !d.paired));
@@ -178,6 +181,7 @@ fn a_legacy_keyboard_gets_the_code_luna_shows_when_the_user_says_it_is_typed() {
     r.main.set_discovery(true).unwrap();
     snapshot(&mut r);
     let prompt = answer_prompt(take_events(&mut r), r.answers.clone(), true);
+    let _mark = r.answers.mark_pairing(LEGACY_KEYS);
     r.job.pair(LEGACY_KEYS).expect("pairing with the typed PIN");
     let Some(Event::BtPrompt { code, kind, .. }) = prompt.join().unwrap() else { panic!("no prompt") };
     assert_eq!(kind, PromptKind::Type, "the code is typed on the device, A when done");
@@ -194,6 +198,7 @@ fn a_legacy_controller_is_answered_with_passkey_zero_without_a_prompt() {
     r.main.set_discovery(true).unwrap();
     snapshot(&mut r);
     let events = take_events(&mut r);
+    let _mark = r.answers.mark_pairing(LEGACY_PAD);
     r.job.pair(LEGACY_PAD).expect("pairing answered by the agent");
     assert!(state.lock().unwrap().log.iter().any(|l| l == "passkey 000000"), "BlueZ got passkey 0");
     assert!(!events.try_iter().any(|e| matches!(e, Event::BtPrompt { .. })), "no prompt for a gamepad");
@@ -208,6 +213,7 @@ fn a_gamepad_asked_for_a_pin_gets_0000_without_a_prompt() {
     r.main.set_discovery(true).unwrap();
     snapshot(&mut r);
     let events = take_events(&mut r);
+    let _mark = r.answers.mark_pairing(LEGACY_PAD);
     r.job.pair(LEGACY_PAD).expect("pairing answered by the agent");
     assert!(state.lock().unwrap().log.iter().any(|l| l == "pin 0000"), "BlueZ got 0000");
     assert!(!events.try_iter().any(|e| matches!(e, Event::BtPrompt { .. })), "no prompt for a gamepad");
@@ -221,6 +227,7 @@ fn a_keyboard_asked_for_a_pin_still_shows_the_on_screen_code() {
     r.main.set_discovery(true).unwrap();
     snapshot(&mut r);
     let prompt = answer_prompt(take_events(&mut r), r.answers.clone(), true);
+    let _mark = r.answers.mark_pairing(LEGACY_KEYS);
     r.job.pair(LEGACY_KEYS).expect("pairing with the typed PIN");
     let Some(Event::BtPrompt { code, kind, .. }) = prompt.join().unwrap() else { panic!("no prompt") };
     assert_eq!(kind, PromptKind::Type);
@@ -282,6 +289,7 @@ fn a_typed_code_rejected_with_b_fails_the_pairing() {
     r.main.set_discovery(true).unwrap();
     snapshot(&mut r);
     let prompt = answer_prompt(take_events(&mut r), r.answers.clone(), false);
+    let _mark = r.answers.mark_pairing(LEGACY_KEYS);
     assert!(r.job.pair(LEGACY_KEYS).is_err());
     assert!(prompt.join().unwrap().is_some());
     assert!(device(&snapshot(&mut r), LEGACY_KEYS).is_some_and(|d| !d.paired));
@@ -297,6 +305,41 @@ fn a_device_not_in_pairing_mode_fails_without_asking_the_agent() {
     let log = state.lock().unwrap().log.clone();
     assert!(log.contains(&format!("pair {FAR}")) && !log.iter().any(|l| l.contains(FAR) && l.starts_with("agent")));
     assert_eq!(PairMode::NotInRange, state.lock().unwrap().devices.iter().find(|d| d.address == FAR).unwrap().pair);
+}
+
+/// A pairing a device starts by itself (Luna did not ask for it) is refused: no prompt, no code, BlueZ fails it.
+#[test]
+fn a_pairing_no_one_started_in_luna_is_refused_by_the_agent_without_a_prompt() {
+    let state = fake::seeded();
+    let mut r = rig(state.clone());
+    r.main.set_discovery(true).unwrap();
+    snapshot(&mut r);
+    assert!(r.job.pair(HEADSET).is_err(), "the agent refused the confirmation");
+    assert!(r.job.pair(LEGACY_KEYS).is_err(), "the agent refused the PIN");
+    assert!(r.job.pair(LEGACY_PAD).is_err(), "a gamepad gets no 0000 either, unless Luna started the pairing");
+    assert!(!r.events.try_iter().any(|e| matches!(e, Event::BtPrompt { .. })), "no prompt was shown");
+    assert!(!state.lock().unwrap().log.iter().any(|l| l.starts_with("pin ") || l.starts_with("passkey ")));
+    assert!(device(&snapshot(&mut r), HEADSET).is_some_and(|d| !d.paired));
+}
+
+/// BlueZ restarts (a new one takes the name, with no agent): the next read registers the agent again.
+#[test]
+fn a_bluez_restart_drops_the_agent_and_the_next_read_registers_it_again() {
+    let state = fake::seeded();
+    let mut r = rig(state.clone());
+    r.main.set_discovery(true).unwrap();
+    snapshot(&mut r);
+    drop(std::mem::replace(&mut r._server, Connection::session().expect("session bus")));
+    r._server = fake::serve(state.clone()).expect("the new BlueZ takes the name");
+    assert!(state.lock().unwrap().agent.is_none(), "the new BlueZ has no agent");
+    snapshot(&mut r);
+    assert!(state.lock().unwrap().agent.is_some(), "the next read registers the agent with the new BlueZ");
+    r.main.set_discovery(true).unwrap();
+    let _mark = r.answers.mark_pairing(HEADSET);
+    let prompt = answer_prompt(take_events(&mut r), r.answers.clone(), true);
+    r.job.pair(HEADSET).expect("pairing after the restart");
+    assert!(prompt.join().unwrap().is_some());
+    assert!(state.lock().unwrap().log.contains(&format!("agent RequestConfirmation {HEADSET}")));
 }
 
 #[test]

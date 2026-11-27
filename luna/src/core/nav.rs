@@ -29,6 +29,11 @@ impl Core {
     }
 
     fn apply_route(&mut self, action: Action) -> Vec<Request> {
+        // While Luna is hidden (a stream runs and the overlay is down) no popup takes the controls: a prompt that came
+        // up unseen (a pairing a nearby device started) must not get the player's A.
+        if self.luna_hidden() {
+            return Vec::new();
+        }
         // The yes-or-no popup is opened only with no keyboard up, and it answers first.
         if let Some(requests) = self.confirm_answer(action) {
             return requests;

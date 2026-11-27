@@ -31,6 +31,9 @@ use std::time::{Duration, Instant};
 const TICK: Duration = Duration::from_secs(2);
 /// How long the loop sleeps when nothing is due; a request wakes it at once.
 const IDLE: Duration = Duration::from_secs(3600);
+/// After a BlueZ restart the loop reads every `TICK` for this long, so the agent is registered again once BlueZ is back
+/// (the restart drops the agent; a read is what registers it).
+const SETTLE: Duration = Duration::from_secs(10);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Settings {
@@ -111,11 +114,13 @@ pub fn spawn(settings: Settings) -> (Sender<Request>, Receiver<Event>) {
 }
 
 /// The searches the owner runs: the user's (`until`, stopped by the owner after `scan_for`) and the one that
-/// auto-pairing keeps on (`auto`, until the core asks it off). Discovery runs while either is on.
+/// auto-pairing keeps on (`auto`, until the core asks it off). Discovery runs while either is on. `settle` is the end
+/// of the reads kept up after a restart of BlueZ (see `SETTLE`).
 #[derive(Default)]
 struct Search {
     until: Option<Instant>,
     auto: bool,
+    settle: Option<Instant>,
 }
 
 impl Search {
@@ -144,11 +149,14 @@ pub fn serve(ctx: &Ctx, bt: &mut dyn Bluez, jobs: &Receiver<Request>, out: &Send
     reconnect_known(ctx, out);
     let mut search = Search::default();
     loop {
-        let wait = match search.until {
+        let mut wait = match search.until {
             _ if search.auto => TICK,
             Some(until) => TICK.min(until.saturating_duration_since(Instant::now())),
             None => IDLE,
         };
+        if search.settle.is_some() {
+            wait = wait.min(TICK);
+        }
         match jobs.recv_timeout(wait) {
             Ok(req) => {
                 if !handle(req, ctx, bt, out, &mut search) {
@@ -158,6 +166,9 @@ pub fn serve(ctx: &Ctx, bt: &mut dyn Bluez, jobs: &Receiver<Request>, out: &Send
             Err(RecvTimeoutError::Timeout) => {
                 if search.until.is_some_and(|until| Instant::now() >= until) {
                     change_search(bt, &mut search, |s| s.until = None);
+                }
+                if search.settle.is_some_and(|settle| Instant::now() >= settle) {
+                    search.settle = None;
                 }
                 if !publish(bt, ctx, out) {
                     return;
@@ -183,10 +194,13 @@ fn handle(req: Request, ctx: &Ctx, bt: &mut dyn Bluez, out: &Sender<Event>, sear
         }
         Request::BtAutoPair { address } => {
             let timeout = ctx.settings.pair_timeout;
-            // The agent accepts this device's confirmation while the pairing runs (cleared when it ends).
+            // The agent accepts this device's confirmation while the pairing runs (cleared when it ends), and it
+            // answers the device at all only while the mark of the pairing is there.
             let answers = ctx.answers.clone();
             answers.set_auto(Some(address.clone()));
+            let mark = ctx.answers.mark_pairing(&address);
             job(ctx, out, timeout, BtOp::Pair, address.clone(), move |w| {
+                let _mark = mark;
                 let result = w.pair(&address);
                 answers.set_auto(None);
                 result
@@ -205,7 +219,11 @@ fn handle(req: Request, ctx: &Ctx, bt: &mut dyn Bluez, out: &Sender<Event>, sear
         }
         Request::BtPair { address } => {
             let timeout = ctx.settings.pair_timeout;
-            job(ctx, out, timeout, BtOp::Pair, address.clone(), move |w| w.pair(&address), true);
+            let mark = ctx.answers.mark_pairing(&address);
+            job(ctx, out, timeout, BtOp::Pair, address.clone(), move |w| {
+                let _mark = mark;
+                w.pair(&address)
+            }, true);
             true
         }
         Request::BtForget { address } => {
@@ -218,7 +236,8 @@ fn handle(req: Request, ctx: &Ctx, bt: &mut dyn Bluez, out: &Sender<Event>, sear
             true
         }
         Request::BtRestart => {
-            // Answered by the next read (the restart takes a moment; the loop reads again on its own tick).
+            // Answered by the next reads (the restart takes a moment; the loop reads on its own tick for SETTLE).
+            search.settle = Some(Instant::now() + SETTLE);
             let timeout = ctx.settings.connect_timeout;
             let worker = ctx.worker.clone();
             thread::spawn(move || {

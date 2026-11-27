@@ -154,14 +154,18 @@ impl Nm for Dbus {
         let key = key_mgmt(self.ap_keys(ssid)?);
         let manager = self.manager()?;
         let root = ObjectPath::try_from("/").map_err(err)?;
-        // Saved profile of this network and no new password: activate it, the stored secret is used.
-        if password.is_none() {
-            if let Some((profile, _)) = self.profiles()?.into_iter().find(|(_, s)| s == ssid) {
-                let active = manager
-                    .activate_connection(ObjectPath::from(&profile), ObjectPath::from(&dev), root)
-                    .map_err(err)?;
-                return self.wait_active(&active, wait);
-            }
+        // A saved profile of this network is used again, so the network keeps one profile: with no new password its
+        // stored secret is activated; with a new one, the profile takes it.
+        if let Some((profile, _)) = self.profiles()?.into_iter().find(|(_, s)| s == ssid) {
+            return match password {
+                None => {
+                    let active = manager
+                        .activate_connection(ObjectPath::from(&profile), ObjectPath::from(&dev), root)
+                        .map_err(err)?;
+                    self.wait_active(&active, wait)
+                }
+                Some(password) => self.retry_saved(&manager, &profile, &dev, password, key, wait),
+            };
         }
         let uuid = new_uuid()?;
         let settings = settings_dict(ssid, password.map(Secret::expose), hidden, &uuid, key);

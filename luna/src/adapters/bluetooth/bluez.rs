@@ -24,7 +24,9 @@ pub struct Dbus {
     conn: Connection,
     /// The main connection: it serves the agent, and only it registers the agent.
     main: bool,
-    registered: bool,
+    /// The unique name of the BlueZ that has the agent. A restart of BlueZ is a new owner, and its agents are gone, so
+    /// the agent is registered again when the owner is not this one (`ensure_agent`).
+    agent_owner: Option<String>,
 }
 
 fn err(e: impl std::fmt::Display) -> String {
@@ -36,26 +38,26 @@ impl Dbus {
     pub fn system(link: Link) -> Result<Dbus, String> {
         let conn = Builder::system().map_err(err)?.method_timeout(MAIN_TIMEOUT).build().map_err(err)?;
         agent::export(&conn, link)?;
-        Ok(Dbus { conn, main: true, registered: false })
+        Ok(Dbus { conn, main: true, agent_owner: None })
     }
 
     /// A connection for one job on the system bus; each of its calls waits at most `timeout`.
     pub fn worker(timeout: Duration) -> Result<Dbus, String> {
         let conn = Builder::system().map_err(err)?.method_timeout(timeout).build().map_err(err)?;
-        Ok(Dbus { conn, main: false, registered: false })
+        Ok(Dbus { conn, main: false, agent_owner: None })
     }
 
     /// A main connection on a given bus (tests use a session bus with the fake BlueZ).
     #[cfg(test)]
     pub fn on(conn: Connection, link: Link) -> Result<Dbus, String> {
         agent::export(&conn, link)?;
-        Ok(Dbus { conn, main: true, registered: false })
+        Ok(Dbus { conn, main: true, agent_owner: None })
     }
 
     /// A job's connection on a given bus.
     #[cfg(test)]
     pub fn job_on(conn: Connection) -> Dbus {
-        Dbus { conn, main: false, registered: false }
+        Dbus { conn, main: false, agent_owner: None }
     }
 
     fn objects(&self) -> Result<Objects, String> {
@@ -78,6 +80,33 @@ impl Dbus {
         DeviceProxyBlocking::builder(&self.conn).path(path).map_err(err)?.build().map_err(err)
     }
 
+    /// The unique name that owns `org.bluez` now (None when no BlueZ is on the bus).
+    fn bluez_owner(&self) -> Option<String> {
+        let dbus = zbus::blocking::fdo::DBusProxy::new(&self.conn).ok()?;
+        let name = zbus::names::BusName::try_from("org.bluez").ok()?;
+        dbus.get_name_owner(name).ok().map(|owner| owner.to_string())
+    }
+
+    /// Makes sure the agent is registered with the BlueZ that runs now. The agent is kept per owner: when the owner
+    /// is another BlueZ (a restart), or none is there, it is registered again on the next read.
+    fn ensure_agent(&mut self) {
+        let owner = self.bluez_owner();
+        if owner.is_none() {
+            self.agent_owner = None;
+            return;
+        }
+        if owner == self.agent_owner {
+            return;
+        }
+        match self.register_agent() {
+            Ok(()) => self.agent_owner = owner,
+            Err(e) => {
+                eprintln!("luna: bluetooth agent: {e}");
+                self.agent_owner = None;
+            }
+        }
+    }
+
     /// Registers the agent with BlueZ as the default one, for `KeyboardDisplay` pairings. Already registered is fine.
     fn register_agent(&self) -> Result<(), String> {
         let manager = AgentManagerProxyBlocking::new(&self.conn).map_err(err)?;
@@ -98,6 +127,8 @@ impl Bluez for Dbus {
             Ok(objects) => objects,
             Err(e) => {
                 eprintln!("luna: bluetooth: {e}");
+                // No BlueZ answers: whatever comes back has a new agent to register.
+                self.agent_owner = None;
                 return Ok(BtSnapshot::default());
             }
         };
@@ -110,11 +141,8 @@ impl Bluez for Dbus {
                     Err(e) => eprintln!("luna: bluetooth power on: {e}"),
                 }
             }
-            if self.main && !self.registered {
-                match self.register_agent() {
-                    Ok(()) => self.registered = true,
-                    Err(e) => eprintln!("luna: bluetooth agent: {e}"),
-                }
+            if self.main {
+                self.ensure_agent();
             }
         }
         Ok(snapshot)

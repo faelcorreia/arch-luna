@@ -223,6 +223,23 @@ fn a_passkey_typed_on_the_device_is_cancelled_with_b() {
     );
 }
 
+/// While a stream runs and Luna is hidden, a prompt that came up unseen (a pairing a nearby device started) takes
+/// no input: the player's A is not an answer. With the overlay up, the same prompt is answered as usual.
+#[test]
+fn a_prompt_takes_no_input_while_a_stream_hides_luna_and_answers_once_the_overlay_is_up() {
+    let mut c = on_bluetooth(sample());
+    c.apply_event(Event::BtPrompt { address: "00:00:00:00:00:02".into(), code: "123456".into(), kind: PromptKind::Confirm });
+    c.playing = Some("Desktop".into());
+    assert!(c.luna_hidden());
+    let answers = |reqs: Vec<Request>| reqs.iter().any(|r| matches!(r, Request::BtReply { .. }));
+    assert!(!answers(c.apply(Action::Accept)), "A does not answer the hidden prompt");
+    assert!(!answers(c.apply(Action::Back)), "B does not answer it either");
+    assert!(c.bt_prompt_open(), "the prompt still waits, unanswered");
+    c.overlay_requested();
+    assert!(!c.luna_hidden());
+    assert_eq!(c.apply(Action::Accept), vec![Request::BtReply { accept: true }], "with the overlay up, A answers");
+}
+
 #[test]
 fn settings_row_four_opens_the_list_and_asks_for_a_read() {
     let mut c = Core::new("en", 100);

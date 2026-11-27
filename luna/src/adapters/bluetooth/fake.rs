@@ -150,8 +150,10 @@ pub fn without_adapter() -> Shared {
 }
 
 /// Serves the fake on the session bus. The returned connection keeps it up while it lives. The name is claimed
-/// again for a while if the previous fake has not released it yet.
+/// again for a while if the previous fake has not released it yet. A new BlueZ has no agent registered (a restart
+/// drops it), so `agent` is cleared here.
 pub fn serve(state: Shared) -> Result<Connection, zbus::Error> {
+    state.lock().unwrap().agent = None;
     let mut last = None;
     for _ in 0..40 {
         match build(state.clone()) {

@@ -102,6 +102,26 @@ mod tests {
         assert!(snapshot(&mut dbus).networks.iter().all(|n| !n.saved));
     }
 
+    /// The saved profiles of one network in the fake.
+    fn saved_profiles(state: &Shared, ssid: &str) -> usize {
+        state.lock().unwrap().profiles.iter().flatten().filter(|p| p.ssid == ssid).count()
+    }
+
+    /// A new password for a saved network updates its profile (the network keeps one), and a wrong password does not
+    /// replace the one that worked: the profile goes back to it.
+    #[test]
+    fn a_new_password_for_a_saved_network_updates_its_profile_and_a_wrong_one_is_undone() {
+        let state = seeded();
+        let (_guard, _server, mut dbus) = setup(state.clone());
+        assert_eq!(dbus.connect("Casa 5G", Some(&Secret::new(FAKE_PSK)), false, WAIT), Ok(true));
+        assert_eq!(saved_profiles(&state, "Casa 5G"), 1);
+        assert_eq!(dbus.connect("Casa 5G", Some(&Secret::new("senha-errada")), false, WAIT), Ok(false));
+        assert_eq!(saved_profiles(&state, "Casa 5G"), 1, "no second profile for the network");
+        assert_eq!(dbus.connect("Casa 5G", None, false, WAIT), Ok(true), "the password that worked is still saved");
+        assert_eq!(dbus.connect("Casa 5G", Some(&Secret::new(FAKE_PSK)), false, WAIT), Ok(true));
+        assert_eq!(saved_profiles(&state, "Casa 5G"), 1, "the update keeps one profile");
+    }
+
     #[test]
     fn scan_reaches_the_device() {
         let state = seeded();

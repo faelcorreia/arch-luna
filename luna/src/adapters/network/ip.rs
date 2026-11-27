@@ -54,7 +54,7 @@ fn settings_type(dict: &HashMap<String, HashMap<String, OwnedValue>>) -> Option<
 
 /// The Wi-Fi password of a saved profile, from GetSecrets. None when there is none to read (an open network, or the
 /// secrets belong to an agent). Held as a `Secret`: its debug output is masked.
-fn saved_psk(saved: &SavedConnectionProxyBlocking<'_>) -> Option<Secret> {
+pub(super) fn saved_psk(saved: &SavedConnectionProxyBlocking<'_>) -> Option<Secret> {
     let secrets = saved.get_secrets(WIRELESS_SECURITY).ok()?;
     let psk = String::try_from(secrets.get(WIRELESS_SECURITY)?.get("psk")?.try_clone().ok()?).ok()?;
     Some(Secret::new(psk))
@@ -97,7 +97,7 @@ fn dns_into(section: &mut HashMap<String, OwnedValue>, dns: &[Ipv4Addr]) -> Resu
     Ok(())
 }
 
-fn owned<'a>(value: impl Into<Value<'a>>) -> Result<OwnedValue, String> {
+pub(super) fn owned<'a>(value: impl Into<Value<'a>>) -> Result<OwnedValue, String> {
     OwnedValue::try_from(value.into()).map_err(err)
 }
 

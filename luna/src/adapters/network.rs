@@ -7,6 +7,7 @@
 mod details;
 mod ip;
 mod nm;
+mod saved;
 mod proxies;
 #[cfg(test)]
 mod fake;
