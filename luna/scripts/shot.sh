@@ -13,7 +13,7 @@
 # With SHOT_BT=fake, FAKE_BT_APPEAR=1 brings a controller into range, which the auto-pairing pairs (the notice on
 # Home). Settings row 5 (pairing of controllers): `Tab Down Down Down Down Down Down`.
 # SHOT_SCALE (100, 125 or 150, default 100) is the text size of the preferences. System screen (Settings row 8):
-# `Tab Down Down Down Down Down Down Down Down Down Return`; Enter there runs moon-diag.
+# `Tab Down Down Down Down Down Down Down Down Down Return`; Enter there saves the diagnostics (diag.txt on the boot stick; with no stick, the screen says so).
 # SHOT_LANG_UNSET=1 saves no language (the picker shows with no vault). SHOT_VAULT=locked|none puts a fake boot stick
 # (vault-fixture.sh): locked is a vault file (password "shot-pw") and the first screen is the password screen; none is a
 # stick with no file. Password screen: the keyboard is open at once. Delete confirmation: `Down Down Down Return` after

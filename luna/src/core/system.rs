@@ -1,8 +1,9 @@
-//! System in the core: Settings row 8, the facts of the machine (read by `adapters/diag.rs`) and "Generate diagnostics"
-//! (`moon-diag`). The resolution and the IP are read by the display and network owners; the core only reads its own
-//! state. Pure: the owner does the I/O. The screen is `ui/screens/system.slint`. Tests in `core/system/tests.rs`.
+//! System in the core: Settings row 8, the facts of the machine (read by `adapters/diag.rs`) and "Save diagnostics"
+//! (the report goes to the boot stick). The resolution and the IP are read by the display and network owners; the
+//! core only reads its own state. Pure: the owner does the I/O. The screen is `ui/screens/system.slint`. Tests in
+//! `core/system/tests.rs`.
 
-use super::types::{Action, DiagError, Event, Focus, ReportPlace, Request, SystemInfo};
+use super::types::{Action, DiagError, Event, Focus, Request, SystemInfo};
 use super::Core;
 
 /// The Settings row of this screen.
@@ -10,13 +11,13 @@ pub(super) const SETTINGS_ROW: usize = 8;
 /// Up and Down scroll the facts one line at a time; the screen clamps the scroll at the end of the list.
 const MAX_SCROLL: usize = 64;
 
-/// The last "Generate diagnostics": nothing yet, running, saved (where), or failed (why).
+/// The last "Save diagnostics": nothing yet, running, saved on the boot stick, or failed (why).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum DiagState {
     #[default]
     Idle,
     Running,
-    Saved(ReportPlace),
+    Saved,
     Failed(DiagError),
 }
 
@@ -74,7 +75,7 @@ impl Core {
         requests
     }
 
-    /// Back returns to Settings; Up and Down scroll; Enter runs the diagnostics (the only row to act on).
+    /// Back returns to Settings; Up and Down scroll; Enter saves the diagnostics (the only row to act on).
     pub(super) fn apply_system_screen(&mut self, action: Action) -> Vec<Request> {
         match action {
             Action::Back => {
@@ -95,7 +96,7 @@ impl Core {
         }
     }
 
-    /// One report at a time: a second Enter while `moon-diag` runs does nothing.
+    /// One report at a time: a second Enter while the report is being saved does nothing.
     fn generate_diagnostics(&mut self) -> Vec<Request> {
         if self.system.diag == DiagState::Running {
             return Vec::new();
@@ -110,7 +111,7 @@ impl Core {
                 self.system.info = info;
                 self.system.info.vault = self.vault.state();
             }
-            Event::Diagnostics(Ok(place)) => self.system.diag = DiagState::Saved(place),
+            Event::Diagnostics(Ok(())) => self.system.diag = DiagState::Saved,
             Event::Diagnostics(Err(e)) => self.system.diag = DiagState::Failed(e),
             _ => {}
         }

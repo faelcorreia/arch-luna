@@ -122,17 +122,10 @@ fn version_is_the_first_line_and_empty_when_missing() {
     assert_eq!(parse::version(""), "");
 }
 
-#[test]
-fn the_report_line_says_where_it_went() {
-    assert_eq!(parse::report("diag\nreport: pendrive\n"), Some(ReportPlace::Pendrive));
-    assert_eq!(parse::report("report: local /tmp/diag.txt\n"), Some(ReportPlace::Local("/tmp/diag.txt".into())));
-    assert_eq!(parse::report("no line here\n"), None);
-}
-
-/// A fake machine: the facts and the report are set by the test; it counts the runs of `moon-diag`.
+/// A fake machine: the facts and the result of the save are set by the test.
 struct Fake {
     info: SystemInfo,
-    report: Result<ReportPlace, DiagError>,
+    report: Result<(), DiagError>,
 }
 
 impl Machine for Fake {
@@ -140,7 +133,7 @@ impl Machine for Fake {
         self.info.clone()
     }
 
-    fn diagnostics(&mut self) -> Result<ReportPlace, DiagError> {
+    fn diagnostics(&mut self) -> Result<(), DiagError> {
         self.report.clone()
     }
 }
@@ -154,21 +147,21 @@ fn the_loop_answers_each_request_in_order_and_ignores_others() {
     req_tx.send(Request::GenerateDiagnostics).unwrap();
     drop(req_tx);
     let info = SystemInfo { kernel: "6.18.0".into(), ..SystemInfo::default() };
-    let mut fake = Fake { info: info.clone(), report: Ok(ReportPlace::Pendrive) };
+    let mut fake = Fake { info: info.clone(), report: Ok(()) };
     serve(&mut fake, &req_rx, &ev_tx);
     drop(ev_tx);
     let events: Vec<Event> = ev_rx.iter().collect();
-    assert_eq!(events, vec![Event::System(info), Event::Diagnostics(Ok(ReportPlace::Pendrive))]);
+    assert_eq!(events, vec![Event::System(info), Event::Diagnostics(Ok(()))]);
 }
 
 #[test]
-fn a_failed_report_reaches_the_core() {
+fn a_report_with_no_stick_reaches_the_core() {
     let (req_tx, req_rx) = mpsc::channel();
     let (ev_tx, ev_rx) = mpsc::channel();
     req_tx.send(Request::GenerateDiagnostics).unwrap();
     drop(req_tx);
-    let mut fake = Fake { info: SystemInfo::default(), report: Err(DiagError::NotInstalled) };
+    let mut fake = Fake { info: SystemInfo::default(), report: Err(DiagError::NoStick) };
     serve(&mut fake, &req_rx, &ev_tx);
     drop(ev_tx);
-    assert_eq!(ev_rx.iter().collect::<Vec<_>>(), vec![Event::Diagnostics(Err(DiagError::NotInstalled))]);
+    assert_eq!(ev_rx.iter().collect::<Vec<_>>(), vec![Event::Diagnostics(Err(DiagError::NoStick))]);
 }

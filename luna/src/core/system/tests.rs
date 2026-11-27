@@ -52,14 +52,14 @@ fn diagnostics_run_one_at_a_time() {
 }
 
 #[test]
-fn the_place_of_the_report_or_its_error_is_kept() {
+fn the_result_of_the_report_or_its_error_is_kept() {
     let mut c = opened();
     c.apply(Action::Accept);
-    c.apply_event(Event::Diagnostics(Ok(ReportPlace::Local("/tmp/diag.txt".into()))));
-    assert_eq!(c.system().diag(), &DiagState::Saved(ReportPlace::Local("/tmp/diag.txt".into())));
+    c.apply_event(Event::Diagnostics(Ok(())));
+    assert_eq!(c.system().diag(), &DiagState::Saved);
     c.apply(Action::Accept);
-    c.apply_event(Event::Diagnostics(Err(DiagError::NotInstalled)));
-    assert_eq!(c.system().diag(), &DiagState::Failed(DiagError::NotInstalled));
+    c.apply_event(Event::Diagnostics(Err(DiagError::NoStick)));
+    assert_eq!(c.system().diag(), &DiagState::Failed(DiagError::NoStick));
 }
 
 #[test]

@@ -227,6 +227,17 @@ pub fn serve(vault: &mut dyn Vault, jobs: &Receiver<Request>, out: &Sender<Event
     }
 }
 
+/// Writes `body` as `name` at the root of the located pendrive (the diagnostics report, `adapters/diag.rs`): mount,
+/// write, sync, unmount. The partition is the locator's, never a scan; no storage is `Unavailable`.
+pub fn save_file(moon_usb: &str, roots: &Roots, name: &str, body: &[u8]) -> Result<(), VaultError> {
+    let settings = Settings { moon_usb: moon_usb.to_string(), root: PathBuf::from("/"), roots: roots.clone() };
+    Real { settings }.with_mount(|dir| {
+        let mut file = fs::File::create(dir.join(name)).map_err(|_| VaultError::Io)?;
+        file.write_all(body).map_err(|_| VaultError::Io)?;
+        file.sync_all().map_err(|_| VaultError::Io)
+    })
+}
+
 /// The kind of the located storage, for the System screen's boot mode (`adapters/diag.rs`).
 pub fn located_kind(roots: &Roots) -> Option<Kind> {
     match locate::locate(roots) {

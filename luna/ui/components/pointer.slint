@@ -1,0 +1,30 @@
+// The mouse pointer: hidden until the mouse moves, and hidden again 3 s after the last move. Luna is run with the
+// controller, so the mouse is a fallback. The area is transparent, sits under every other item and takes no clicks
+// (nothing on the screens reads the mouse). `moved` only fires while a button is held, so a move is seen as a change
+// of the position the area reports (`mouse-x`, `mouse-y`).
+export component IdlePointer inherits Rectangle {
+    in-out property <bool> idle: true;
+    width: 100%;
+    height: 100%;
+    TouchArea {
+        width: 100%;
+        height: 100%;
+        mouse-cursor: root.idle ? MouseCursor.none : MouseCursor.default;
+        changed mouse-x => {
+            root.idle = false;
+            timer.restart();
+        }
+        changed mouse-y => {
+            root.idle = false;
+            timer.restart();
+        }
+    }
+    timer := Timer {
+        interval: 3s;
+        running: false;
+        triggered() => {
+            root.idle = true;
+            self.running = false;
+        }
+    }
+}

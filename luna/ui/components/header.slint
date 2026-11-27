@@ -10,8 +10,9 @@ export component Header inherits HorizontalLayout {
     spacing: 24px * Theme.scale;
     Image {
         source: @image-url("../../../assets/arch-luna-logo.png");
-        width: 96px * Theme.scale;
-        height: 66px * Theme.scale;
+        // The logo's text needs room to read: 150 px wide (the artwork's own proportion, 2768 x 1919).
+        width: 150px * Theme.scale;
+        height: 104px * Theme.scale;
         image-fit: contain;
     }
     Rectangle { horizontal-stretch: 1; }

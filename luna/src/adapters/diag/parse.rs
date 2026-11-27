@@ -1,7 +1,7 @@
-//! Pure parsers of the facts of Settings > System and of the line `moon-diag` ends with. Each takes the text of one
+//! Pure parsers of the facts of Settings > System. Each takes the text of one
 //! source (fixtures in `diag/fixtures/`) and gives the value, or nothing when the text does not hold it.
 
-use crate::core::{BootMode, Decode, Gpu, ReportPlace, Support};
+use crate::core::{BootMode, Decode, Gpu, Support};
 
 /// `/etc/luna/version`: its first line, "" when there is none.
 pub fn version(text: &str) -> String {
@@ -105,16 +105,4 @@ pub fn decode(text: &str) -> Decode {
         }
     }
     d
-}
-
-/// The last line of `moon-diag`'s stdout: `report: pendrive`, or `report: local <path>` when there is no pendrive.
-pub fn report(stdout: &str) -> Option<ReportPlace> {
-    stdout.lines().rev().find_map(|line| {
-        let line = line.trim();
-        if line == "report: pendrive" {
-            Some(ReportPlace::Pendrive)
-        } else {
-            line.strip_prefix("report: local ").map(|path| ReportPlace::Local(path.trim().to_string()))
-        }
-    })
 }

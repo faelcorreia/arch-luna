@@ -41,7 +41,7 @@ pub use vault::save::{Need, Phase, SaveError};
 pub use types::{
     ActiveLink, Action, App, AppsError, AudioSnapshot, BootMode, BtDevice, BtOp, BtSnapshot, Check, Connectivity, Decode, DeviceKind,
     DiagError, DisplayMode, DisplayOutput, DisplaySnapshot, Event, Focus, Gpu, Host, HdmiProfile, IpConfig, LinkKind, NetField,
-    NetSnapshot, Network, Outcome, Prefs, PromptKind, ReportPlace, Reason, Request, Secret, Sink, SinkKind, Support, SystemInfo, VaultError, VaultState, VaultWhy,
+    NetSnapshot, Network, Outcome, Prefs, PromptKind, Reason, Request, Secret, Sink, SinkKind, Support, SystemInfo, VaultError, VaultState, VaultWhy,
 };
 
 use types::Tab;

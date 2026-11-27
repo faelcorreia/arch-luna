@@ -35,8 +35,6 @@ xorg-xset
 xorg-setxkbmap
 xf86-input-libinput
 openbox
-xterm
-rofi
 sof-firmware
 alsa-firmware
 alsa-ucm-conf
@@ -65,11 +63,16 @@ PK
 sort -u packages.x86_64 -o packages.x86_64
 sed -i "/^arch-install-scripts$/d" packages.x86_64
 A=airootfs
-mkdir -p $A/root $A/etc/systemd/system/getty@tty1.service.d $A/etc/systemd/system/multi-user.target.wants $A/usr/local/bin
+mkdir -p $A/root $A/etc/systemd/system/getty@tty1.service.d $A/etc/systemd/system/multi-user.target.wants $A/usr/local/bin $A/etc/X11/xorg.conf.d
+cat > $A/etc/X11/xorg.conf.d/10-luna-no-vt-switch.conf <<'XC'
+Section "ServerFlags"
+    Option "DontVTSwitch" "true"
+EndSection
+XC
 cat > $A/etc/systemd/system/getty@tty1.service.d/autologin.conf <<AL
 [Service]
 ExecStart=
-ExecStart=-/sbin/agetty --autologin root --noclear %I \$TERM
+ExecStart=-/sbin/agetty --autologin root %I \$TERM
 AL
 rm -f $A/etc/systemd/system/multi-user.target.wants/sshd.service $A/etc/systemd/system/multi-user.target.wants/systemd-networkd.service $A/etc/systemd/system/sockets.target.wants/systemd-networkd.socket $A/etc/systemd/system/network-online.target.wants/systemd-networkd-wait-online.service
 ln -sf /usr/lib/systemd/system/NetworkManager.service $A/etc/systemd/system/multi-user.target.wants/NetworkManager.service
@@ -84,33 +87,6 @@ for u in pipewire.service pipewire.socket pipewire-pulse.service pipewire-pulse.
   printf '[Unit]\nConditionUser=\n' > $A/etc/systemd/user/$u.d/root.conf
 done
 echo "KEYMAP=br-abnt2" > $A/etc/vconsole.conf
-cat > $A/usr/local/bin/moon-start <<MS
-#!/bin/bash
-# restores the encrypted config from the pendrive (once per boot); a failure never blocks Moonlight
-R=\${MOON_ROOT:-/}; RUN=\${MOON_RUN:-/run}
-if [ ! -e \$RUN/moon-cfg-done ]; then
-  touch \$RUN/moon-cfg-done
-  U=\$(timeout -k 2 15 moon-usb up 2>/dev/null) && [ -f \$U/moonlight/conf.tar.enc ] && {
-    for i in 1 2 3; do
-      printf 'Senha da configuracao (Enter pula): '; read -rs p; echo
-      [ -n "\$p" ] || break
-      if openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in \$U/moonlight/conf.tar.enc -out \$RUN/moon-conf.tar -pass fd:3 3<<<"\$p" 2>/dev/null && tar -tf \$RUN/moon-conf.tar >/dev/null 2>&1; then
-        tar -C \$R -xf \$RUN/moon-conf.tar; timeout 5 nmcli connection reload 2>/dev/null; timeout 15 systemctl restart bluetooth.service 2>/dev/null
-        (umask 077; printf '%s' "\$p" > \$RUN/moon-pass)
-        echo "Configuracao restaurada."; break
-      fi
-      echo "Senha errada."
-    done
-  }
-  p=; rm -f \$RUN/moon-conf.tar; timeout -k 2 15 moon-usb down 2>/dev/null
-fi
-for i in \$(seq 1 10); do timeout 3 nmcli -t -f STATE g | grep -q '^connected' && break; sleep 1; done
-if ! timeout 3 nmcli -t -f STATE g | grep -q '^connected'; then clear; echo "Sem rede. Conecte no Wi-Fi (Activate a connection):"; sleep 2; nmtui; fi
-export QT_QPA_PLATFORM=xcb
-startx /usr/local/bin/moon-session -- vt1 -keeptty -nolisten tcp
-echo; echo "Moonlight fechou. Digite moon-start para abrir de novo, ou poweroff."
-MS
-chmod +x $A/usr/local/bin/moon-start
 cat > $A/usr/local/bin/moon-display <<'EOF'
 #!/bin/bash
 # moon-display [auto|mirror|extend|toggle]  - mirror or extend across the connected screens
@@ -157,6 +133,8 @@ cat > $A/usr/local/bin/moon-session <<'EOF'
 # so a missing device or a stuck tool never keeps Luna from starting.
 timeout 5 xset s off; timeout 5 xset -dpms; timeout 5 xset s noblank
 timeout 5 setxkbmap -layout br -variant abnt2
+# Moonlight (Qt) runs on the X11 platform (this line was in moon-start, the old path)
+export QT_QPA_PLATFORM=xcb
 # hybrid laptop: outputs wired to another GPU (e.g. HDMI on the NVIDIA) only show up after turning on the providers
 for p in $(timeout 5 xrandr --listproviders | awk '/^Provider [1-9]/{sub(":","",$2);print $2}'); do timeout 5 xrandr --setprovideroutputsource $p 0 2>/dev/null; done
 timeout -k 2 10 moon-display auto
@@ -189,9 +167,6 @@ cat > $A/root/.config/openbox/rc.xml <<'EOF'
     <application class="*"><decor>no</decor><fullscreen>yes</fullscreen></application>
   </applications>
   <keyboard>
-    <keybind key="W-p"><action name="Execute"><command>moon-tui</command></action></keybind>
-    <keybind key="Menu"><action name="Execute"><command>moon-tui</command></action></keybind>
-    <keybind key="C-A-m"><action name="Execute"><command>moon-tui</command></action></keybind>
     <keybind key="F9"><action name="Execute"><command>moon-display toggle</command></action></keybind>
     <keybind key="XF86AudioRaiseVolume"><action name="Execute"><command>wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 10%+</command></action></keybind>
     <keybind key="XF86AudioLowerVolume"><action name="Execute"><command>wpctl set-volume @DEFAULT_AUDIO_SINK@ 10%-</command></action></keybind>
@@ -224,154 +199,17 @@ case $1 in
   *) echo "uso: moon-usb up|down" >&2; exit 2 ;;
 esac
 EOF
-cat > $A/usr/local/bin/moon-diag <<'EOF'
-#!/bin/bash
-# Collects diagnostics and saves them to the Ventoy pendrive (the one with the ISO), besides /tmp/diag.txt.
-# The last line of stdout says where it went: "report: pendrive" or "report: local <path>" (read by Luna, adapters/diag/parse.rs).
-f=/tmp/diag.txt
-{
-  echo "== wpctl"; wpctl status
-  echo "== cards"; pactl list cards | grep -E 'Name:|Active Profile|available'
-  echo "== sinks"; pactl list sinks short; pactl get-default-sink
-  echo "== aplay"; aplay -l
-  echo "== lsmod"; lsmod | grep -E 'snd_hda|nvidia|snd_sof'
-  echo "== dmesg"; dmesg | grep -iE 'snd|hda|hdmi|audio|nvidia' | tail -40
-  echo "== xrandr"; DISPLAY=:0 xrandr --listproviders; DISPLAY=:0 xrandr | grep -E 'connected|\*'
-  echo "== moonlight.log"; tail -60 /tmp/moonlight.log
-  echo "== openbox.log"; cat /tmp/openbox.log
-} > $f 2>&1
-if U=$(moon-usb up); then cp $f $U/diag.txt; moon-usb down; echo "report: pendrive"; sleep 3; exit; fi
-echo "report: local $f"; sleep 5
-EOF
-cat > $A/usr/local/bin/moon-save <<'EOF'
-#!/bin/bash
-# moon-save [auto]: writes the encrypted config to moonlight/conf.tar.enc on the pendrive (see README).
-# Password in memory (/run/moon-pass, given at boot); without it: an existing conf asks for the current password, no conf asks for a new one twice.
-# auto (Close/Power off): without a password in memory it skips silently, no rofi. MOON_ROOT/MOON_RUN/MOON_USB: paths (test).
-umask 077
-R=${MOON_ROOT:-/}; P=${MOON_RUN:-/run}/moon-pass
-[ "${1:-}" = auto ] && [ ! -s "$P" ] && exit 0
-U=$(moon-usb up) || { echo "Pendrive nao encontrado"; exit 1; }
-trap 'moon-usb down' EXIT
-d=$U/moonlight; c=$d/conf.tar.enc; t=$d/conf.tar.enc.tmp
-if [ -s "$P" ]; then pw=$(cat "$P")
-elif [ -f "$c" ]; then
-  pw=$(rofi -dmenu -password -lines 0 -p "Senha atual" -normal-window </dev/null) || { echo "Cancelado"; exit 1; }
-  ( set -o pipefail; openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in "$c" -pass fd:3 3<<<"$pw" 2>/dev/null | tar -t >/dev/null ) \
-    || { echo "Senha atual errada; nada gravado"; exit 1; }
-else
-  pw=$(rofi -dmenu -password -lines 0 -p "Nova senha" -normal-window </dev/null) || { echo "Cancelado"; exit 1; }
-  p2=$(rofi -dmenu -password -lines 0 -p "Repita a senha" -normal-window </dev/null) || { echo "Cancelado"; exit 1; }
-  [ -n "$pw" ] && [ "$pw" = "$p2" ] || { echo "Senhas diferentes ou vazias"; exit 1; }
-fi
-mkdir -p "$d"
-tar -C "$R" -cf - etc/NetworkManager/system-connections "root/.config/Moonlight Game Streaming Project" var/lib/bluetooth 2>/dev/null \
-  | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass fd:3 -out "$t" 3<<<"$pw" || { rm -f "$t"; echo "Falhou ao cifrar"; exit 1; }
-sync
-[ -f "$c" ] && cp -f "$c" "$c.bak"
-mv -f "$t" "$c" && sync
-printf '%s' "$pw" > "$P"
-echo "Configuracao salva no pendrive"
-EOF
-cat > $A/usr/local/bin/moon-tui <<'EOF'
-#!/bin/bash
-# Graphical menu (rofi) opened with Meta+P / Menu / Ctrl+Alt+M: audio, screen, Wi-Fi, Bluetooth.
-# -normal-window: regular window (no keyboard/mouse grab), so it opens even with Moonlight focused.
-exec 9>/tmp/moon-tui.lock; flock -n 9 || exit 0
-S=@DEFAULT_AUDIO_SINK@
-L=()
-M() { local p=$1; shift; rofi -dmenu -i -normal-window -p "$p" "$@" -theme-str 'window{fullscreen:true;} listview{lines:12;} *{font:"DejaVu Sans 24";}'; }
-msg() { rofi -e "$1" -normal-window -theme-str '*{font:"DejaVu Sans 24";}'; }
-pick() { local p=$1; shift; printf '%s\n' "$@" | M "$p"; }
-choose() { # L=("value<TAB>text"...); sets CHOSEN. Esc = back
-  [ ${#L[@]} -eq 0 ] && { msg "Nada encontrado"; return 1; }
-  local t=() l i; for l in "${L[@]}"; do t+=("${l#*$'\t'}"); done
-  i=$(printf '%s\n' "${t[@]}" | M "$1" -format i) || return 1
-  [ -n "$i" ] || return 1
-  CHOSEN="${L[i]%%$'\t'*}"
-}
-audio() {
-  while :; do
-    o=$(printf '%s\n' "Saida de audio" "Perfil da placa (HDMI)" "Volume +10%" "Volume -10%" "Mudo liga/desliga" | M "Audio" -mesg "$(wpctl get-volume $S)  |  $(pactl get-default-sink)") || return
-    case $o in
-      "Saida de audio") mapfile -t L < <(pactl list sinks | awk -F': ' '/^\tName:/{n=$2} /^\tDescription:/{print n"\t"$2}')
-         choose "Saida" && { pactl set-default-sink "$CHOSEN"; pactl set-sink-mute "$CHOSEN" 0; } ;;
-      "Perfil da placa (HDMI)") mapfile -t L < <(pactl list cards | awk '/^\tName:/{c=$2} /^\tProfiles:/{p=1;next} /^\tActive Profile:/{p=0}
-           p&&/^\t\t[a-z]/{f=$1; sub(/:$/,"",f); if ($0 !~ /available: no/ && f!="off") print c"|"f"\t"$0}')
-         choose "Perfil" && pactl set-card-profile "${CHOSEN%%|*}" "${CHOSEN#*|}" ;;
-      "Volume +10%") wpctl set-volume -l 1.5 $S 10%+ ;;
-      "Volume -10%") wpctl set-volume $S 10%- ;;
-      "Mudo liga/desliga") wpctl set-mute $S toggle ;;
-    esac
-  done
-}
-tela() {
-  o=$(pick "Tela" "Espelhar" "Estender" "Reconhecer telas" "Somente uma saida") || return
-  case $o in
-    Espelhar) moon-display mirror ;; Estender) moon-display extend ;; "Reconhecer telas") moon-display auto ;;
-    "Somente uma saida") mapfile -t L < <(xrandr | awk '/ connected/{print $1"\t"$1}'); choose "Saida" && moon-display only "$CHOSEN" ;;
-  esac
-}
-btx() { # btx <sec> <cmd> <MAC>: bluetoothctl with a time limit; failure shows the output and returns to the menu
-  local r c
-  r=$(timeout "$1" bluetoothctl "$2" "$3" 2>&1); c=$?
-  [ $c -eq 0 ] && return 0
-  msg "Falhou: $2 (codigo $c)"$'\n'"$(printf '%s' "$r" | tail -3)"; return 1
-}
-novos() { # unpaired devices; $1=1 includes the unnamed ones (name = MAC with dashes)
-  local pr m n
-  pr=$(timeout 5 bluetoothctl devices Paired)
-  timeout 5 bluetoothctl devices | while read -r _ m n; do
-    echo "$pr" | grep -q "$m" && continue
-    case $n in ''|"${m//:/-}") [ "$1" = 1 ] || continue ;; esac
-    printf '%s\t%s %s\n' "$m" "$m" "$n"
-  done
-}
-parear() { # background scan (60s), list opens right away; "Atualizar" rereads; only named devices, unless "Mostrar tambem sem nome"
-  local sem=0 sp
-  timeout 70 bluetoothctl --timeout 60 scan on >/dev/null 2>&1 9>&- & sp=$!
-  while :; do
-    mapfile -t L < <(novos $sem)
-    L=("ATUALIZAR"$'\t'"Atualizar lista (procurando...)" "${L[@]}")
-    [ $sem = 1 ] || L+=("MAIS"$'\t'"Mostrar tambem sem nome")
-    choose "Parear" || break
-    case $CHOSEN in
-      ATUALIZAR) ;;
-      MAIS) sem=1 ;;
-      *) kill $sp 2>/dev/null # stop the scan before pairing
-         btx 30 pair "$CHOSEN" && btx 15 trust "$CHOSEN" && btx 15 connect "$CHOSEN" && msg "Pareado e conectado"
-         return ;;
-    esac
-  done
-  kill $sp 2>/dev/null
-}
-bt() {
-  timeout 5 bluetoothctl power on >/dev/null 2>&1
-  o=$(pick "Bluetooth" "Conectar/desconectar pareado" "Parear novo (aparelho em modo de pareamento)") || return
-  case $o in
-    Conectar*) mapfile -t L < <(timeout 5 bluetoothctl devices Paired | while read -r _ m n; do
-         timeout 5 bluetoothctl info "$m" | grep -q 'Connected: yes' && s="[x]" || s="[ ]"; printf '%s\t%s %s\n' "$m" "$s" "$n"; done)
-       choose "Aparelho" && { if timeout 5 bluetoothctl info "$CHOSEN" | grep -q 'Connected: yes'; then btx 15 disconnect "$CHOSEN"; else btx 15 connect "$CHOSEN"; fi; } ;;
-    Parear*) parear ;;
-  esac
-}
-while :; do
-  o=$(pick "Moonlight" "Audio" "Tela / HDMI" "Wi-Fi" "Bluetooth" "Salvar configuracao" "Diagnostico (salva no pendrive)" "Fechar Moonlight" "Desligar") || exit 0
-  case $o in
-    Audio) audio ;; "Tela / HDMI") tela ;; Wi-Fi) xterm -fa DejaVuSansMono -fs 16 -e nmtui ;; Bluetooth) bt ;;
-    "Salvar configuracao") msg "$(moon-save 2>&1)" ;;
-    Diag*) msg "$(moon-diag)" ;;
-    "Fechar Moonlight") r=$(moon-save auto 2>&1) || msg "Config nao salva: $r"; pkill moonlight; exit 0 ;;
-    Desligar) r=$(moon-save auto 2>&1) || msg "Config nao salva: $r"; systemctl poweroff ;;
-  esac
-done
-EOF
-chmod +x $A/usr/local/bin/moon-diag $A/usr/local/bin/moon-tui $A/usr/local/bin/moon-display $A/usr/local/bin/moon-session $A/usr/local/bin/moon-usb $A/usr/local/bin/moon-save
-cat > $A/root/.bash_profile <<BP
-[ "\$(tty)" = "/dev/tty1" ] && moon-start
+chmod +x $A/usr/local/bin/moon-display $A/usr/local/bin/moon-session $A/usr/local/bin/moon-usb
+cat > $A/root/.bash_profile <<'BP'
+[ "$(tty)" = "/dev/tty1" ] && exec startx /usr/local/bin/moon-session -- vt1 -keeptty -nolisten tcp
 BP
-grep -q 'moon-start\|bash_profile' profiledef.sh || true
-sed -i "s|^file_permissions=(|file_permissions=(\n  [\"/usr/local/bin/luna\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-start\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-session\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-display\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-tui\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-diag\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-usb\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-save\"]=\"0:0:755\"|" profiledef.sh
+# silent boot: the kernel and systemd messages stay off the screen (the session starts on tty1). Only the boot
+# entries that load the archiso kernel (grub, syslinux, systemd-boot) get the options; a line already having them is kept.
+for f in grub/*.cfg syslinux/*.cfg efiboot/loader/entries/*.conf; do
+  [ -f "$f" ] || continue
+  sed -i -E '/^[[:space:]]*(linux|linuxefi|APPEND|options)[[:space:]].*archisobasedir/{/loglevel=3/!s/$/ quiet loglevel=3/}' "$f"
+done
+sed -i "s|^file_permissions=(|file_permissions=(\n  [\"/usr/local/bin/luna\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-session\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-display\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-usb\"]=\"0:0:755\"|" profiledef.sh
 [ "${FAST:-0}" = 1 ] && sed -i "s/^airootfs_image_tool_options=.*/airootfs_image_tool_options=('-zlz4')/" profiledef.sh
 sed -i 's|^iso_name=.*|iso_name="arch-luna"|; s|^iso_label=.*|iso_label="ARCHLUNA_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"|; s|^iso_application=.*|iso_application="Arch Luna - streaming gaming Linux (Moonlight live)"|' profiledef.sh
 grep -n '^iso_\|bootmodes\|file_permissions' profiledef.sh

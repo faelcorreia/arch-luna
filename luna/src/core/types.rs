@@ -11,7 +11,7 @@ pub use audio::{AudioSnapshot, HdmiProfile, Sink, SinkKind};
 pub use bluetooth::{BtDevice, BtOp, BtSnapshot, DeviceKind, PromptKind};
 pub use display::{DisplayMode, DisplaySnapshot, Output as DisplayOutput};
 pub use request::Request;
-pub use system::{BootMode, Decode, DiagError, Gpu, ReportPlace, Support, SystemInfo, VaultError, VaultState, VaultWhy};
+pub use system::{BootMode, Decode, DiagError, Gpu, Support, SystemInfo, VaultError, VaultState, VaultWhy};
 
 use std::net::Ipv4Addr;
 
@@ -316,8 +316,8 @@ pub enum Event {
     DisplayResult { ok: bool },
     /// The facts of Settings > System (`adapters/diag.rs`), after `Request::SystemRefresh`.
     System(SystemInfo),
-    /// The result of `moon-diag`: where the report went, or why it was not written.
-    Diagnostics(Result<ReportPlace, DiagError>),
+    /// The result of "Save diagnostics": saved on the boot stick, or why not (`adapters/diag.rs`).
+    Diagnostics(Result<(), DiagError>),
     /// The vault's state after a refresh or a delete (`VaultState::None` after a delete).
     Vault(VaultState),
     /// The answer to `Request::VaultOpen`: `Ok` when the file opened and its entries were restored.

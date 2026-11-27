@@ -94,16 +94,9 @@ pub struct SystemInfo {
     pub vault: VaultState,
 }
 
-/// Where `moon-diag` wrote its report: the Ventoy pendrive, or `/tmp` when there is no pendrive (the path).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ReportPlace {
-    Pendrive,
-    Local(String),
-}
-
-/// Why the report was not written: `moon-diag` is not installed, or it failed or was killed after its limit.
+/// Why the report was not saved: no boot stick to save to (PXE, or no storage the locator finds), or the write failed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DiagError {
-    NotInstalled,
+    NoStick,
     Failed,
 }

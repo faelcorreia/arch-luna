@@ -1,17 +1,19 @@
 //! Diagnostics owner: the facts of Settings > System (`read_system`: kernel, CPU, memory, GPUs with their drivers,
-//! VA-API decode per codec, boot mode, the version file) and `moon-diag` (the report on the pendrive or in /tmp). Every
-//! command has a time limit (`adapters/timed.rs`). A fact that cannot be read stays empty or unknown; nothing panics.
-//! Answers: `Event::System` after `Request::SystemRefresh`, `Event::Diagnostics` after `Request::GenerateDiagnostics`.
-//! The loop is tested with a fake `Machine` (`diag/tests.rs`); the parsers are pure (`diag/parse.rs`, fixtures in
-//! `diag/fixtures/`).
+//! VA-API decode per codec, boot mode, the version file) and "Save diagnostics": the same facts written to `diag.txt`
+//! on the boot stick (`diag/report.rs` makes the text; `vault::owner::save_file` mounts the stick the locator found,
+//! never a scan). Every command has a time limit (`adapters/timed.rs`). A fact that cannot be read stays empty or
+//! unknown; nothing panics. Answers: `Event::System` after `Request::SystemRefresh`, `Event::Diagnostics` after
+//! `Request::GenerateDiagnostics`. The loop is tested with a fake `Machine` (`diag/tests.rs`); the parsers and the
+//! report text are pure (`diag/parse.rs`, `diag/report.rs`, fixtures in `diag/fixtures/`).
 
 mod parse;
+mod report;
 #[cfg(test)]
 mod tests;
 
 use crate::adapters::timed::{self, RunError};
 use crate::adapters::vault;
-use crate::core::{BootMode, Decode, DiagError, Event, ReportPlace, Request, Support, SystemInfo, VaultState};
+use crate::core::{BootMode, Decode, DiagError, Event, Request, Support, SystemInfo, VaultError, VaultState};
 use std::path::Path;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
@@ -26,24 +28,25 @@ const CMDLINE_FILE: &str = "/proc/cmdline";
 const VENTOY_NODE: &str = "/dev/mapper/ventoy";
 /// `lspci` and `vainfo` are quick reads.
 const READ_LIMIT: Duration = Duration::from_secs(10);
-/// `moon-diag` collects logs, mounts the pendrive and waits a few seconds at its end.
-const DIAG_LIMIT: Duration = Duration::from_secs(60);
+/// The report on the boot stick, at its root.
+pub const REPORT_FILE: &str = "diag.txt";
 
-/// `moon_diag`: the `moon-diag` script (a bare name is looked up in PATH).
+/// `moon_usb`: the `moon-usb` script, which mounts the stick for the report (a bare name is looked up in PATH).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Settings {
-    pub moon_diag: String,
+    pub moon_usb: String,
 }
 
 /// What the owner reads and runs. The real one is `Real`; the tests use a fake.
 pub trait Machine: Send {
     fn system(&mut self) -> SystemInfo;
-    fn diagnostics(&mut self) -> Result<ReportPlace, DiagError>;
+    /// Writes the report on the boot stick. `NoStick` when the locator finds no storage (PXE, or another stick).
+    fn diagnostics(&mut self) -> Result<(), DiagError>;
 }
 
-/// The real machine: the files under `/proc` and `/etc`, `lspci`, `vainfo` and `moon-diag`.
+/// The real machine: the files under `/proc` and `/etc`, `lspci` and `vainfo`, and the boot stick through the vault.
 pub struct Real {
-    pub moon_diag: String,
+    pub moon_usb: String,
 }
 
 impl Machine for Real {
@@ -51,15 +54,19 @@ impl Machine for Real {
         read_system()
     }
 
-    fn diagnostics(&mut self) -> Result<ReportPlace, DiagError> {
-        match timed::output(&self.moon_diag, &[], DIAG_LIMIT) {
-            Ok(text) => parse::report(&text).ok_or(DiagError::Failed),
-            Err(RunError::NotFound) => Err(DiagError::NotInstalled),
-            Err(RunError::Failed(m)) => {
-                eprintln!("luna: diagnostics: {m}");
-                Err(DiagError::Failed)
+    fn diagnostics(&mut self) -> Result<(), DiagError> {
+        let body = report::render(&read_system());
+        let roots = vault::locate::Roots::from_env();
+        vault::owner::save_file(&self.moon_usb, &roots, REPORT_FILE, body.as_bytes()).map_err(|e| match e {
+            VaultError::Unavailable(why) => {
+                eprintln!("luna: diagnostics: no boot stick ({why:?})");
+                DiagError::NoStick
             }
-        }
+            other => {
+                eprintln!("luna: diagnostics: {other:?}");
+                DiagError::Failed
+            }
+        })
     }
 }
 
@@ -107,7 +114,7 @@ pub fn spawn(settings: Settings) -> (Sender<Request>, Receiver<Event>) {
     let (req_tx, req_rx) = mpsc::channel();
     let (ev_tx, ev_rx) = mpsc::channel();
     let spawned = thread::Builder::new().name("luna-diag".into()).spawn(move || {
-        let mut machine = Real { moon_diag: settings.moon_diag };
+        let mut machine = Real { moon_usb: settings.moon_usb };
         serve(&mut machine, &req_rx, &ev_tx);
     });
     if let Err(e) = spawned {

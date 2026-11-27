@@ -49,8 +49,8 @@ fn main() {
         initial: DisplayMode::from_pref(&prefs.display_mode, &prefs.display_output),
     };
     let (display_tx, display_events) = adapters::display::spawn(display);
-    // Settings > System: the facts of the machine and `moon-diag` (time limits inside the owner).
-    let diag = adapters::diag::Settings { moon_diag: sys.moon_diag.clone() };
+    // Settings > System: the facts of the machine, and the report saved on the boot stick (time limits inside the owner).
+    let diag = adapters::diag::Settings { moon_usb: sys.moon_usb.clone() };
     let (diag_tx, diag_events) = adapters::diag::spawn(diag);
     // The vault (item 17): `moon-usb` mounts the located pendrive partition; the file work is inside the owner.
     let vault_settings = adapters::vault::Settings::from_env(sys.moon_usb.clone());

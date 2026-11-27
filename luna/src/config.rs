@@ -35,8 +35,6 @@ pub struct SystemConfig {
     pub bt_connect_timeout_s: u64,
     /// The `moon-display` script (screen modes). A bare name is looked up in PATH.
     pub moon_display: String,
-    /// The `moon-diag` script (Settings > System, "Generate diagnostics"). A bare name is looked up in PATH.
-    pub moon_diag: String,
     /// The `moon-usb` script (the vault mounts the pendrive partition with it). A bare name is looked up in PATH.
     pub moon_usb: String,
 }
@@ -53,7 +51,6 @@ impl Default for SystemConfig {
             bt_pair_timeout_s: 60,
             bt_connect_timeout_s: 20,
             moon_display: "moon-display".into(),
-            moon_diag: "moon-diag".into(),
             moon_usb: "moon-usb".into(),
         }
     }
@@ -204,7 +201,6 @@ mod tests {
         let d = tmp_dir("sys-missing");
         assert_eq!(load_system(&d.join("missing.toml")).unwrap(), SystemConfig::default());
         assert_eq!(SystemConfig::default().moon_display, "moon-display");
-        assert_eq!(SystemConfig::default().moon_diag, "moon-diag");
         assert_eq!(SystemConfig::default().moon_usb, "moon-usb");
     }
 

@@ -1,11 +1,11 @@
 //! System on the drawing side (Settings row 8): the facts the owner read, the resolution and IP the core reads, the
 //! decode per codec, the boot mode and the diagnostics line. Slint decides the text (`ui/screens/system.slint`); this
-//! maps the core's state to codes and strings. Codes: decode 0 unknown, 1 yes, 2 no; boot 0 unknown, 1 Ventoy, 2 PXE;
-//! vault 0 none; diagnostics 0 idle, 1 running, 2 saved on the pendrive, 3 saved in /tmp (`report` the path), 4 not
-//! installed, 5 failed. RAM is in MiB, -1 when unknown.
+//! maps the core's state to codes. Codes: decode 0 unknown, 1 yes, 2 no; boot 0 unknown, 1 Ventoy, 2 PXE, 3 LUNADATA;
+//! vault 0 none (the screen's codes); diagnostics 0 idle, 1 running, 2 saved on the boot stick, 3 no boot stick,
+//! 4 failed. RAM is in MiB, -1 when unknown.
 
 use super::{GpuItem, MainWindow};
-use crate::core::{BootMode, Core, DiagState, DiagError, ReportPlace, Support};
+use crate::core::{BootMode, Core, DiagError, DiagState, Support};
 use slint::{ModelRc, VecModel};
 
 pub fn draw(w: &MainWindow, core: &Core) {
@@ -26,9 +26,7 @@ pub fn draw(w: &MainWindow, core: &Core) {
     w.set_system_ip(core.system_ip().unwrap_or_default().into());
     w.set_system_boot(boot_code(info.boot));
     w.set_system_scroll(core.system().scroll() as i32);
-    let (code, report) = diag_code(core.system().diag());
-    w.set_system_diag(code);
-    w.set_system_report(report.into());
+    w.set_system_diag(diag_code(core.system().diag()));
 }
 
 fn support_code(s: Support) -> i32 {
@@ -49,14 +47,13 @@ fn boot_code(b: BootMode) -> i32 {
     }
 }
 
-/// The code of the diagnostics line, and the path of a report saved in /tmp ("" otherwise).
-fn diag_code(d: &DiagState) -> (i32, String) {
+/// The code of the diagnostics line.
+fn diag_code(d: &DiagState) -> i32 {
     match d {
-        DiagState::Idle => (0, String::new()),
-        DiagState::Running => (1, String::new()),
-        DiagState::Saved(ReportPlace::Pendrive) => (2, String::new()),
-        DiagState::Saved(ReportPlace::Local(path)) => (3, path.clone()),
-        DiagState::Failed(DiagError::NotInstalled) => (4, String::new()),
-        DiagState::Failed(DiagError::Failed) => (5, String::new()),
+        DiagState::Idle => 0,
+        DiagState::Running => 1,
+        DiagState::Saved => 2,
+        DiagState::Failed(DiagError::NoStick) => 3,
+        DiagState::Failed(DiagError::Failed) => 4,
     }
 }

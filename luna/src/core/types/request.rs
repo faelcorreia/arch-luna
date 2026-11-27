@@ -112,6 +112,6 @@ pub enum Request {
     PrefsRefresh,
     /// Read the System facts (`adapters/diag.rs`). Answer: `Event::System`.
     SystemRefresh,
-    /// Run `moon-diag` (time limit). Answer: `Event::Diagnostics`.
+    /// Save the diagnostics report (`diag.txt`) on the boot stick; no scan. Answer: `Event::Diagnostics`.
     GenerateDiagnostics,
 }

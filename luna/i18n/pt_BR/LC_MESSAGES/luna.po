@@ -651,23 +651,20 @@ msgstr "Nenhum"
 msgid "No hardware decoding: Moonlight will fall back to software decoding."
 msgstr "Sem decodificação por hardware: o Moonlight vai usar decodificação por software."
 
-msgid "Generate diagnostics"
-msgstr "Gerar diagnóstico"
+msgid "Save diagnostics"
+msgstr "Salvar diagnóstico"
 
 msgid "Running..."
 msgstr "Gerando..."
 
-msgid "Saved on the Ventoy pendrive as diag.txt"
-msgstr "Salvo no pendrive Ventoy como diag.txt"
+msgid "Saved on the boot stick as diag.txt"
+msgstr "Salvo no pendrive de boot como diag.txt"
 
-msgid "Saved in {}"
-msgstr "Salvo em {}"
+msgid "No boot stick to save to: nothing was saved"
+msgstr "Nenhum pendrive de boot para salvar: nada foi salvo"
 
-msgid "moon-diag is not installed"
-msgstr "moon-diag não está instalado"
-
-msgid "Could not generate the diagnostics"
-msgstr "Não foi possível gerar o diagnóstico"
+msgid "Could not save the diagnostics"
+msgstr "Não foi possível salvar o diagnóstico"
 
 msgid "Arrows: move · Enter: choose"
 msgstr "Setas: mover · Enter: escolher"
@@ -752,7 +749,7 @@ msgid "Saves the Wi-Fi networks, the Moonlight and Bluetooth pairings and the Lu
 msgstr "Salva as redes Wi-Fi, os pareamentos do Moonlight e do Bluetooth e as configurações do Luna neste pendrive."
 
 msgid "Saving..."
-msgstr "Salvando..."
+msgstr "Gerando..."
 
 msgid "That password does not open the saved settings."
 msgstr "Esta senha não abre as configurações salvas."

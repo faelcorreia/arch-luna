@@ -4,11 +4,11 @@ import { ListRow } from "../components/list_row.slint";
 import { InfoLine } from "../components/info_line.slint";
 
 // System (Settings row 8), drawn over the window until B. The facts are read only: Up and Down scroll them one line
-// at a time, and the list is the part above the action. "Generate diagnostics" is the one row to act on; it stays at
-// the bottom and Enter runs moon-diag. Codes (ui_bridge/system.rs): decode 0 unknown, 1 yes, 2 no; boot 0 unknown,
-// 1 Ventoy USB, 2 PXE, 3 LUNADATA; vault (Core::VaultState) 0 none, 1 locked, 2 open, 3 no boot device, 4 no
-// partition; diag 0 idle, 1 running, 2 saved on the pendrive, 3 saved in /tmp (`report` is the
-// path), 4 moon-diag not installed, 5 failed. RAM is in MiB, -1 when unknown.
+// at a time, and the list is the part above the action. "Save diagnostics" is the one row to act on; it stays at
+// the bottom and Enter writes diag.txt to the boot stick. Codes (ui_bridge/system.rs): decode 0 unknown, 1 yes,
+// 2 no; boot 0 unknown, 1 Ventoy USB, 2 PXE, 3 LUNADATA; vault (Core::VaultState) 0 none, 1 locked, 2 open,
+// 3 no boot device, 4 no partition; diag 0 idle, 1 running, 2 saved on the boot stick, 3 no boot stick, 4 failed.
+// RAM is in MiB, -1 when unknown.
 export component System inherits Rectangle {
     in property <string> version;
     in property <string> kernel;
@@ -26,7 +26,6 @@ export component System inherits Rectangle {
     in property <int> vault: 0;
     in property <int> scroll: 0;
     in property <int> diag: 0;
-    in property <string> report;
 
     // A fact line is 36 px with 16 px between lines (scaled): the scroll moves one line at a time.
     property <length> pitch: 52px * Theme.scale;
@@ -116,17 +115,16 @@ export component System inherits Rectangle {
 
         ListRow {
             horizontal-stretch: 1;
-            label: @tr("Generate diagnostics");
+            label: @tr("Save diagnostics");
             value: root.diag == 1 ? @tr("Running...") : "";
             focused: true;
         }
 
         if root.diag >= 2: Text {
-            text: root.diag == 2 ? @tr("Saved on the Ventoy pendrive as diag.txt")
-                : root.diag == 3 ? @tr("Saved in {}", root.report)
-                : root.diag == 4 ? @tr("moon-diag is not installed")
-                : @tr("Could not generate the diagnostics");
-            color: root.diag >= 4 ? Theme.alert : Theme.shadow;
+            text: root.diag == 2 ? @tr("Saved on the boot stick as diag.txt")
+                : root.diag == 3 ? @tr("No boot stick to save to: nothing was saved")
+                : @tr("Could not save the diagnostics");
+            color: root.diag >= 3 ? Theme.alert : Theme.shadow;
             font-size: 24px * Theme.scale;
             font-family: Theme.font;
             wrap: word-wrap;

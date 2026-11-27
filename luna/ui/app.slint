@@ -16,6 +16,7 @@ import { Display } from "screens/display.slint";
 import { System } from "screens/system.slint";
 import { Overlay } from "screens/overlay.slint";
 import { Toasts } from "components/toasts.slint";
+import { IdlePointer } from "components/pointer.slint";
 import { VaultScreens } from "components/vault_screens.slint";
 
 export { Theme }
@@ -147,7 +148,6 @@ export component MainWindow inherits Window {
     in property <int> system-boot: 0;
     in property <int> system-scroll: 0;
     in property <int> system-diag: 0;
-    in property <string> system-report;
     // The vault's screens (item 18, `components/vault_screens.slint`), and the last power off's failure.
     in property <VaultInfo> vault;
     in property <BootInfo> boot;
@@ -168,7 +168,8 @@ export component MainWindow inherits Window {
     Rectangle {
         width: root.width;
         height: root.height;
-
+        // The mouse pointer is hidden until it moves (components/pointer.slint).
+        IdlePointer { }
         keys := FocusScope {
             key-pressed(event) => {
                 if (event.text == Key.UpArrow) { root.action(0); return accept; }
@@ -360,7 +361,6 @@ export component MainWindow inherits Window {
             vault: root.vault.code;
             scroll: root.system-scroll;
             diag: root.system-diag;
-            report: root.system-report;
         }
 
         // The passkey or the confirmation of a pairing covers the screen while BlueZ waits for it.
