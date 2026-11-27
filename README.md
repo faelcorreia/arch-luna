@@ -1,41 +1,48 @@
 <p align="center">
-  <img src="assets/arch-luna-logo-1200.png" alt="Arch Luna — Streaming Gaming Linux" width="560">
+  <img src="assets/arch-luna-logo-1200.png" alt="Arch Luna" width="560">
 </p>
 
 <h1 align="center">Arch Luna</h1>
-<p align="center"><em>Streaming gaming Linux — boot, connect, play.</em></p>
+<p align="center"><em>Streaming gaming Linux: boot, connect, play.</em></p>
 
 > [!WARNING]
 > **Everything here was created by AI.**
 >
-> Every script, every config, every line of this README — and even the logo — was written and
+> Every script, every config, every line of this README, and even the logo, was written and
 > designed by artificial intelligence, with a human steering the way. It was built with care and
 > tested where it could be, but it has not been audited, and it may break, misbehave, or simply not
 > fit your hardware.
 >
-> **Use it at your own risk.** You are free to boot it, study it, fork it, and make it yours — just
+> **Use it at your own risk.** You are free to boot it, study it, fork it, and make it yours, just
 > do so knowing that no warranty comes along for the ride (see [LICENSE](LICENSE)).
 > Back up what matters, keep a spare USB stick nearby, and enjoy the game. 🌙
 
 ---
 
-**Arch Luna** (formerly `moonlight-arch-iso`) is a minimal Linux with Moonlight, meant to run dedicated on devices: it boots, opens
-Moonlight fullscreen, with no password, with controller support (USB and Bluetooth), Wi-Fi through a menu, HDMI audio and
-HDMI mirroring (default) or extended (F9). It runs live (no installer, no SSH), from a USB drive or over the network (PXE).
+## What Arch Luna is
 
-**It is only the client.** Arch Luna receives the stream; the game runs on another PC, the *host*. For the host,
-[Sunshine](https://github.com/LizardByte/Sunshine) is recommended (open, compatible with Moonlight).
+Arch Luna (formerly `moonlight-arch-iso`) is a live Linux image for one job: streaming games with
+[Moonlight](https://moonlight-stream.org). It boots straight into **Luna**, a controller-first
+interface written in Rust with [Slint](https://slint.dev). Luna lists your hosts, pairs them, starts
+the stream, and gets out of the way. It runs from a USB stick or over the network (PXE).
 
-## USB drive
+- **Live only.** It is not an installer and does not install anything on the PC's disks.
+- **Client only.** Arch Luna receives the stream; the game runs on another PC, the *host*. For the
+  host, [Sunshine](https://github.com/LizardByte/Sunshine) is recommended, since it is open and works
+  with Moonlight.
+- **Controller first.** Everything is operable with a gamepad. A keyboard works too.
 
-First build the ISO: `iso/docker-build.sh fast` (it lands in `$MOON_ISO_DATA/out`). Then choose one of two recommended ways
-to put it on a stick. Both boot the same ISO; they differ in where the saved configuration (Wi-Fi, Bluetooth pairings,
-Moonlight hosts, Luna settings) can be kept.
+## Two recommended ways to use it
+
+Build the ISO first (see [Building](#building)). It lands in `out/` under the data folder
+(`$MOON_ISO_DATA/out`, default `/mnt/Data/Apps/moonlight-iso/out`). Then pick one of these two ways to
+put it on a stick. Both boot the same ISO and both keep the optional saved configuration.
 
 **1. Ventoy: the vault on the Ventoy data partition**
 
-Install [Ventoy](https://www.ventoy.net) on the stick and copy the ISO to it. Ventoy's data partition is then also the
-place where Luna keeps the encrypted configuration (`moonlight/conf.tar.enc`), and the stick can hold other ISOs too.
+Install [Ventoy](https://www.ventoy.net) on the stick and copy the ISO to it. Ventoy's data partition is
+then also where Luna keeps the encrypted configuration (`moonlight/conf.tar.enc`), and the stick can hold
+other ISOs too.
 
 **2. `scripts/flash.sh`: the vault on a LUNADATA partition**
 
@@ -43,104 +50,245 @@ place where Luna keeps the encrypted configuration (`moonlight/conf.tar.enc`), a
 sudo scripts/flash.sh out/arch-luna-<date>-x86_64.iso /dev/sdX
 ```
 
-It writes the ISO with `dd`, then adds a 64 MiB FAT32 partition labelled `LUNADATA` right after the ISO (the ISO partitions
-are not touched), and reads the ISO back from the stick to check its hash. Before writing it refuses NVMe disks, disks that
-are not removable USB sticks, and the disk that holds `/` or any mounted partition. It then asks you to type the device name
-(`sdX`) to confirm. The whole stick is erased. Check the device name with `lsblk` first.
+It writes the ISO with `dd`, then adds a 64 MiB FAT32 partition labelled `LUNADATA` right after the ISO
+(the ISO partitions are not touched), and reads the ISO back from the stick to check its hash. Before
+writing it refuses NVMe disks, disks that are not removable USB sticks, and the disk that holds `/` or any
+mounted partition. It then asks you to type the device name (`sdX`) to confirm. The whole stick is erased.
+Check the device name with `lsblk` first. The details are in [`scripts/README.md`](scripts/README.md).
 
-**Plain `dd` works, but saves nothing**
+**Plain `dd` boots, but saves nothing**
 
-`sudo dd if=<iso> of=/dev/sdX bs=4M conv=fsync status=progress` boots Luna, but the stick then holds only the read-only ISO
-and its EFI partition. There is nowhere to keep the configuration, so Luna starts without a saved one. Use it only for a quick look.
+```
+sudo dd if=<iso> of=/dev/sdX bs=4M conv=fsync status=progress
+```
 
-**Persistence is optional.** By default Luna is stateless: nothing is kept between boots. Saving the configuration needs a
-vault on the boot stick (one of the two ways above), and it is encrypted with the password you choose. Nothing is ever written
-to the PC's disks, and PXE has no persistence at all.
+Luna boots, but the stick then holds only the read-only ISO and its EFI partition. There is nowhere to
+keep the configuration, so Luna starts without a saved one. Use it only for a quick look.
 
-# PXE — Moonlight over the network
+## Saved configuration (persistence)
+
+Persistence is **optional**. By default Luna is stateless: nothing is kept between boots, and Luna never
+nags you about it.
+
+**What is saved:** Wi-Fi networks (NetworkManager), Moonlight hosts and their pairings, Bluetooth pairings
+(BlueZ), and Luna's own preferences (language, text size, audio output, display mode).
+
+**Where:** only on the boot stick, in one encrypted file, `moonlight/conf.tar.enc`, on the Ventoy data
+partition or on the LUNADATA partition (one of the two ways above). Luna finds that partition by its ID
+on the same disk as the ISO. It never scans other disks. Plaintext never goes to the stick, and nothing is
+ever written to the PC's disks. A previous version is kept as `conf.tar.enc.bak`, and each write goes
+through `conf.tar.enc.tmp` first.
+
+**Turning it on:** Settings > **Save settings** explains what is saved and which stick it goes to, then asks
+for a password (typed twice when the file is new). Nothing is written until you confirm.
+
+**The password:** the first screen after boot asks for it when a vault exists, with the on-screen keyboard
+already open. You can:
+
+- type the password to open the saved configuration;
+- **continue without saved settings** (the file stays as it is, and the question comes back on the next boot);
+- **delete saved settings** (asks for confirmation first; no password needed).
+
+A wrong password only shows an error. Once the configuration is open, Luna **autosaves** a few seconds after
+each relevant change, as long as the password is in memory for this session. Power off saves too, when the
+password is in memory.
+
+**Forgotten password means lost configuration.** There is no recovery.
+
+**Open the file on a PC** (in an empty folder; the password is asked on the terminal):
+
+```
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -in conf.tar.enc | tar -t    # lists the files
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -in conf.tar.enc | tar -x    # extracts them
+```
+
+The file is the standard `openssl enc` format (`Salted__` header, AES-256-CBC, PBKDF2-HMAC-SHA256 with 600 000
+rounds). The tar holds four paths, relative to `/`: `etc/NetworkManager/system-connections`,
+`root/.config/Moonlight Game Streaming Project` (with `Moonlight.conf`, where the pairings are),
+`var/lib/bluetooth`, and `root/.config/luna` (the preferences). `-md sha256` is passed so that older
+OpenSSL versions, which default to another digest, read it the same way.
+
+**PXE has no vault.** The network image runs from RAM and has no stick to save to, so it never asks for a
+password and never saves.
+
+**Language:** Luna asks for the language at boot when none is saved (English is shown until you choose,
+Brazilian Portuguese is the other option).
+
+## Requirements
+
+### Network
+
+Official guidance (from the [Moonlight setup guide](https://github.com/moonlight-stream/moonlight-docs/wiki/Setup-Guide)):
+
+- Host: "Ethernet/wired connections highly recommended" between the PC and the router.
+- Client: "5 GHz WiFi 5 (802.11ac) or WiFi 6 (802.11ax) strongly recommended".
+- Outside your house only: "5 Mbps or higher upload speed" on the host.
+
+**Wired, or 5 GHz Wi-Fi with a strong signal, is recommended for the client.** Arch Luna does not
+measure your link yet.
+
+Bitrate: the official guide has no bitrate table. The numbers below are the defaults Moonlight itself
+computes for each mode (`getDefaultBitrate` in
+[moonlight-qt's `streamingpreferences.cpp`](https://github.com/moonlight-stream/moonlight-qt/blob/master/app/settings/streamingpreferences.cpp)).
+Lower frame rates use less (30 fps is half of 60 fps):
+
+| Resolution | 30 fps | 60 fps |
+|---|---|---|
+| 720p (1280×720) | 5 Mbps | 10 Mbps |
+| 1080p (1920×1080) | 10 Mbps | 20 Mbps |
+| 1440p (2560×1440) | 20 Mbps | 40 Mbps |
+| 4K (3840×2160) | 40 Mbps | 80 Mbps |
+
+The image ships **150 Mbps at 4K 60 fps with HEVC** (`bitrate=150000` in `iso/build.sh`), almost twice
+Moonlight's own 4K60 default. On Wi-Fi that can be more than the link carries reliably. Luna has no bitrate setting yet;
+changing it means changing the build.
+
+### Memory (RAM)
+
+- **PXE:** the network image is copied to RAM, so the laptop needs **at least 4 GB** (the image is about
+  1.5 GB, see [PXE](#pxe-moonlight-over-the-network)).
+- **USB stick:** the system runs from the stick. Whether it is copied to RAM is not verified (see
+  [Known limits](#known-limits)).
+- **Per resolution:** Moonlight publishes no RAM figures, so there is no official number to check against.
+  Our estimate, not yet measured on real hardware: **4 GB minimum, 8 GB recommended** for 1080p and 1440p,
+  and **8 GB** for 4K (video decode buffers grow with resolution, and the image itself is about 2.4 GB for
+  the `fast` build and about 1.6 GB for the final build). Integrated GPUs take their video memory from this RAM.
+
+## Controls
+
+Everything works with a gamepad. The keyboard works for navigation and text too.
+
+| Action | Gamepad | Keyboard |
+|---|---|---|
+| Move focus | D-pad or left stick | Arrow keys |
+| Accept / open | **A** | Enter |
+| Back | **B** | Esc or Backspace |
+| Previous / next tab | **LB** / **RB** | Shift+Tab / Tab |
+| Type on the on-screen keyboard | Stick and A to press keys; **X** space, **Y** upper case | Physical keys |
+| Confirm the on-screen keyboard (OK) | **Start** | Enter on OK |
+| Open the stream menu (during a stream) | Hold **Select+Start** for 2 seconds | Not available |
+| End the stream (Moonlight's own combo) | **Select+Start+LB+RB** | Not in Luna |
+
+Guide (Mode) is ignored: it belongs to the host's Steam. Select on its own does nothing in Luna.
+
+**Stream menu.** Holding Select+Start for 2 seconds opens Luna over the stream, with: Back to game,
+Audio, Display, Bluetooth, End stream, Quit game (on the host), and Power off. The combo is read without
+taking the controller from the game, so the Select+Start+LB+RB stream exit still works. The native
+combo does not open the menu.
+
+## Tested controllers
+
+- **Xbox 360 controller, wired.**
+- **8BitDo Ultimate** (2.4 GHz dongle and, on models that have it, Bluetooth).
+- **Not supported yet:** the Xbox wireless dongle. It needs the `xone` driver, which is not in the image.
+
+Other controllers may work through the Linux kernel (Xbox USB and Bluetooth, DualSense, DualShock 4,
+Switch Pro), but only the two above are tested.
+
+## Building
+
+```
+iso/docker-build.sh fast     # test build: lz4, reuses the package cache, about 3 minutes, larger ISO
+iso/docker-build.sh          # final build: lzma, from scratch, about 7 minutes
+```
+
+Both run in an `archlinux:latest` container (`--privileged`), so the host only needs Docker. Data goes to
+`$MOON_ISO_DATA` (default `/mnt/Data/Apps/moonlight-iso`): `out/` (the ISO), `work/` (cleaned on every
+build), `pkgcache/` (shared by both modes), `cargo/` and `luna-target/`. The ISO is named
+`arch-luna-<date>-x86_64.iso`. The build script itself is [`iso/build.sh`](iso/build.sh).
+
+To work on **Luna alone**, without building the ISO:
+
+```
+luna/scripts/dev-container.sh 'cargo test && cargo build --release'
+```
+
+That runs the command in an Arch container with Xvfb and openbox, so the UI can be tested and screenshotted.
+The other helper scripts are described in [`luna/scripts/README.md`](luna/scripts/README.md).
+
+## PXE: Moonlight over the network
 
 > [!CAUTION]
 > **PXE is completely experimental**: it has not been tested on a real laptop yet. For normal use, use the USB drive.
 
-The laptop boots over the LAN (cable), without a USB drive: the laptop downloads the kernel and a minimal Arch image
-(live, fullscreen, only with Moonlight) from this PC and runs everything in RAM.
+The laptop boots over the LAN (cable), without a USB drive: it downloads the kernel and a minimal Arch image
+(live, fullscreen, Luna and Moonlight only) from this PC and runs everything in RAM. There is no saved
+configuration in PXE.
 
-## How it works
-
-- **proxyDHCP** (dnsmasq): does not replace the router's DHCP; it only answers PXE with "boot from here".
-- **TFTP**: serves iPXE (`ipxe.efi` for UEFI, `undionly.kpxe` for BIOS).
-- **iPXE → HTTP** (nginx): downloads `boot.ipxe`, kernel, initramfs and `airootfs.erofs` (~1.5 GB, goes to RAM).
-- Everything in a single container (`server/`), on the host network, which discovers the interface IP at startup.
-  The PC's IP is DHCP: if it changes, `docker compose restart`.
-- Default interface `enp8s0` (cable, network 192.168.100.x). Another one: `PXE_IFACE=<if> docker compose up -d`.
-- HTTP listens only on that interface's IP, not on all of them.
-
-## Laptop requirements
+### Laptop requirements
 
 - **Network cable** (RJ45 or a USB adapter the firmware recognizes). PXE does not run over Wi-Fi.
 - **Secure Boot off** (iPXE is not signed).
-- **RAM**: at least 4 GB (the ~1.5 GB image is copied to RAM).
-- When booting, choose "boot from network / PXE / IPv4" in the boot menu (F12, F10, Esc…).
+- **RAM:** at least 4 GB (the image is copied to RAM).
+- Choose "boot from network / PXE / IPv4" in the boot menu (F12, F10, Esc, ...).
 
-## Starting it up
+### How it works
 
-```
-iso/build.sh      # runs INSIDE an Arch container, see the header (builds the ISO)
-scripts/prepare.sh /path/to/iso        # extracts kernel/initramfs/image and checks iPXE
-docker compose up -d --build
-docker logs -f pxe                                # shows the laptop asking to boot
-```
+- **proxyDHCP** (dnsmasq): does not replace the router's DHCP; it only answers PXE with "boot from here".
+- **TFTP** serves iPXE (`ipxe.efi` for UEFI, `undionly.kpxe` for BIOS).
+- **iPXE → HTTP** (nginx) downloads the boot script, kernel, initramfs and `airootfs.erofs` (about 1.5 GB, copied to RAM).
+- Everything runs in a single container ([`server/`](server/)) on the host network, which discovers the interface IP
+  at startup. The PC's IP is DHCP: if it changes, `docker compose restart`.
+- Default interface `enp8s0` (cable, network 192.168.100.x). Another one: `PXE_IFACE=<if> docker compose up -d`.
+- HTTP listens only on that interface's IP, not on all of them.
 
-The data (iPXE and the image) lives in `/mnt/Data/Apps/pxe/` (`PXE_DATA`), outside the instance:
-`tftp/` and `www/`. The iPXE hash is pinned in `scripts/ipxe.sha256`.
-
-## The image (`iso/build.sh`)
-
-archiso `baseline` profile + `openbox` + `rofi` + `moonlight-qt`, NVIDIA (`nvidia-open`),
-Radeon and Intel drivers, Wi-Fi and Bluetooth firmware, fonts (`ttf-dejavu`) and the network hooks
-in the initramfs (`archiso_pxe_common`, `archiso_pxe_http`, `mkinitcpio-nfs-utils`).
-No installer, no SSH. Autologin on tty1 → `moon-start` → `startx` → `moon-session`
-(`xrandr` + `openbox` fullscreen, no frame → `moonlight`). Audio via PipeWire
-(`sof-firmware` for the Intel DSP of recent laptops).
-With no wired network, `moon-start` opens `nmtui` to pick a Wi-Fi network.
-
-**Video (HDMI):** with two or more screens, `moon-display auto` mirrors at the largest common resolution
-(or with scaling, if there is none); **F9** toggles between mirror and extended.
-Drawing on X11 (and not Wayland/`cage`) is precisely because `cage` does not mirror.
-
-**Media keys:** volume and mute (`XF86Audio*`) go to `wpctl` on the default output, capped at 150%;
-brightness (`XF86MonBrightness*`) goes to `brightnessctl`. They work with Moonlight fullscreen.
-
-**Menu (Meta+P, Menu key or Ctrl+Alt+M):** opens `moon-tui` (rofi, in a regular window): Audio (output, HDMI profile, volume), Screen/HDMI (mirror, extend, single output only), Wi-Fi (`nmtui`), Bluetooth (connect/pair), close and power off. It opens as a window, without depending on Moonlight's grab. If the keyboard is stuck by Moonlight, Ctrl+Alt+Shift+Z releases it.
-**Saved configuration (encrypted):** Wi-Fi, Moonlight pairings and Bluetooth are kept in `moonlight/conf.tar.enc`
-on the Ventoy partition (the one with the ISO), encrypted with AES-256 and PBKDF2 (600 thousand iterations). At boot, `moon-start`
-asks for the password (3 attempts; empty Enter skips). On Power off and Close Moonlight it saves only if the boot password
-is in memory; otherwise it skips silently. The menu's "Save configuration" option always asks for a password when
-the boot one is not available: the current one (checked before writing) if a configuration already exists, or a new one (twice) the first time.
-Each write goes through `.tmp` and keeps the previous version in `conf.tar.enc.bak`. Plaintext never goes to the USB drive.
-Forgotten password = lost configuration (there is no recovery). It does not apply to PXE, which has no USB drive.
-To open it on the PC (in an empty folder):
+### Starting it up
 
 ```
-openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in conf.tar.enc | tar t    # lists; use tar x to extract
+iso/docker-build.sh fast                 # builds the ISO
+scripts/prepare.sh /path/to/iso          # extracts kernel, initramfs and image, and checks iPXE
+docker compose up -d --build             # starts the container named pxe
+docker logs -f pxe                       # shows the laptop asking to boot
 ```
 
-Bluetooth > Pair: the search runs in the background (60s) and the list opens right away; "Atualizar lista" (Refresh list) rereads the devices. Only devices with a name appear; "Mostrar também sem nome" (Show unnamed too) sits at the bottom. Each `bluetoothctl` command has a time limit (pairing 30s, connection 15s); a failure shows the message and returns to the menu.
+The data (iPXE and the image) lives in `/mnt/Data/Apps/pxe/` (`PXE_DATA`), outside the container: `tftp/`
+and `www/`. The iPXE binaries are pinned by hash in [`scripts/ipxe.sha256`](scripts/ipxe.sha256).
 
-**Moonlight (defaults):** pt-BR, 4K 60 fps, HEVC, 150 Mbps, frame pacing on, `capturesyskeys=0` (the grab does not swallow system keys, such as volume and brightness) (`Moonlight.conf` in `iso/build.sh`).
+## The image
 
-**Building the ISO:** `iso/docker-build.sh` (final, lzma, from scratch, about 7 min) or `iso/docker-build.sh fast`
-(test, lz4, reuses the package cache, about 3 min, larger ISO; `work/` is cleaned on every build, otherwise
-mkarchiso skips steps from the previous run and does not produce an ISO). Runs in an Arch container
-(`archlinux:latest`, `--privileged`), without depending on the host. Data in `/mnt/Data/Apps/moonlight-iso/`
-(`out/`, `work/` — root-owned, delete it per container —, `pkgcache/` — the package cache, reused in both modes).
-The ISO is named `arch-luna-<date>-x86_64.iso` (label `ARCHLUNA_<year><month>`). Logo in `assets/` (`arch-luna-logo.png` with transparent background; `-original.jpg` is the source).
+Built from the archiso `baseline` configuration by [`iso/build.sh`](iso/build.sh):
+
+- **Session:** autologin on tty1 starts Luna directly (`luna`, restarted if it exits). Luna runs fullscreen on X11
+  (`xorg-server`, `xorg-xinit`) with openbox. X11 and not Wayland, because the display mirroring depends on it.
+- **Streaming:** `moonlight-qt`, with Luna as the interface. Moonlight starts at the defaults shipped in the
+  image: 4K, 60 fps, HEVC, 150 Mbps, frame pacing on, `capturesyskeys=0` (the grab does not swallow system keys
+  such as volume and brightness).
+- **Video:** Intel, AMD and NVIDIA drivers (`nvidia-open`, Turing and newer only), VA-API (`libva-utils` to check
+  decoding). With no hardware decoding, Moonlight falls back to the software decoder.
+- **Audio:** PipeWire with WirePlumber and `sof-firmware` for the Intel DSP of recent laptops. Volume and mute keys go to the
+  default output.
+- **Network and Bluetooth:** NetworkManager and BlueZ, with Wi-Fi and Bluetooth firmware.
+- **No installer, no SSH.**
+
+**Display:** with two or more screens, the image mirrors at the largest common resolution (or with scaling, if
+there is none). Luna's Display screen switches between mirror and extended.
+
+**Boot Wi-Fi:** if there is no network after 10 seconds, Luna opens its Wi-Fi screen. It can be skipped with B.
+Wi-Fi is also in Settings.
 
 ## Known limits
 
-- Mirror/extend and audio **were only tested with simulated outputs** (fake `xrandr`, audio server without a sound card).
-  The real result depends on the laptop and the HDMI screen.
+Some things work in the test setup but are only confirmed on real hardware:
 
-- The second stage of firmware PXE (port 4011) is only confirmed on the real laptop.
-- Without hardware video acceleration, Moonlight falls back to the software decoder.
-- `nvidia-open` only supports Turing cards (GTX 16 / RTX and newer).
+- **Controllers:** the Select+Start 2-second menu with a real controller, rumble, hotplug (unplug and plug back), and two
+  controllers together. Bluetooth pairing of a real controller, headset and keyboard (including PIN entry) is also
+  only checked on hardware.
+- **Display and audio:** mirror and extend, HDMI modes, and a Bluetooth headset as output were tested only with simulated
+  outputs (a fake `xrandr` and a PipeWire server with no sound card). The real result depends on the laptop and the screen.
+- **Network:** a manual IP on a real router, saved Wi-Fi passwords across reconnects, DNS, and IPv6 are checked only on real hardware.
+- **Sticks:** Ventoy and LUNADATA on a real stick, and the boot from an image written with `flash.sh`, are not yet confirmed.
+  Booting the written image in a virtual machine has not been done either.
+- **Vault after open:** after opening the saved configuration, the audio output and display mode it restores apply on the
+  next boot. Language, text and pairings apply at once.
+- **PXE:** the second stage of the firmware PXE (port 4011) is only confirmed on a real laptop. PXE is experimental.
+- **Hardware decoding:** whether a given GPU decodes HEVC is shown by `vainfo` on the real machine. Without it, Moonlight uses
+  the software decoder.
+- **NVIDIA:** `nvidia-open` only supports Turing cards (GTX 16 and RTX) and newer.
+- **Bitrate:** the shipped 150 Mbps at 4K 60 fps is above what most Wi-Fi links carry. Luna does not choose a bitrate from the link yet.
+- **RAM:** not measured per resolution (see [Memory](#memory-ram)).
+
+## License
+
+- **Arch Luna and Luna** (the code in this repository): MIT, see [LICENSE](LICENSE) and `luna/Cargo.toml`.
+- **The Luna binary** uses [Slint](https://slint.dev), distributed under GPLv3 in this build.
+- **The ISO** also ships Moonlight and other packages under their own licenses.
