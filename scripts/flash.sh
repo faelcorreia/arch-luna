@@ -163,9 +163,13 @@ fi
 
 # The ISO partitions must be unchanged by the append: each one must still be in the table after it.
 echo "Appending LUNADATA partition at sector $DATA_START..."
-printf 'start=%d, size=%d, type=c\n' "$DATA_START" "$DATA_SECTORS" | sfdisk --append "$DEV" >/dev/null
+# A desktop can still automount an ISO partition after the check above. --no-reread lets sfdisk write the table anyway
+# (the ISO partitions are not changed), and partx then adds only the new partition to the kernel.
+printf 'start=%d, size=%d, type=c\n' "$DATA_START" "$DATA_SECTORS" | sfdisk --no-reread --append "$DEV" >/dev/null
 sync
-[ "$FILE_MODE" = 1 ] || blockdev --rereadpt "$DEV" 2>/dev/null || true
+if [ "$FILE_MODE" != 1 ]; then
+  partx -a "$DEV" 2>/dev/null || partx -u "$DEV" 2>/dev/null || blockdev --rereadpt "$DEV" 2>/dev/null || true
+fi
 
 # Read-back on a disk drops the device's cached blocks first, so the hash and the table are read from the stick itself.
 flush_device() { [ "$FILE_MODE" = 1 ] || blockdev --flushbufs "$DEV" || die "cannot flush the cache of $DEV before the read-back"; }
