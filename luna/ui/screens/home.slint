@@ -9,7 +9,7 @@ import { AddHostCard } from "../components/add_host_card.slint";
 export component Home inherits VerticalLayout {
     in property <[HostItem]> hosts;
     in property <[AppItem]> apps;
-    // 0 no host chosen, 1 loading, 2 ready, 3 not paired or unreachable, 4 failed (Core::AppsState).
+    // 0 no host chosen, 1 loading, 2 ready, 3 not paired or unreachable, 4 failed, 5 no answer in time (Core::AppsState).
     in property <int> apps-state: 0;
     // The last stream could not start (Core::stream_failed); cleared by the next Accept.
     in property <bool> stream-failed: false;
@@ -63,6 +63,7 @@ export component Home inherits VerticalLayout {
             : apps-state == 1 ? @tr("Loading apps…")
             : apps-state == 2 ? @tr("No apps.")
             : apps-state == 3 ? @tr("Not paired or unreachable.")
+            : apps-state == 5 ? @tr("The host did not answer. Press Enter to try again.")
             : @tr("Could not list the apps.");
         color: Theme.shadow;
         font-size: 24px * Theme.scale;

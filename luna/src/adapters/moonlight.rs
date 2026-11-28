@@ -17,10 +17,10 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::thread;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// GameStream service announced by Sunshine and GeForce Experience.
 pub const SERVICE_TYPE: &str = "_nvstream._tcp.local.";
@@ -29,16 +29,22 @@ pub const SERVER_PORT: u16 = 47989;
 const ONLINE_TIMEOUT: Duration = Duration::from_millis(800);
 /// Hosts are re-read this often while Luna is idle in the queue.
 const REFRESH_EVERY: Duration = Duration::from_secs(10);
-/// Output of the Moonlight processes (pair, stream) goes here, appended.
+/// Output of the Moonlight processes (pair, stream, list's stderr and exit code) goes here, appended.
 const MOONLIGHT_LOG: &str = "/tmp/moonlight.log";
+/// While `moonlight list` runs, its exit is looked for this often.
+const LIST_POLL: Duration = Duration::from_millis(50);
+/// After `moonlight list` exits, its output is read for at most this long: a child of it that inherited the pipes
+/// and keeps them open must not hold the owner.
+const PIPE_GRACE: Duration = Duration::from_secs(2);
 
-/// From `[config]`: the Moonlight command, the `Moonlight.conf` path (`None` without HOME) and how long a pairing
-/// may run (`pair_timeout_s`).
+/// From `[config]`: the Moonlight command, the `Moonlight.conf` path (`None` without HOME), how long a pairing
+/// may run (`pair_timeout_s`) and how long a list of apps may run (`list_timeout_s`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Settings {
     pub bin: String,
     pub conf: Option<PathBuf>,
     pub pair_timeout: Duration,
+    pub list_timeout: Duration,
 }
 
 /// Starts the owner thread. Returns the request end (core → owner) and the event end (owner → bridge).
@@ -68,7 +74,7 @@ fn run(settings: Settings, jobs: Receiver<Request>, out: Sender<Event>) {
                 true
             }
             Ok(Request::ListApps { address }) => {
-                let result = list_apps(&settings.bin, &address);
+                let result = list_apps(&settings.bin, &address, settings.list_timeout, Path::new(MOONLIGHT_LOG));
                 out.send(Event::Apps { address, result }).is_ok()
             }
             Ok(Request::Pair { address }) => match pair(&settings, &address, &out, &jobs, &mut waiting) {
@@ -213,19 +219,113 @@ pub fn serverinfo_ok(address: &str) -> bool {
     status_is_ok(&head[..n])
 }
 
-/// `moonlight list <address> --csv`. Exit 255 means not paired or unreachable.
-fn list_apps(bin: &str, address: &str) -> Result<Vec<App>, AppsError> {
+/// `moonlight list <address> --csv`. Exit 255 means not paired or unreachable. The list may run for `timeout`: past
+/// it, the process is killed and the answer is `TimedOut`. Its stderr and exit code are appended to `log`, and the
+/// duration goes to stderr (the Luna log).
+fn list_apps(bin: &str, address: &str, timeout: Duration, log: &Path) -> Result<Vec<App>, AppsError> {
     if address.starts_with('-') {
         return Err(AppsError::Failed); // never let an address be read as an option
     }
-    match Command::new(bin).args(["list", address, "--csv"]).output() {
+    let started = Instant::now();
+    let result = run_list(bin, address, timeout, log);
+    let outcome = match &result {
+        Ok(apps) => format!("{} apps", apps.len()),
+        Err(e) => format!("{e:?}"),
+    };
+    eprintln!("luna: moonlight list {address}: {outcome} in {} ms", started.elapsed().as_millis());
+    result
+}
+
+/// The child of `list_apps`: spawned with its pipes, its exit polled against the deadline, its output read by threads
+/// so a pipe held open by a grandchild cannot block the owner.
+fn run_list(bin: &str, address: &str, timeout: Duration, log: &Path) -> Result<Vec<App>, AppsError> {
+    let spawned = Command::new(bin)
+        .args(["list", address, "--csv"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn();
+    let mut child = match spawned {
+        Ok(child) => child,
         Err(e) => {
             eprintln!("luna: moonlight {bin}: {e}");
-            Err(AppsError::Failed)
+            return Err(AppsError::Failed);
         }
-        Ok(out) if out.status.code() == Some(255) => Err(AppsError::Unreachable),
-        Ok(out) if !out.status.success() => Err(AppsError::Failed),
-        Ok(out) => Ok(parse_apps_csv(&String::from_utf8_lossy(&out.stdout))),
+    };
+    let stdout = read_in_thread(child.stdout.take());
+    let stderr = read_in_thread(child.stderr.take());
+    let deadline = Instant::now() + timeout;
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) if Instant::now() >= deadline => {
+                let _ = child.kill();
+                let _ = child.wait();
+                let stderr = stderr.recv_timeout(PIPE_GRACE).unwrap_or_default();
+                append_log(
+                    log,
+                    &format!(
+                        "moonlight list {address}: no answer in {} s, killed\n{}",
+                        timeout.as_secs(),
+                        String::from_utf8_lossy(&stderr)
+                    ),
+                );
+                return Err(AppsError::TimedOut);
+            }
+            Ok(None) => thread::sleep(LIST_POLL),
+            Err(e) => {
+                eprintln!("luna: moonlight list wait: {e}");
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(AppsError::Failed);
+            }
+        }
+    };
+    // One grace window for both pipes: a grandchild holds both, and they must not add up.
+    let grace_end = Instant::now() + PIPE_GRACE;
+    let stderr = stderr.recv_timeout(grace_end.saturating_duration_since(Instant::now())).unwrap_or_default();
+    append_log(
+        log,
+        &format!(
+            "moonlight list {address}: exit {}\n{}",
+            describe_exit(&status),
+            String::from_utf8_lossy(&stderr)
+        ),
+    );
+    // Output still open after the child exited: a grandchild holds the pipe. The list is not trusted.
+    let Ok(stdout) = stdout.recv_timeout(grace_end.saturating_duration_since(Instant::now())) else {
+        eprintln!("luna: moonlight list {address}: output kept open after exit");
+        return Err(AppsError::Failed);
+    };
+    match status.code() {
+        Some(255) => Err(AppsError::Unreachable),
+        _ if !status.success() => Err(AppsError::Failed),
+        _ => Ok(parse_apps_csv(&String::from_utf8_lossy(&stdout))),
+    }
+}
+
+/// Reads a pipe to its end on its own thread. The result comes back on the channel once the pipe is closed (an empty
+/// result when there is no pipe). A thread whose pipe a grandchild keeps open stays until that closes.
+fn read_in_thread<R: Read + Send + 'static>(pipe: Option<R>) -> Receiver<Vec<u8>> {
+    let (tx, rx) = mpsc::channel();
+    thread::spawn(move || {
+        let mut bytes = Vec::new();
+        if let Some(mut pipe) = pipe {
+            let _ = pipe.read_to_end(&mut bytes);
+        }
+        let _ = tx.send(bytes);
+    });
+    rx
+}
+
+fn describe_exit(status: &ExitStatus) -> String {
+    status.code().map_or_else(|| "killed by a signal".to_string(), |c| c.to_string())
+}
+
+/// Appends text to the Moonlight log. If the log cannot be opened, the text is dropped.
+fn append_log(log: &Path, text: &str) {
+    if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(log) {
+        let _ = file.write_all(text.as_bytes());
     }
 }
 

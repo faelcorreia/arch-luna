@@ -27,6 +27,8 @@ pub struct SystemConfig {
     pub overlay_hold_ms: u64,
     /// How long `moonlight pair` may run before it is killed and the PC is reported as not answering (s).
     pub pair_timeout_s: u64,
+    /// How long `moonlight list` may run for the apps of a host before it is killed and reported as no answer (s).
+    pub list_timeout_s: u64,
     /// Seconds without a network connection at boot before the Wi-Fi screen opens (0 turns it off).
     pub network_timeout_s: u64,
     /// How long a Bluetooth pairing may take (passkey, confirmation and BlueZ's steps) (s).
@@ -47,6 +49,7 @@ impl Default for SystemConfig {
             renderer: "auto".into(),
             overlay_hold_ms: 2000,
             pair_timeout_s: 120,
+            list_timeout_s: 45,
             network_timeout_s: 10,
             bt_pair_timeout_s: 60,
             bt_connect_timeout_s: 20,
@@ -127,6 +130,9 @@ pub fn load_system(path: &Path) -> Result<SystemConfig, String> {
     }
     if cfg.pair_timeout_s == 0 {
         return Err("pair_timeout_s must be greater than zero".into());
+    }
+    if cfg.list_timeout_s == 0 {
+        return Err("list_timeout_s must be greater than zero".into());
     }
     Ok(cfg)
 }
@@ -237,6 +243,18 @@ mod tests {
         assert_eq!(load_system(&ok).unwrap().pair_timeout_s, 30);
         let zero = d.join("zero.toml");
         fs::write(&zero, "pair_timeout_s = 0\n").unwrap();
+        assert!(load_system(&zero).is_err());
+    }
+
+    #[test]
+    fn system_reads_list_timeout_and_rejects_zero() {
+        let d = tmp_dir("sys-list-timeout");
+        assert_eq!(load_system(&d.join("missing.toml")).unwrap().list_timeout_s, 45);
+        let ok = d.join("ok.toml");
+        fs::write(&ok, "list_timeout_s = 5\n").unwrap();
+        assert_eq!(load_system(&ok).unwrap().list_timeout_s, 5);
+        let zero = d.join("zero.toml");
+        fs::write(&zero, "list_timeout_s = 0\n").unwrap();
         assert!(load_system(&zero).is_err());
     }
 

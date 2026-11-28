@@ -97,6 +97,8 @@ pub struct App {
 pub enum AppsError {
     /// Exit 255 from `moonlight list`: not paired, or the host did not answer.
     Unreachable,
+    /// `moonlight list` ran past `list_timeout_s` and was killed: the host did not answer.
+    TimedOut,
     Failed,
 }
 

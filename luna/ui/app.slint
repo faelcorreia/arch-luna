@@ -36,7 +36,7 @@ export component MainWindow inherits Window {
     in property <int> scale-pct: 100;
     in property <[HostItem]> hosts;
     in property <[AppItem]> apps;
-    // 0 no host chosen, 1 loading, 2 ready, 3 not paired or unreachable, 4 failed (Core::AppsState).
+    // 0 no host chosen, 1 loading, 2 ready, 3 not paired or unreachable, 4 failed, 5 no answer in time (Core::AppsState).
     in property <int> apps-state: 0;
     in property <bool> stream-failed: false;
     // Auto-pairing of controllers (item 14): the "No controller" banner and Settings row 5 (on or off).

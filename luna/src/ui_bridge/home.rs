@@ -33,6 +33,7 @@ pub fn draw(w: &MainWindow, core: &Core) {
         AppsState::Ready => 2,
         AppsState::Unreachable => 3,
         AppsState::Failed => 4,
+        AppsState::TimedOut => 5,
     });
     w.set_stream_failed(core.stream_failed());
     w.set_auto_pad_banner(core.autopad_banner());

@@ -15,6 +15,8 @@ pub enum AppsState {
     Loading,
     Ready,
     Unreachable,
+    /// The list ran past `list_timeout_s` and was killed: the host did not answer (Enter asks again).
+    TimedOut,
     Failed,
 }
 
@@ -58,7 +60,7 @@ impl Core {
             self.apps_state = AppsState::Idle;
             // First host that is paired and online: its apps show without a key press.
             if let Some(h) = self.hosts.iter().find(|h| h.paired && h.online) {
-                requests.push(self.choose_host(h.address.clone()));
+                requests.extend(self.choose_host(h.address.clone()));
             }
         }
         self.clamp_focus();
@@ -78,6 +80,10 @@ impl Core {
             Err(AppsError::Unreachable) => {
                 self.apps.clear();
                 self.apps_state = AppsState::Unreachable;
+            }
+            Err(AppsError::TimedOut) => {
+                self.apps.clear();
+                self.apps_state = AppsState::TimedOut;
             }
             Err(AppsError::Failed) => {
                 self.apps.clear();
@@ -131,7 +137,7 @@ impl Core {
                 // keyboard, apps to the stream).
                 if let Some(host) = self.hosts.get(i) {
                     let address = host.address.clone();
-                    return vec![self.choose_host(address)];
+                    return self.choose_host(address).into_iter().collect();
                 }
             }
             _ => {}
@@ -139,12 +145,16 @@ impl Core {
         Vec::new()
     }
 
-    /// Chooses a host: its apps are cleared and requested again.
-    fn choose_host(&mut self, address: String) -> Request {
+    /// Chooses a host: its apps are cleared and requested again. A list already running for this host is not asked
+    /// again: the owner answers it, and a second request would queue behind it.
+    fn choose_host(&mut self, address: String) -> Option<Request> {
+        if self.selected.as_deref() == Some(address.as_str()) && self.apps_state == AppsState::Loading {
+            return None;
+        }
         self.selected = Some(address.clone());
         self.apps.clear();
         self.apps_state = AppsState::Loading;
-        Request::ListApps { address }
+        Some(Request::ListApps { address })
     }
 }
 
@@ -234,6 +244,26 @@ mod tests {
         assert_eq!(c.focus(), Focus::Item(6));
         c.apply(Action::Down); // 6 + 4 = 10 is past the 6 apps
         assert_eq!(c.focus(), Focus::Item(6));
+    }
+
+    #[test]
+    fn enter_on_a_host_whose_list_is_running_asks_nothing() {
+        let mut c = home_with_apps();
+        c.apply(Action::Right); // host 2 (10.0.0.2)
+        assert_eq!(c.apply(Action::Accept), vec![Request::ListApps { address: "10.0.0.2".into() }]);
+        assert!(c.apply(Action::Accept).is_empty(), "the list of 10.0.0.2 is still running");
+        assert_eq!((c.selected(), c.apps_state()), (Some("10.0.0.2"), AppsState::Loading));
+    }
+
+    #[test]
+    fn a_list_that_timed_out_is_asked_again_by_enter() {
+        let mut c = home_with_apps();
+        c.apply(Action::Right);
+        c.apply(Action::Accept);
+        c.apply_event(Event::Apps { address: "10.0.0.2".into(), result: Err(AppsError::TimedOut) });
+        assert_eq!(c.apps_state(), AppsState::TimedOut);
+        assert_eq!(c.apply(Action::Accept), vec![Request::ListApps { address: "10.0.0.2".into() }]);
+        assert_eq!(c.apps_state(), AppsState::Loading);
     }
 
     #[test]

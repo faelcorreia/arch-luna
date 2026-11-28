@@ -62,6 +62,9 @@ msgstr "Não pareado ou inalcançável."
 msgid "Could not list the apps."
 msgstr "Não foi possível listar os apps."
 
+msgid "The host did not answer. Press Enter to try again."
+msgstr "O host não respondeu. Pressione Enter para tentar de novo."
+
 msgid "Could not start the stream."
 msgstr "Não foi possível iniciar o stream."
 
