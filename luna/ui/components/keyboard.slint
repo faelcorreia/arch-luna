@@ -54,7 +54,8 @@ export component Keyboard inherits Rectangle {
             horizontal-alignment: center;
             vertical-stretch: 0;
         }
-        // The field: the text before the caret, a caret, the text after it.
+        // The field: the text before the caret, a caret, the text after it. Spaces are drawn as no-break spaces: a
+        // plain space at the end of a text is not counted in its width, so the caret would sit before it.
         Rectangle {
             height: 68px * Theme.scale;
             vertical-stretch: 0;
@@ -62,29 +63,35 @@ export component Keyboard inherits Rectangle {
             background: Theme.steel;
             border-width: 3px;
             border-color: invalid ? Theme.alert : Theme.glow;
-            HorizontalLayout {
-                padding-left: 16px * Theme.scale;
-                alignment: start;
-                spacing: 0px;
-                Text {
-                    text: before;
-                    color: Theme.moon;
-                    font-size: 34px * Theme.scale;
-                    font-family: Theme.font;
-                    vertical-alignment: center;
-                }
-                Rectangle {
-                    width: 3px;
-                    height: 42px * Theme.scale;
-                    background: Theme.glow;
-                }
-                Text {
-                    text: after;
-                    color: Theme.moon;
-                    font-size: 34px * Theme.scale;
-                    font-family: Theme.font;
-                    vertical-alignment: center;
-                }
+            // Both texts take the full height and centre their glyphs in it, so the caret, centred too, lines up with them.
+            before-text := Text {
+                x: 16px * Theme.scale;
+                width: parent.width - 16px * Theme.scale;
+                height: parent.height;
+                text: before.replace-all(" ", "\u{a0}");
+                color: Theme.moon;
+                font-size: 34px * Theme.scale;
+                font-family: Theme.font;
+                vertical-alignment: center;
+                wrap: no-wrap;
+            }
+            Rectangle {
+                x: before-text.x + before-text.preferred-width;
+                y: (parent.height - self.height) / 2;
+                width: 3px;
+                height: 42px * Theme.scale;
+                background: Theme.glow;
+            }
+            Text {
+                x: before-text.x + before-text.preferred-width + 3px;
+                width: parent.width - self.x;
+                height: parent.height;
+                text: after.replace-all(" ", "\u{a0}");
+                color: Theme.moon;
+                font-size: 34px * Theme.scale;
+                font-family: Theme.font;
+                vertical-alignment: center;
+                wrap: no-wrap;
             }
         }
         if invalid: Text {
