@@ -114,4 +114,7 @@ pub enum Request {
     SystemRefresh,
     /// Save the diagnostics report (`diag.txt`) on the boot stick; no scan. Answer: `Event::Diagnostics`.
     GenerateDiagnostics,
+    /// A Moonlight failure (list, pair or stream), with a short English reason: the diagnostics owner writes a
+    /// `luna-logs/` file on the boot stick (network, probes, logs), rate limited there. No answer.
+    SupportLog { reason: String },
 }

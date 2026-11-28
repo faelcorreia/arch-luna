@@ -265,12 +265,18 @@ pub fn serve(vault: &mut dyn Vault, jobs: &Receiver<Request>, out: &Sender<Event
 /// Writes `body` as `name` at the root of the located pendrive (the diagnostics report, `adapters/diag.rs`): mount,
 /// write, sync, unmount. The partition is the locator's, never a scan; no storage is `Unavailable`.
 pub fn save_file(moon_usb: &str, roots: &Roots, name: &str, body: &[u8]) -> Result<(), VaultError> {
-    let settings = Settings { moon_usb: moon_usb.to_string(), root: PathBuf::from("/"), roots: roots.clone() };
-    Real { settings }.with_mount(|dir| {
+    with_stick(moon_usb, roots, |dir| {
         let mut file = fs::File::create(dir.join(name)).map_err(|_| VaultError::Io)?;
         file.write_all(body).map_err(|_| VaultError::Io)?;
         file.sync_all().map_err(|_| VaultError::Io)
     })
+}
+
+/// Mounts the located pendrive for `work` (the mount point it gets), one mount at a time, and unmounts it after.
+/// The diagnostics owner uses it for the reports and the support logs (`adapters/diag/support.rs`).
+pub fn with_stick<T>(moon_usb: &str, roots: &Roots, work: impl FnOnce(&Path) -> Result<T, VaultError>) -> Result<T, VaultError> {
+    let settings = Settings { moon_usb: moon_usb.to_string(), root: PathBuf::from("/"), roots: roots.clone() };
+    Real { settings }.with_mount(work)
 }
 
 /// The kind of the located storage, for the System screen's boot mode (`adapters/diag.rs`).

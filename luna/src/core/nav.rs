@@ -6,6 +6,7 @@ use super::address;
 use super::keyboard::{Done, Mode, Purpose};
 use super::netconf::field_max_len;
 use super::network::{Opened, PSK_MAX, SSID_MAX};
+use super::support;
 use super::overlay::MenuItem;
 use super::types::{Action, Event, Focus, NetconfAction, Request, Tab, WifiAction};
 use super::{ConfirmKind, Core};
@@ -92,8 +93,9 @@ impl Core {
     /// Routes the result of an owner to its domain.
     pub fn apply_event(&mut self, event: Event) -> Vec<Request> {
         let bt_connection = matches!(event, Event::BtConnection { .. });
+        let mut requests: Vec<Request> = support::failure_request(&event).into_iter().collect();
         self.toast_observe(&event);
-        let mut requests = self.apply_route_event(event);
+        requests.extend(self.apply_route_event(event));
         if bt_connection {
             self.toast_bt_transition();
         }

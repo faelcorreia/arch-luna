@@ -20,6 +20,7 @@ mod pairing;
 mod power;
 mod settings;
 mod stream;
+mod support;
 mod system;
 mod toast;
 mod types;

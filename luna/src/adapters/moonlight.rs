@@ -5,7 +5,7 @@
 
 mod list;
 mod pair_wait;
-mod parse;
+pub(crate) mod parse;
 mod stream_wait;
 
 use crate::core::{App, AppsError, Event, Request};
@@ -31,7 +31,7 @@ const ONLINE_TIMEOUT: Duration = Duration::from_millis(800);
 /// Hosts are re-read this often while Luna is idle in the queue.
 const REFRESH_EVERY: Duration = Duration::from_secs(10);
 /// Output of the Moonlight processes (pair, stream, list's stderr and exit code) goes here, appended.
-const MOONLIGHT_LOG: &str = "/tmp/moonlight.log";
+pub const MOONLIGHT_LOG: &str = "/tmp/moonlight.log";
 
 /// From `[config]`: the Moonlight command, the `Moonlight.conf` path (`None` without HOME), how long a pairing
 /// may run (`pair_timeout_s`) and how long a list of apps may run (`list_timeout_s`).

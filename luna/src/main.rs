@@ -16,6 +16,21 @@ fn main() {
     });
 
     let home = std::env::var("HOME").ok();
+    // `luna --save-log <reason>`: the Luna loop calls it when it gives up (`iso/build.sh`). It writes the support log
+    // to the boot stick (`adapters/diag/support.rs`) and exits; no window opens.
+    let args: Vec<String> = std::env::args().collect();
+    if args.get(1).map(String::as_str) == Some("--save-log") {
+        let settings = adapters::diag::Settings {
+            moon_usb: sys.moon_usb.clone(),
+            moonlight_conf: config::moonlight_conf_path(home.as_deref(), &sys.moonlight_conf),
+        };
+        let reason = args.get(2).map_or("luna did not stay up", String::as_str);
+        if let Err(e) = adapters::diag::save_log(&settings, reason) {
+            eprintln!("luna: support log not written: {e:?}");
+            std::process::exit(1);
+        }
+        return;
+    }
     let prefs_file = config::prefs_path(home.as_deref());
     let prefs = prefs_file.as_deref().map(config::load_prefs).unwrap_or_default();
     let mut core = Core::new(&prefs.lang, prefs.text_scale);
@@ -51,7 +66,10 @@ fn main() {
     };
     let (display_tx, display_events) = adapters::display::spawn(display);
     // Settings > System: the facts of the machine, and the report saved on the boot stick (time limits inside the owner).
-    let diag = adapters::diag::Settings { moon_usb: sys.moon_usb.clone() };
+    let diag = adapters::diag::Settings {
+        moon_usb: sys.moon_usb.clone(),
+        moonlight_conf: config::moonlight_conf_path(home.as_deref(), &sys.moonlight_conf),
+    };
     let (diag_tx, diag_events) = adapters::diag::spawn(diag);
     // The vault (item 17): `moon-usb` mounts the located pendrive partition; the file work is inside the owner.
     let vault_settings = adapters::vault::Settings::from_env(sys.moon_usb.clone());
@@ -132,7 +150,7 @@ fn main() {
         Request::DisplayRefresh | Request::DisplayApply(_) => {
             let _ = display_tx.send(req);
         }
-        Request::SystemRefresh | Request::GenerateDiagnostics => {
+        Request::SystemRefresh | Request::GenerateDiagnostics | Request::SupportLog { .. } => {
             let _ = diag_tx.send(req);
         }
         Request::RefreshHosts

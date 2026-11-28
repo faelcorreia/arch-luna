@@ -6,18 +6,20 @@
 //! `Request::GenerateDiagnostics`. The loop is tested with a fake `Machine` (`diag/tests.rs`); the parsers and the
 //! report text are pure (`diag/parse.rs`, `diag/report.rs`, fixtures in `diag/fixtures/`).
 
+mod net;
 mod parse;
 mod report;
+mod support;
 #[cfg(test)]
 mod tests;
 
 use crate::adapters::timed::{self, RunError};
 use crate::adapters::vault;
 use crate::core::{BootMode, Decode, DiagError, Event, Request, Support, SystemInfo, VaultError, VaultState};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 const VERSION_FILE: &str = "/etc/luna/version";
 const KERNEL_FILE: &str = "/proc/sys/kernel/osrelease";
@@ -32,9 +34,11 @@ const READ_LIMIT: Duration = Duration::from_secs(10);
 pub const REPORT_FILE: &str = "diag.txt";
 
 /// `moon_usb`: the `moon-usb` script, which mounts the stick for the report (a bare name is looked up in PATH).
+/// `moonlight_conf`: the hosts of the network block (None without HOME).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Settings {
     pub moon_usb: String,
+    pub moonlight_conf: Option<PathBuf>,
 }
 
 /// What the owner reads and runs. The real one is `Real`; the tests use a fake.
@@ -42,11 +46,14 @@ pub trait Machine: Send {
     fn system(&mut self) -> SystemInfo;
     /// Writes the report on the boot stick. `NoStick` when the locator finds no storage (PXE, or another stick).
     fn diagnostics(&mut self) -> Result<(), DiagError>;
+    /// Writes a support log for `reason` (`support.rs`). Asked by a Moonlight failure, at most one per `MIN_GAP`.
+    fn support_log(&mut self, reason: &str) -> Result<(), DiagError>;
 }
 
-/// The real machine: the files under `/proc` and `/etc`, `lspci` and `vainfo`, and the boot stick through the vault.
+/// The real machine: the files under `/proc` and `/etc`, `lspci`, `vainfo`, `ip` and the probes, and the boot stick
+/// through the vault.
 pub struct Real {
-    pub moon_usb: String,
+    pub settings: Settings,
 }
 
 impl Machine for Real {
@@ -55,18 +62,46 @@ impl Machine for Real {
     }
 
     fn diagnostics(&mut self) -> Result<(), DiagError> {
-        let body = report::render(&read_system());
+        let body = report_body(self.settings.moonlight_conf.as_deref());
         let roots = vault::locate::Roots::from_env();
-        vault::owner::save_file(&self.moon_usb, &roots, REPORT_FILE, body.as_bytes()).map_err(|e| match e {
-            VaultError::Unavailable(why) => {
-                eprintln!("luna: diagnostics: no boot stick ({why:?})");
-                DiagError::NoStick
-            }
-            other => {
-                eprintln!("luna: diagnostics: {other:?}");
-                DiagError::Failed
-            }
-        })
+        vault::owner::save_file(&self.settings.moon_usb, &roots, REPORT_FILE, body.as_bytes()).map_err(stick_error)
+    }
+
+    fn support_log(&mut self, reason: &str) -> Result<(), DiagError> {
+        save_log(&self.settings, reason)
+    }
+}
+
+/// The text of a report: the facts of the screen, then the network block and the logs (`report.rs`, `net.rs`).
+fn report_body(conf: Option<&Path>) -> String {
+    let info = read_system();
+    format!("{}{}", report::render(&info), report::render_network(&net::read(conf), &net::logs()))
+}
+
+/// Writes a support log now: the stamp, the reason, the same body as the report, then the rotation (`support.rs`).
+/// Used by the owner on a Moonlight failure and by `luna --save-log` when the Luna loop gives up (`iso/build.sh`).
+pub fn save_log(settings: &Settings, reason: &str) -> Result<(), DiagError> {
+    let stamp = timed::output("date", &["+%Y%m%d-%H%M%S"], READ_LIMIT)
+        .map(|s| s.trim().to_string())
+        .ok()
+        .filter(|s| s.len() == 15)
+        .ok_or(DiagError::Failed)?;
+    let body = format!("Arch Luna log {stamp}\nreason: {reason}\n\n{}", report_body(settings.moonlight_conf.as_deref()));
+    let roots = vault::locate::Roots::from_env();
+    support::write(&settings.moon_usb, &roots, &stamp, &body).map_err(stick_error)
+}
+
+/// The stick's errors as the report's: no storage is `NoStick`, anything else `Failed`.
+fn stick_error(e: VaultError) -> DiagError {
+    match e {
+        VaultError::Unavailable(why) => {
+            eprintln!("luna: diagnostics: no boot stick ({why:?})");
+            DiagError::NoStick
+        }
+        other => {
+            eprintln!("luna: diagnostics: {other:?}");
+            DiagError::Failed
+        }
     }
 }
 
@@ -114,7 +149,7 @@ pub fn spawn(settings: Settings) -> (Sender<Request>, Receiver<Event>) {
     let (req_tx, req_rx) = mpsc::channel();
     let (ev_tx, ev_rx) = mpsc::channel();
     let spawned = thread::Builder::new().name("luna-diag".into()).spawn(move || {
-        let mut machine = Real { moon_usb: settings.moon_usb };
+        let mut machine = Real { settings };
         serve(&mut machine, &req_rx, &ev_tx);
     });
     if let Err(e) = spawned {
@@ -125,10 +160,21 @@ pub fn spawn(settings: Settings) -> (Sender<Request>, Receiver<Event>) {
 
 /// Answers each request in order until the requests are closed or the core is gone. Other owners' requests are ignored.
 pub fn serve(machine: &mut dyn Machine, jobs: &Receiver<Request>, out: &Sender<Event>) {
+    let mut last_log: Option<Instant> = None;
     while let Ok(req) = jobs.recv() {
         let event = match req {
             Request::SystemRefresh => Event::System(machine.system()),
             Request::GenerateDiagnostics => Event::Diagnostics(machine.diagnostics()),
+            // No answer: the log is for the stick. A failure inside the gap is dropped (the next one is written).
+            Request::SupportLog { reason } => {
+                if support::due(last_log, Instant::now()) {
+                    last_log = Some(Instant::now());
+                    if machine.support_log(&reason).is_err() {
+                        eprintln!("luna: support log not written: {reason}");
+                    }
+                }
+                continue;
+            }
             _ => continue,
         };
         if out.send(event).is_err() {
