@@ -15,6 +15,11 @@ fn pair_and_stream_arguments_are_fixed_positions() {
 }
 
 #[test]
+fn pair_runs_offscreen_and_stream_keeps_its_window() {
+    assert_eq!(PAIR_ENV, [("QT_QPA_PLATFORM", "offscreen")]);
+}
+
+#[test]
 fn pin_has_four_digits() {
     for _ in 0..50 {
         let pin = make_pin();

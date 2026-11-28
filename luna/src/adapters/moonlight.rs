@@ -239,6 +239,7 @@ fn pair(
     } else {
         let spawned = Command::new(&settings.bin)
             .args(pair_args(address, &pin))
+            .envs(PAIR_ENV)
             .stdin(Stdio::null())
             .stdout(moonlight_log())
             .stderr(moonlight_log())
@@ -321,6 +322,10 @@ pub fn quit_args(address: &str) -> [&str; 2] {
 pub fn pair_args<'a>(address: &'a str, pin: &'a str) -> [&'a str; 4] {
     ["pair", address, "--pin", pin]
 }
+
+/// Environment of `moonlight pair` only: Qt runs with no display, so Moonlight opens no window over Luna's PIN
+/// screen (the PIN screen is the only one). The stream keeps its window.
+pub const PAIR_ENV: [(&str, &str); 1] = [("QT_QPA_PLATFORM", "offscreen")];
 
 /// Arguments of `moonlight stream`: the app by name.
 pub fn stream_args<'a>(address: &'a str, app: &'a str) -> [&'a str; 3] {

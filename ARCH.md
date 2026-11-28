@@ -136,7 +136,7 @@ Not applicable: Luna does not use tmux. The session is `moon-session` on openbox
   Network screen the same way: details of the connection in use, Configure IP (automatic, manual IP, manual DNS), and
   Test connection; the IP change is saved to the profile and the connection is activated again.
 - Pair: Accept on an unpaired host opens the PIN screen. The owner makes a 4-digit PIN and runs `moonlight pair <host>
-  --pin N`; the Moonlight window opens over Luna. When it exits, `srvcert` is read again: paired (ConfigDirty) or failed. While it waits, B asks "Cancel pairing?": A kills
+  --pin N` with `QT_QPA_PLATFORM=offscreen` (`PAIR_ENV`, item 44): no Moonlight window opens, so the PIN screen is the only one. When it exits, `srvcert` is read again: paired (ConfigDirty) or failed. While it waits, B asks "Cancel pairing?": A kills
   that `moonlight pair` child only and returns to Home (no result); B keeps waiting. After `pair_timeout_s` (config, default
   120 s, counted from the spawn) the child is killed and the screen says the PC did not respond. Other requests that arrive
   meanwhile are kept in the owner's queue and served after the pairing.
