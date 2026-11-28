@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
 
-// "Add host by IP": the last card of the host row on Home. Accept opens the virtual keyboard.
+// "Add host": the last card of the host row on Home. Accept opens the virtual keyboard.
 export component AddHostCard inherits Rectangle {
     in property <bool> focused;
     width: 260px * Theme.scale;
@@ -19,7 +19,7 @@ export component AddHostCard inherits Rectangle {
             font-family: Theme.font;
         }
         Text {
-            text: @tr("Add host by IP");
+            text: @tr("Add host");
             color: Theme.moon;
             font-size: 20px * Theme.scale;
             font-family: Theme.font;

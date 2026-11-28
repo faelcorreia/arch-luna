@@ -101,8 +101,8 @@ msgstr "A: sim, B: não"
 msgid "The PC did not respond."
 msgstr "O PC não respondeu."
 
-msgid "Add host by IP"
-msgstr "Adicionar host por IP"
+msgid "Add host"
+msgstr "Adicionar host"
 
 msgid "IP or name"
 msgstr "IP ou nome"

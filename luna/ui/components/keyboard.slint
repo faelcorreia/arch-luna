@@ -3,7 +3,7 @@ import { KeyItem } from "../types.slint";
 
 // Virtual keyboard, shared by every text field (the host address now; Wi-Fi password, IP/DNS and the vault
 // password later). The core holds the text, the layer and the key in focus; this only draws them.
-// purpose: 0 add host by IP, 1 hidden Wi-Fi network name, 2 Wi-Fi password, 3 IP address, 4 prefix, 5 gateway,
+// purpose: 0 add host, 1 hidden Wi-Fi network name, 2 Wi-Fi password, 3 IP address, 4 prefix, 5 gateway,
 // 6 DNS 1, 7 DNS 2 (the Network forms), 8 the saved settings' password, 9 a new password, 10 the new password again,
 // 11 the current password to save with (the vault). mode: 0 text, 1 password, 2 IP or name. kind (KeyItem.kind): 0 character, 1 space,
 // 2 abc, 3 123, 4 accents, 5 show/hide, 6 delete, 7 cancel, 8 OK (Core::KeyKind::code). Grid: 20 columns.
@@ -28,7 +28,7 @@ export component Keyboard inherits Rectangle {
         spacing: 16px * Theme.scale;
 
         Text {
-            text: purpose == 0 ? @tr("Add host by IP") : purpose == 1 ? @tr("Wi-Fi network name") : purpose == 2 ? @tr("Wi-Fi password")
+            text: purpose == 0 ? @tr("Add host") : purpose == 1 ? @tr("Wi-Fi network name") : purpose == 2 ? @tr("Wi-Fi password")
                 : purpose == 3 ? @tr("IP address") : purpose == 4 ? @tr("Prefix (bits)") : purpose == 5 ? @tr("Gateway")
                 : purpose == 6 ? @tr("DNS 1") : purpose == 7 ? @tr("DNS 2") : purpose == 8 ? @tr("Enter the password to open your saved settings")
                 : purpose == 9 ? @tr("New password") : purpose == 10 ? @tr("Repeat the password") : @tr("Password to save with");
