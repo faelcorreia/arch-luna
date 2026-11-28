@@ -148,13 +148,13 @@ changing it means changing the build.
 ### Memory (RAM)
 
 - **PXE:** the network image is copied to RAM, so the laptop needs **at least 4 GB** (the image is about
-  1.5 GB, see [PXE](#pxe-moonlight-over-the-network)).
+  1.3 GB, see [PXE](#pxe-moonlight-over-the-network)).
 - **USB stick:** the system runs from the stick. Whether it is copied to RAM is not verified (see
   [Known limits](#known-limits)).
 - **Per resolution:** Moonlight publishes no RAM figures, so there is no official number to check against.
   Our estimate, not yet measured on real hardware: **4 GB minimum, 8 GB recommended** for 1080p and 1440p,
   and **8 GB** for 4K (video decode buffers grow with resolution, and the image itself is about 1.9 GB for
-  the `fast` build and about 1.6 GB for the final build). Integrated GPUs take their video memory from this RAM.
+  the `fast` build and about 1.4 GB for the final build). Integrated GPUs take their video memory from this RAM.
 
 ## Controls
 
@@ -228,7 +228,7 @@ configuration in PXE.
 
 - **proxyDHCP** (dnsmasq): does not replace the router's DHCP; it only answers PXE with "boot from here".
 - **TFTP** serves iPXE (`ipxe.efi` for UEFI, `undionly.kpxe` for BIOS).
-- **iPXE → HTTP** (nginx) downloads the boot script, kernel, initramfs and `airootfs.erofs` (about 1.5 GB, copied to RAM).
+- **iPXE → HTTP** (nginx) downloads the boot script, kernel, initramfs and `airootfs.erofs` (about 1.3 GB, copied to RAM).
 - Everything runs in a single container ([`server/`](server/)) on the host network, which discovers the interface IP
   at startup. The PC's IP is DHCP: if it changes, `docker compose restart`.
 - Default interface `enp8s0` (cable, network 192.168.100.x). Another one: `PXE_IFACE=<if> docker compose up -d`.
