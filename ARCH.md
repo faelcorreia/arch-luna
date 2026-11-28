@@ -2,7 +2,7 @@
 
 Architecture of Luna, the interface that runs in place of plain Moonlight on Arch Luna (`luna/`). Follows
 `harness/arch-format.md`. The brake is `tests/test_architecture.py`. Where code and this document disagree, this
-document defines what applies.
+document defines what applies. The security decisions, the reasons and the known gaps are in [SECURITY.md](SECURITY.md).
 
 ## Layers
 

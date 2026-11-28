@@ -298,6 +298,10 @@ Some things work in the test setup but are only confirmed on real hardware:
 - **Bitrate:** the shipped 150 Mbps at 4K 60 fps is above what most Wi-Fi links carry. Luna does not choose a bitrate from the link yet.
 - **RAM:** not measured per resolution (see [Memory](#memory-ram)).
 
+## Security
+
+Security decisions, the threat model and known gaps are in [SECURITY.md](SECURITY.md).
+
 ## License
 
 - **Arch Luna and Luna** (the code in this repository): MIT, see [LICENSE](LICENSE) and `luna/Cargo.toml`.
