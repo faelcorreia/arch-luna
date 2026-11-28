@@ -1,0 +1,62 @@
+# Arch Luna splash (item 34). Colours: the logo and luna/ui/theme.slint (background-top, background-base, steel,
+# glow, moon). The logo sits in the middle; the bar and the percentage appear only when the copy to RAM reports
+# progress (plymouth system-update, sent by the pv of iso/build.sh), so with no copy the screen is the logo alone.
+
+Window.SetBackgroundTopColor(0.004, 0.016, 0.031);
+Window.SetBackgroundBottomColor(0.024, 0.106, 0.192);
+
+screen_w = Window.GetWidth();
+screen_h = Window.GetHeight();
+
+logo_src = Image("logo.png");
+logo_w = Math.Int(screen_w * 0.34);
+logo_h = Math.Int(logo_src.GetHeight() * logo_w / logo_src.GetWidth());
+logo_sprite = Sprite(logo_src.Scale(logo_w, logo_h));
+logo_x = Math.Int((screen_w - logo_w) / 2);
+logo_y = Math.Int((screen_h - logo_h) / 2 - screen_h * 0.04);
+logo_sprite.SetPosition(logo_x, logo_y, 10);
+
+bar_w = Math.Int(logo_w * 0.8);
+bar_h = Math.Int(screen_h * 0.006);
+if (bar_h < 3) {
+    bar_h = 3;
+}
+bar_x = Math.Int((screen_w - bar_w) / 2);
+bar_y = logo_y + logo_h + Math.Int(screen_h * 0.05);
+
+track_sprite = Sprite(Image("track.png").Scale(bar_w, bar_h));
+track_sprite.SetPosition(bar_x, bar_y, 11);
+track_sprite.SetOpacity(0);
+
+fill_src = Image("fill.png");
+fill_sprite = Sprite();
+fill_sprite.SetPosition(bar_x, bar_y, 12);
+
+label_sprite = Sprite();
+label_sprite.SetPosition(0, bar_y + bar_h + Math.Int(screen_h * 0.012), 13);
+
+progress = -1;
+shown = -1;
+
+fun update_progress(p) {
+    progress = p;
+}
+
+fun refresh_callback() {
+    if (progress >= 0) {
+        if (shown != progress) {
+            shown = progress;
+            track_sprite.SetOpacity(1);
+            fill_w = Math.Int(bar_w * progress / 100);
+            if (fill_w > 0) {
+                fill_sprite.SetImage(fill_src.Scale(fill_w, bar_h));
+            }
+            label = Image.Text(progress + "%", 0.902, 0.953, 0.980);
+            label_sprite.SetImage(label);
+            label_sprite.SetX(Math.Int((screen_w - label.GetWidth()) / 2));
+        }
+    }
+}
+
+Plymouth.SetSystemUpdateFunction(update_progress);
+Plymouth.SetRefreshFunction(refresh_callback);

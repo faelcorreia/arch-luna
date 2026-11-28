@@ -60,6 +60,7 @@ nvidia-utils
 libva-nvidia-driver
 libva-utils
 pciutils
+plymouth
 PK
 sort -u packages.x86_64 -o packages.x86_64
 sed -i "/^arch-install-scripts$/d" packages.x86_64
@@ -158,11 +159,13 @@ while :; do
   [ "$fast" -ge 5 ] && break
   sleep 1
 done
-# Gives up: the message goes to a marker file and the session ends. xinit then closes X, and root's .bash_profile
-# sees the marker and stays on tty1 in text mode (showing it) instead of starting X again.
+# Gives up: the support log goes to the boot stick's luna-logs/ (item 41: `luna --save-log` finds the stick like the
+# vault does; with no stick it writes nothing). Then the message goes to a marker file and the session ends. xinit then
+# closes X, and root's .bash_profile sees the marker and stays on tty1 in text mode (showing it) instead of starting X again.
+luna --save-log "luna did not stay up: exited 5 times in a row, each within 10 seconds" >/dev/null 2>&1
 printf '%s\n' "" "Luna did not stay up: it exited 5 times in a row, each time within 10 seconds." \
   "Last lines of $LOG:" "$(tail -n 25 "$LOG")" "" \
-  "The full log is $LOG (cleared at reboot). To keep it, copy it to a USB stick." \
+  "The full log is $LOG (cleared at reboot). A copy is in luna-logs/ on the boot stick when there is one." \
   "Type 'rm /tmp/luna-failed; exit' to try again, or reboot." > /tmp/luna-failed
 exit 1
 EOF
@@ -227,16 +230,19 @@ esac
 EOF
 chmod +x $A/usr/local/bin/moon-display $A/usr/local/bin/moon-session $A/usr/local/bin/moon-usb
 cat > $A/root/.bash_profile <<'BP'
-# After Luna crashed at start 5 times (moon-session writes /tmp/luna-failed), tty1 stays in text mode with the reason.
+# tty1: Plymouth holds the screen (logo and copy bar) until here. --retain-splash keeps its last frame, so the TTY does
+# not flash. After Luna crashed at start 5 times (moon-session writes /tmp/luna-failed), tty1 stays in text mode with the reason.
 if [ "$(tty)" = "/dev/tty1" ]; then
+  plymouth quit --retain-splash 2>/dev/null
   if [ -e /tmp/luna-failed ]; then clear; cat /tmp/luna-failed; else exec startx /usr/local/bin/moon-session -- vt1 -keeptty -nolisten tcp; fi
 fi
 BP
 # silent boot: the kernel and systemd messages stay off the screen (the session starts on tty1). Only the boot
 # entries that load the archiso kernel (grub, syslinux, systemd-boot) get the options; a line already having them is kept.
+# splash: Plymouth's logo (item 34); removing it in the boot menu gives the plain archiso messages back.
 for f in grub/*.cfg syslinux/*.cfg efiboot/loader/entries/*.conf; do
   [ -f "$f" ] || continue
-  sed -i -E '/^[[:space:]]*(linux|linuxefi|APPEND|options)[[:space:]].*archisobasedir/{/loglevel=3/!s/$/ quiet loglevel=3/}' "$f"
+  sed -i -E '/^[[:space:]]*(linux|linuxefi|APPEND|options)[[:space:]].*archisobasedir/{/loglevel=3/!s/$/ quiet splash loglevel=3/}' "$f"
 done
 sed -i "s|^file_permissions=(|file_permissions=(\n  [\"/usr/local/bin/luna\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-session\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-display\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-usb\"]=\"0:0:755\"|" profiledef.sh
 [ "${FAST:-0}" = 1 ] && sed -i "s/^airootfs_image_tool_options=.*/airootfs_image_tool_options=('-zlz4')/" profiledef.sh
@@ -261,7 +267,50 @@ run_hook() {
     udevadm settle --timeout=10
 }
 HK
-for f in $A/etc/mkinitcpio.conf.d/*.conf; do sed -i "s/^HOOKS=.*/HOOKS=(base udev modconf archiso archiso_wait_net archiso_pxe_common archiso_pxe_http block filesystems)/" $f; done
+# Plymouth splash (item 34): the logo from luna/ui/theme.slint's colours, the bar while the copy to RAM runs.
+# The archiso hook calls pv for that copy; the initramfs pv is a dd copy that tells Plymouth the percentage.
+mkdir -p $A/etc/initcpio/luna $A/usr/share/plymouth/themes/luna $A/etc/plymouth $A/etc/systemd/system/plymouth-quit.service.d
+cp /assets/plymouth/luna/* $A/usr/share/plymouth/themes/luna/
+printf '[Daemon]\nTheme=luna\n' > $A/etc/plymouth/plymouthd.conf
+cat > $A/etc/initcpio/luna/pv <<'PV'
+#!/bin/sh
+# pv SRC -o DST: archiso's copy to RAM (the initramfs has no real pv). Copies in 16 MiB blocks with dd and tells
+# Plymouth the percentage (plymouth system-update), so the splash shows the bar. Without Plymouth the copy is the same.
+src=$1
+dst=$3
+size=$(stat -c %s "$src") || exit 1
+block=16777216
+off=0
+while [ "$off" -lt "$size" ]; do
+    n=$((off / block))
+    dd if="$src" of="$dst" bs=$block skip=$n seek=$n count=1 conv=notrunc 2>/dev/null || exit 1
+    off=$((off + block))
+    pct=$((off * 100 / size))
+    [ "$pct" -gt 100 ] && pct=100
+    plymouth system-update --progress=$pct >/dev/null 2>&1
+done
+exit 0
+PV
+chmod 755 $A/etc/initcpio/luna/pv
+cat > $A/etc/initcpio/install/archiso_progress <<'HK'
+build() {
+    add_file /etc/initcpio/luna/pv /usr/bin/pv 755
+    add_binary dd
+    add_binary stat
+}
+help() { echo "pv for archiso's copy to RAM: a dd copy that feeds the Plymouth bar (item 34)."; }
+HK
+# Luna's splash stays up until its session starts on tty1 (the bash_profile quits it). Plymouth's own quit at
+# multi-user is off, and getty does not wait for it any more (getty waits for plymouth-quit-wait by default).
+printf '[Service]\nExecStart=\nExecStart=/usr/bin/true\n' > $A/etc/systemd/system/plymouth-quit.service.d/luna.conf
+mkdir -p $A/etc/systemd/system/getty@tty1.service.d
+printf '[Unit]\nAfter=\nAfter=systemd-user-sessions.service getty-pre.target\n' > $A/etc/systemd/system/getty@tty1.service.d/plymouth.conf
+# plymouth-quit-wait holds until the quit above, which never comes: it only waits for nothing now (no start job).
+mkdir -p $A/etc/systemd/system/plymouth-quit-wait.service.d
+printf '[Service]\nExecStart=\nExecStart=/usr/bin/true\n' > $A/etc/systemd/system/plymouth-quit-wait.service.d/luna.conf
+for f in $A/etc/mkinitcpio.conf.d/*.conf; do sed -i "s/^HOOKS=.*/HOOKS=(base udev plymouth modconf archiso archiso_progress archiso_wait_net archiso_pxe_common archiso_pxe_http block filesystems)/" $f; done
+# Plymouth's splash needs a DRM/framebuffer driver in the initramfs for the VM's -vga std (bochs) to draw the logo.
+for f in $A/etc/mkinitcpio.conf.d/*.conf; do printf 'MODULES+=(bochs)\n' >> $f; done
 grep -h HOOKS $A/etc/mkinitcpio.conf.d/*.conf
 # Luna: built from /luna (read-only mount); target and cargo cache are outside /work, so an unchanged luna/ does not recompile
 (cd /luna && cargo build --release --locked)

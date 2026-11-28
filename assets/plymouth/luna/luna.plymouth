@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Arch Luna
+Description=Arch Luna logo on the Luna background, with a thin progress bar while the system copies itself to RAM.
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/luna
+ScriptFile=/usr/share/plymouth/themes/luna/luna.script
