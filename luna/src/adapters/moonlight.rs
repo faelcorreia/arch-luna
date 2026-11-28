@@ -1,17 +1,18 @@
 //! Owner of Moonlight: hosts from `Moonlight.conf`, mDNS discovery, online check (`serverinfo`),
-//! `moonlight list` for the apps, `moonlight pair --pin` and `moonlight stream`. One thread runs the jobs in
+//! `moonlight pair --pin` and `moonlight stream` (the apps are asked by `applist.rs`, item 43). One thread runs the
+//! jobs in
 //! order, so only one `moonlight` process runs at a time (the queue; a stream holds it until it exits). Replies
 //! are `Event`s; the core applies them. Pure parsing is in `moonlight/parse.rs`.
 
-mod list;
 mod pair_wait;
 pub(crate) mod parse;
 mod stream_wait;
 
-use crate::core::{App, AppsError, Event, Request};
+use crate::core::{Event, Request};
 use pair_wait::{wait_pair, PairWait};
 use stream_wait::wait_stream;
 use mdns_sd::{Receiver as MdnsReceiver, ServiceDaemon, ServiceEvent};
+use crate::adapters::applist;
 use parse::{parse_conf, status_is_ok, ConfHost};
 use std::collections::{BTreeMap, VecDeque};
 use std::fs::{self, File, OpenOptions};
@@ -21,7 +22,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::thread;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// GameStream service announced by Sunshine and GeForce Experience.
 pub const SERVICE_TYPE: &str = "_nvstream._tcp.local.";
@@ -30,11 +31,11 @@ pub const SERVER_PORT: u16 = 47989;
 const ONLINE_TIMEOUT: Duration = Duration::from_millis(800);
 /// Hosts are re-read this often while Luna is idle in the queue.
 const REFRESH_EVERY: Duration = Duration::from_secs(10);
-/// Output of the Moonlight processes (pair, stream, list's stderr and exit code) goes here, appended.
+/// Output of the Moonlight processes (pair, stream, quit) goes here, appended.
 pub const MOONLIGHT_LOG: &str = "/tmp/moonlight.log";
 
 /// From `[config]`: the Moonlight command, the `Moonlight.conf` path (`None` without HOME), how long a pairing
-/// may run (`pair_timeout_s`) and how long a list of apps may run (`list_timeout_s`).
+/// may run (`pair_timeout_s`) and how long the apps request may run (`list_timeout_s`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Settings {
     pub bin: String,
@@ -70,7 +71,7 @@ fn run(settings: Settings, jobs: Receiver<Request>, out: Sender<Event>) {
                 true
             }
             Ok(Request::ListApps { address }) => {
-                let result = list_apps(&settings.bin, &address, settings.list_timeout, Path::new(MOONLIGHT_LOG));
+                let result = applist::fetch(settings.conf.as_deref(), &address, settings.list_timeout);
                 out.send(Event::Apps { address, result }).is_ok()
             }
             Ok(Request::Pair { address }) => match pair(&settings, &address, &out, &jobs, &mut waiting) {
@@ -213,43 +214,6 @@ pub fn serverinfo_ok(address: &str) -> bool {
     let mut head = [0u8; 64];
     let n = stream.read(&mut head).unwrap_or(0);
     status_is_ok(&head[..n])
-}
-
-/// `moonlight list <address> --csv`. Exit 255 means not paired or unreachable. The list may run for `timeout`: past
-/// it, the process is killed and the answer is `TimedOut`. Its stderr and exit code are appended to `log`, and the
-/// duration goes to stderr (the Luna log).
-fn list_apps(bin: &str, address: &str, timeout: Duration, log: &Path) -> Result<Vec<App>, AppsError> {
-    if address.starts_with('-') {
-        return Err(AppsError::Failed); // never let an address be read as an option
-    }
-    let started = Instant::now();
-    let result = match spawn_list(bin, address) {
-        Some(child) => list::run_list(child, address, timeout, log),
-        None => Err(AppsError::Failed),
-    };
-    let outcome = match &result {
-        Ok(apps) => format!("{} apps", apps.len()),
-        Err(e) => format!("{e:?}"),
-    };
-    eprintln!("luna: moonlight list {address}: {outcome} in {} ms", started.elapsed().as_millis());
-    result
-}
-
-/// Spawns `moonlight list <address> --csv` with its pipes. A child that cannot start is logged and gives `None`.
-fn spawn_list(bin: &str, address: &str) -> Option<Child> {
-    let spawned = Command::new(bin)
-        .args(["list", address, "--csv"])
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn();
-    match spawned {
-        Ok(child) => Some(child),
-        Err(e) => {
-            eprintln!("luna: moonlight {bin}: {e}");
-            None
-        }
-    }
 }
 
 /// How a pairing ended. `Ended`: the process exited (its exit code is not used) or timed out; the hosts are read

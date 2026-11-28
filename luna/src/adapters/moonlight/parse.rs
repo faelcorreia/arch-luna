@@ -1,8 +1,7 @@
-//! Pure parsing of what the Moonlight owner reads: `Moonlight.conf` (the QSettings hosts), the CSV of
-//! `moonlight list --csv`, and the `serverinfo` status line. No I/O here: the owner in `adapters/moonlight.rs`
+//! Pure parsing of what the Moonlight owner reads: `Moonlight.conf` (the QSettings hosts) and the `serverinfo`
+//! status line. No I/O here: the owner in `adapters/moonlight.rs`
 //! reads the bytes and passes them in.
 
-use crate::core::App;
 use std::collections::BTreeMap;
 
 /// A host as written in `Moonlight.conf`. `paired` is `srvcert` present (QSettings array `hosts`).
@@ -70,50 +69,6 @@ pub fn status_is_ok(head: &[u8]) -> bool {
     head.starts_with(b"HTTP/1.") && head.split(|b| *b == b' ').nth(1) == Some(b"200".as_slice())
 }
 
-/// Rows `name,id,...`; rows whose second field is not a number (a header) are skipped.
-pub fn parse_apps_csv(text: &str) -> Vec<App> {
-    text.lines()
-        .filter_map(|line| {
-            let fields = split_csv_line(line.trim_end_matches('\r'));
-            if fields.len() < 2 {
-                return None;
-            }
-            let id = fields[1].trim().parse::<u32>().ok()?;
-            let name = fields[0].trim().to_string();
-            if name.is_empty() {
-                return None;
-            }
-            Some(App { id, name })
-        })
-        .collect()
-}
-
-/// One CSV line: commas split fields, `"..."` quotes a field, and `""` inside quotes is one quote.
-pub fn split_csv_line(line: &str) -> Vec<String> {
-    let mut fields = Vec::new();
-    let mut cur = String::new();
-    let mut quoted = false;
-    let mut chars = line.chars().peekable();
-    while let Some(c) = chars.next() {
-        match (quoted, c) {
-            (true, '"') => {
-                if chars.peek() == Some(&'"') {
-                    chars.next();
-                    cur.push('"');
-                } else {
-                    quoted = false;
-                }
-            }
-            (true, c) => cur.push(c),
-            (false, '"') => quoted = true,
-            (false, ',') => fields.push(std::mem::take(&mut cur)),
-            (false, c) => cur.push(c),
-        }
-    }
-    fields.push(cur);
-    fields
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -155,23 +110,6 @@ size=3
     fn conf_without_hosts_is_empty() {
         assert!(parse_conf("[General]\nversion=1\n").is_empty());
         assert!(parse_conf("").is_empty());
-    }
-
-    #[test]
-    fn csv_handles_quotes_and_escaped_quotes() {
-        assert_eq!(split_csv_line("Desktop,1"), vec!["Desktop", "1"]);
-        assert_eq!(split_csv_line("\"Steam, Big Picture\",2"), vec!["Steam, Big Picture", "2"]);
-        assert_eq!(split_csv_line("\"Doom \"\"Eternal\"\"\",3"), vec!["Doom \"Eternal\"", "3"]);
-        assert_eq!(split_csv_line("a,,b"), vec!["a", "", "b"]);
-    }
-
-    #[test]
-    fn apps_csv_skips_headers_and_blank_lines() {
-        let text = "Name,ID\r\nDesktop,1\r\n\r\n\"Steam, Big Picture\",2\n";
-        let apps = parse_apps_csv(text);
-        assert_eq!(apps.len(), 2);
-        assert_eq!((apps[0].name.as_str(), apps[0].id), ("Desktop", 1));
-        assert_eq!((apps[1].name.as_str(), apps[1].id), ("Steam, Big Picture", 2));
     }
 
     #[test]

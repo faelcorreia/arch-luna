@@ -16,9 +16,8 @@ overlay_hold_ms = 2000
 # Seconds `moonlight pair` may run before Luna kills it and shows "The PC did not respond." (slice 33).
 pair_timeout_s = 120
 
-# Seconds `moonlight list` (the apps of a host) may run before Luna kills it and shows "The host did not answer.".
-# It is above the 30 s that Moonlight itself waits for the apps (item 37).
-list_timeout_s = 45
+# Seconds the apps request of a host (`/applist` over HTTPS, item 43) may run before Luna shows "The host did not answer.".
+list_timeout_s = 10
 
 # Seconds without a network connection at boot before the Wi-Fi screen opens (item 12). It can be skipped (B) and
 # then Home opens. 0 turns the boot screen off (the Wi-Fi screen stays in Settings).

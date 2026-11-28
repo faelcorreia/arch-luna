@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root status_code="200">
+  <App>
+    <IsHdrSupported>0</IsHdrSupported>
+    <AppTitle>Desktop</AppTitle>
+    <ID>881448767</ID>
+  </App>
+  <App>
+    <IsHdrSupported>0</IsHdrSupported>
+    <AppTitle>Tom &amp; Jerry &lt;Deluxe&gt;</AppTitle>
+    <ID>1093255277</ID>
+  </App>
+  <App>
+    <AppTitle/>
+    <ID>7</ID>
+  </App>
+</root>

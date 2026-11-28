@@ -1,75 +1,11 @@
 use super::*;
 
-use std::path::PathBuf;
-use std::time::{Duration, Instant};
 
 #[test]
 fn unreachable_or_bad_addresses_are_offline() {
     assert!(!serverinfo_ok(""));
     assert!(!serverinfo_ok("-x"));
     assert!(!serverinfo_ok("127.0.0.1:1x"), "a broken address does not panic");
-}
-
-/// A fake `moonlight` in its own directory: a shell script with `body`, executable.
-fn fake_moonlight(name: &str, body: &str) -> (PathBuf, PathBuf) {
-    use std::os::unix::fs::PermissionsExt;
-    let dir = std::env::temp_dir().join(format!("luna-list-{}-{name}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).unwrap();
-    let bin = dir.join("moonlight");
-    fs::write(&bin, format!("#!/bin/sh\n{body}\n")).unwrap();
-    fs::set_permissions(&bin, fs::Permissions::from_mode(0o755)).unwrap();
-    let log = dir.join("moonlight.log");
-    (bin, log)
-}
-
-#[test]
-fn list_of_a_missing_binary_is_a_failure() {
-    let log = std::env::temp_dir().join(format!("luna-list-missing-{}.log", std::process::id()));
-    assert_eq!(list_apps("/nonexistent/moonlight", "10.0.0.1", Duration::from_secs(5), &log), Err(AppsError::Failed));
-}
-
-/// A list that sleeps forever is killed at the limit: the answer is `TimedOut`, the log says so, and the owner is
-/// not held for longer than the limit (`exec` makes the sleep the child itself, so the kill reaches it).
-#[test]
-fn a_list_past_its_limit_is_killed_and_reported_as_no_answer() {
-    let (bin, log) = fake_moonlight("sleeps", "exec sleep 1000");
-    let started = Instant::now();
-    let result = list_apps(bin.to_str().unwrap(), "10.0.0.1", Duration::from_millis(400), &log);
-    assert_eq!(result, Err(AppsError::TimedOut));
-    assert!(started.elapsed() < Duration::from_secs(10), "{:?}", started.elapsed());
-    let text = fs::read_to_string(&log).unwrap();
-    assert!(text.contains("moonlight list 10.0.0.1: no answer in 0 s, killed"), "{text}");
-}
-
-/// A list that exits 255 is `Unreachable`; its stderr and exit code go to the log.
-#[test]
-fn a_list_that_exits_255_is_unreachable_and_its_stderr_is_logged() {
-    let (bin, log) = fake_moonlight("refused", "echo 'connection refused' >&2\nexit 255");
-    let result = list_apps(bin.to_str().unwrap(), "10.0.0.1", Duration::from_secs(5), &log);
-    assert_eq!(result, Err(AppsError::Unreachable));
-    let text = fs::read_to_string(&log).unwrap();
-    assert!(text.contains("moonlight list 10.0.0.1: exit 255"), "{text}");
-    assert!(text.contains("connection refused"), "{text}");
-}
-
-/// A list that exits 0 gives its apps from the CSV on stdout.
-#[test]
-fn a_list_that_succeeds_gives_its_apps() {
-    let (bin, log) = fake_moonlight("apps", "printf 'Desktop,1\\nSteam,2\\n'");
-    let apps = list_apps(bin.to_str().unwrap(), "10.0.0.1", Duration::from_secs(5), &log).unwrap();
-    assert_eq!(apps.iter().map(|a| a.name.as_str()).collect::<Vec<_>>(), ["Desktop", "Steam"]);
-}
-
-/// A child of the list that inherits stdout and outlives it does not hold the owner: the list is given up after
-/// the short grace, not after the whole run of that child (5 s here).
-#[test]
-fn a_grandchild_that_keeps_the_output_open_does_not_block_the_owner() {
-    let (bin, log) = fake_moonlight("grandchild", "(sleep 5) &\nprintf 'Desktop,1\\n'\nexit 0");
-    let started = Instant::now();
-    let result = list_apps(bin.to_str().unwrap(), "10.0.0.1", Duration::from_secs(30), &log);
-    assert_eq!(result, Err(AppsError::Failed));
-    assert!(started.elapsed() < Duration::from_secs(4), "{:?}", started.elapsed());
 }
 
 #[test]

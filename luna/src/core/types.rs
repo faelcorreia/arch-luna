@@ -88,7 +88,7 @@ pub struct Host {
     pub online: bool,
 }
 
-/// An app listed by `moonlight list`.
+/// An app listed by the apps request (`applist`, item 43).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct App {
     #[allow(dead_code)] // listed by id; the stream launches by name (`moonlight stream <host> "<app>"`)
@@ -99,9 +99,9 @@ pub struct App {
 /// Why the apps of a host could not be listed. The text is translated in the `.slint` files.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AppsError {
-    /// Exit 255 from `moonlight list`: not paired, or the host did not answer.
+    /// Not paired (no identity or no `srvcert`), the connection failed, the server refused the certificate, or 401.
     Unreachable,
-    /// `moonlight list` ran past `list_timeout_s` and was killed: the host did not answer.
+    /// The apps request ran past `list_timeout_s`: the host did not answer.
     TimedOut,
     Failed,
 }

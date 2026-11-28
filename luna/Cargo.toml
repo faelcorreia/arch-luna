@@ -21,6 +21,8 @@ sha2 = "0.10"
 tar = "0.4"
 zeroize = "1"
 getrandom = "0.3"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+quick-xml = "0.41"
 
 [build-dependencies]
 slint-build = "1.19"
@@ -45,3 +47,7 @@ opt-level = 3
 # The PBKDF2 loop is generic, so it is compiled in this crate with its opt level: the crate is optimised in dev builds.
 [profile.dev.package.luna]
 opt-level = 2
+
+[dev-dependencies]
+# Makes the self-signed certificates of the apps request tests (adapters/applist/tests.rs), in Rust, without openssl.
+rcgen = { version = "0.14", default-features = false, features = ["ring", "pem"] }
