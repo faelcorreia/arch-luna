@@ -153,7 +153,7 @@ changing it means changing the build.
   [Known limits](#known-limits)).
 - **Per resolution:** Moonlight publishes no RAM figures, so there is no official number to check against.
   Our estimate, not yet measured on real hardware: **4 GB minimum, 8 GB recommended** for 1080p and 1440p,
-  and **8 GB** for 4K (video decode buffers grow with resolution, and the image itself is about 2.4 GB for
+  and **8 GB** for 4K (video decode buffers grow with resolution, and the image itself is about 1.9 GB for
   the `fast` build and about 1.6 GB for the final build). Integrated GPUs take their video memory from this RAM.
 
 ## Controls

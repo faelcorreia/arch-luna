@@ -5,6 +5,40 @@ rm -f /out/*.iso; rm -rf /work/* 2>/dev/null; pacman -Syu --noconfirm archiso gr
   rust pkgconf gcc fontconfig freetype2 libxkbcommon libxkbcommon-x11 libxcb libx11 libxcursor libxrandr libxi systemd
 cp -r /usr/share/archiso/configs/baseline /profile
 cd /profile
+# item 49: pacstrap skips these files (the image never uses them): headers, static libs, pkg-config and cmake, docs,
+# locales except pt_BR, pt and en, and NVIDIA parts with no use here (OptiX, DLSS/NGX, Vulkan SC, OpenCL, encode,
+# FBC, optical flow, cudadebugger). pacman takes the last matching pattern, and '!' brings a path back.
+# Kept: GL/EGL/Vulkan, cuda, nvcuvid, nvvm, tileiras, ptxjitcompiler, gpucomp, GSP firmware, qt6 and i18n data.
+cat > /tmp/noextract.conf <<'NE'
+NoExtract = usr/include/*
+NoExtract = usr/lib/*.a
+NoExtract = usr/lib/cmake/*
+NoExtract = usr/lib/pkgconfig/*
+NoExtract = usr/share/man/*
+NoExtract = usr/share/doc/*
+NoExtract = usr/share/info/*
+NoExtract = usr/share/gtk-doc/*
+NoExtract = usr/share/locale/*
+NoExtract = !usr/share/locale/pt_BR/*
+NoExtract = !usr/share/locale/pt/*
+NoExtract = !usr/share/locale/en*
+NoExtract = !usr/share/locale/locale.alias
+NoExtract = usr/lib/libnvoptix*
+NoExtract = usr/share/nvidia/nvoptix.bin
+NoExtract = usr/lib/libnvidia-rtcore*
+NoExtract = usr/lib/libnvidia-ngx*
+NoExtract = usr/lib/nvidia/wine/*
+NoExtract = usr/lib/libcudadebugger*
+NoExtract = usr/lib/libnvidia-vksc*
+NoExtract = usr/share/vulkansc/*
+NoExtract = usr/lib/libnvidia-opencl*
+NoExtract = usr/share/OpenCL/*
+NoExtract = usr/lib/libnvidia-encode*
+NoExtract = usr/lib/libnvidia-fbc*
+NoExtract = usr/lib/libnvidia-opticalflow*
+NE
+sed -i '/^\[options\]/r /tmp/noextract.conf' pacman.conf
+grep -q '^NoExtract = usr/include/\*$' pacman.conf || { echo "ERROR: NoExtract not added to /profile/pacman.conf ([options] missing?)" >&2; exit 1; }
 cat >> packages.x86_64 <<PK
 linux-firmware-intel
 linux-firmware-realtek
