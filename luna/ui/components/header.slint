@@ -1,43 +1,52 @@
 import { Theme } from "../theme.slint";
 
-// Logo and tab bar. Tab order = Core::Tab (0 Home, 1 Settings, 2 Power off).
+// Top strip: the emblem, the network icon and the tabs, all centred on one vertical axis. The strip has the height of
+// a tab (56 px at scale 1); each item fills it, so the centre is the same for all of them.
+// Tab order = Core::Tab (0 Home, 1 Settings, 2 Power off).
 // `focus-index` is the item of the screen, or -1 when the focus is on the tab bar (the glow on the current tab).
-export component Header inherits HorizontalLayout {
+export component Header inherits Rectangle {
     in property <int> tab-index: 0;
     in property <int> focus-index: 0;
     // Network: online (wifi) or not (wifi-off, in alert red). Core::Connectivity::online.
     in property <bool> net-online: false;
-    spacing: 24px * Theme.scale;
-    Image {
-        source: @image-url("../../../assets/arch-luna-logo.png");
-        // The logo's text needs room to read: 150 px wide (the artwork's own proportion, 2768 x 1919).
-        width: 150px * Theme.scale;
-        height: 104px * Theme.scale;
-        image-fit: contain;
-    }
-    Rectangle { horizontal-stretch: 1; }
-    Image {
-        source: net-online ? @image-url("../icons/wifi.svg") : @image-url("../icons/wifi-off.svg");
-        colorize: net-online ? Theme.moon : Theme.alert;
-        width: 40px * Theme.scale;
-        height: 40px * Theme.scale;
-        image-fit: contain;
-        accessible-label: net-online ? @tr("Network connected") : @tr("No network");
-    }
-    for label[i] in [@tr("Home"), @tr("Settings"), @tr("Power off")]: Rectangle {
-        width: 180px * Theme.scale;
-        height: 56px * Theme.scale;
-        border-radius: 12px;
-        border-width: 3px;
-        border-color: (focus-index == -1 && i == tab-index) ? Theme.glow : Theme.navy;
-        background: i == tab-index ? Theme.steel : Theme.navy;
-        Text {
-            text: label;
-            color: i == tab-index ? Theme.moon : Theme.shadow;
-            font-size: 22px * Theme.scale;
-            font-family: Theme.font;
-            horizontal-alignment: center;
-            vertical-alignment: center;
+    height: 56px * Theme.scale;
+    HorizontalLayout {
+        spacing: 24px * Theme.scale;
+        Image {
+            source: @image-url("../../../assets/arch-luna-emblem.svg");
+            // The emblem has the height of the strip: 56 px at scale 1, as the tabs.
+            width: 56px * Theme.scale;
+            height: 56px * Theme.scale;
+            image-fit: contain;
+        }
+        Rectangle { horizontal-stretch: 1; }
+        VerticalLayout {
+            alignment: center;
+            width: 40px * Theme.scale;
+            Image {
+                source: net-online ? @image-url("../icons/wifi.svg") : @image-url("../icons/wifi-off.svg");
+                colorize: net-online ? Theme.moon : Theme.alert;
+                width: 40px * Theme.scale;
+                height: 40px * Theme.scale;
+                image-fit: contain;
+                accessible-label: net-online ? @tr("Network connected") : @tr("No network");
+            }
+        }
+        for label[i] in [@tr("Home"), @tr("Settings"), @tr("Power off")]: Rectangle {
+            width: 180px * Theme.scale;
+            height: 56px * Theme.scale;
+            border-radius: 12px;
+            border-width: 3px;
+            border-color: (focus-index == -1 && i == tab-index) ? Theme.glow : Theme.navy;
+            background: i == tab-index ? Theme.steel : Theme.navy;
+            Text {
+                text: label;
+                color: i == tab-index ? Theme.moon : Theme.shadow;
+                font-size: 22px * Theme.scale;
+                font-family: Theme.font;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
         }
     }
 }
