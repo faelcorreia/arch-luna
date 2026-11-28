@@ -23,6 +23,11 @@ impl Core {
     /// While the pairing screen is open it takes the controls, and so does the virtual keyboard; while a stream
     /// runs the controls belong to Moonlight.
     pub fn apply(&mut self, action: Action) -> Vec<Request> {
+        // Enter is Submit only for the virtual keyboard; with it closed it is the Accept it always was.
+        let action = match action {
+            Action::Submit if !self.keyboard_open() => Action::Accept,
+            other => other,
+        };
         let mut requests = self.apply_route(action);
         requests.extend(self.autopad_sync());
         requests

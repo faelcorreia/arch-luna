@@ -143,3 +143,11 @@ fn typing_refuses_control_characters() {
     assert!(kb.insert('ç'));
     assert_eq!(kb.text(), "ç");
 }
+
+#[test]
+fn physical_enter_confirms_like_start_and_types_nothing() {
+    let mut kb = open(Mode::Text, 10);
+    kb.apply(Action::Accept); // q
+    assert_eq!(kb.apply(Action::Submit), Some(Done::Confirm("q".to_string())));
+    assert_eq!(kb.text(), "q", "Enter does not type the key under the cursor");
+}

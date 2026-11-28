@@ -31,6 +31,9 @@ pub enum Action {
     Space,
     /// Y on the gamepad: upper case on the virtual keyboard, nothing elsewhere.
     Shift,
+    /// Enter on the physical keyboard (keypad Enter is the same key for Slint): confirms the text on the virtual
+    /// keyboard, as Start does; Accept everywhere else (`nav.rs` turns it into Accept with no keyboard up).
+    Submit,
 }
 
 impl Action {
@@ -46,6 +49,7 @@ impl Action {
             6 => Action::TabPrev,
             7 => Action::TabNext,
             8 => Action::Menu,
+            9 => Action::Submit,
             _ => return None,
         })
     }
@@ -357,6 +361,7 @@ mod tests {
     fn slint_codes_map_to_actions() {
         assert_eq!(Action::from_code(4), Some(Action::Accept));
         assert_eq!(Action::from_code(8), Some(Action::Menu));
-        assert_eq!(Action::from_code(9), None);
+        assert_eq!(Action::from_code(9), Some(Action::Submit));
+        assert_eq!(Action::from_code(10), None);
     }
 }

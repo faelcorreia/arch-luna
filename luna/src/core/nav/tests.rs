@@ -158,3 +158,21 @@ fn hosts_arriving_first_take_the_focus_from_the_tab_bar() {
     c.apply_event(Event::Hosts(vec![host]));
     assert_eq!(c.focus(), Focus::Item(0));
 }
+
+#[test]
+fn physical_enter_with_the_keyboard_open_confirms_the_text() {
+    let mut c = on_add_card();
+    c.apply(Action::Accept);
+    c.type_text("192.168.0.10");
+    let requests = c.apply(Action::Submit);
+    assert_eq!(requests, vec![Request::Pair { address: "192.168.0.10".into() }]);
+    assert!(c.keyboard().is_none(), "the keyboard closes");
+}
+
+#[test]
+fn physical_enter_with_the_keyboard_closed_is_accept() {
+    let mut c = on_add_card();
+    assert!(c.apply(Action::Submit).is_empty());
+    let kb = c.keyboard().expect("Accept on the add card opens the keyboard");
+    assert_eq!((kb.purpose(), kb.mode()), (Purpose::AddHost, Mode::Ip));
+}

@@ -156,7 +156,7 @@ export component MainWindow inherits Window {
     // Overlay during a stream (Core::overlay_menu_open, Core::overlay_focus): the menu covers the window while it is up.
     in property <bool> overlay-open: false;
     in property <int> overlay-focus: 0;
-    // Input action (0 Up, 1 Down, 2 Left, 3 Right, 4 Accept, 5 Back, 6 TabPrev, 7 TabNext, 8 Menu).
+    // Input action (0 Up, 1 Down, 2 Left, 3 Right, 4 Accept, 5 Back, 6 TabPrev, 7 TabNext, 8 Menu, 9 Submit).
     callback action(int);
     // Printable text typed on a physical keyboard.
     callback typed(string);
@@ -173,7 +173,8 @@ export component MainWindow inherits Window {
                 if (event.text == Key.DownArrow) { root.action(1); return accept; }
                 if (event.text == Key.LeftArrow) { root.action(2); return accept; }
                 if (event.text == Key.RightArrow) { root.action(3); return accept; }
-                if (event.text == Key.Return) { root.action(4); return accept; }
+                // Enter (and the keypad's, which Slint reports as Return too) is Submit: Start on the virtual keyboard.
+                if (event.text == Key.Return) { root.action(9); return accept; }
                 if (event.text == Key.Escape) { root.action(5); return accept; }
                 if (event.text == Key.Tab) { root.action(7); return accept; }
                 if (event.text == Key.Backtab) { root.action(6); return accept; }

@@ -186,7 +186,8 @@ impl Keyboard {
             Action::Left => self.step(-1),
             Action::Right => self.step(1),
             Action::Accept => return self.press(),
-            Action::Menu => return Some(Done::Confirm(self.text())),
+            // Start and Enter confirm the text; Enter never types a key (that is Accept on the controller).
+            Action::Menu | Action::Submit => return Some(Done::Confirm(self.text())),
             Action::Back => self.delete(),
             Action::TabPrev => self.caret(-1),
             Action::TabNext => self.caret(1),
