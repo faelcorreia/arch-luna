@@ -148,6 +148,19 @@ echo "Writing the ISO with dd..."
 dd if="$ISO" of="$DEV" bs=4M conv=fsync,notrunc status=progress
 sync
 
+# The new ISO partitions show up when dd closes the device, and a desktop automounts them; sfdisk then refuses a disk in
+# use. Waits for udev, then unmounts whatever got mounted from the device (a few tries, as automount can come late).
+if [ "$FILE_MODE" != 1 ]; then
+  for _ in 1 2 3 4 5; do
+    command -v udevadm >/dev/null 2>&1 && udevadm settle --timeout=10 || sleep 2
+    mounted=$(lsblk -rnpo NAME,MOUNTPOINT "$DEV" 2>/dev/null | awk 'NF >= 2 && $2 != "" {print $1}')
+    [ -n "$mounted" ] || break
+    for part in $mounted; do umount "$part" 2>/dev/null || true; done
+  done
+  mounted=$(lsblk -rnpo NAME,MOUNTPOINT "$DEV" 2>/dev/null | awk 'NF >= 2 && $2 != "" {print $1 " at " $2; exit}')
+  [ -z "$mounted" ] || die "the ISO was written, but $mounted stays mounted; unmount it and run again to add LUNADATA"
+fi
+
 # The ISO partitions must be unchanged by the append: each one must still be in the table after it.
 echo "Appending LUNADATA partition at sector $DATA_START..."
 printf 'start=%d, size=%d, type=c\n' "$DATA_START" "$DATA_SECTORS" | sfdisk --append "$DEV" >/dev/null
