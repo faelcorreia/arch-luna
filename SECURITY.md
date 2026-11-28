@@ -154,28 +154,29 @@ text says "to define". Where a fact was not confirmed, it says "to confirm". Des
 
 These are facts from the code and the built ISO, with what is still open. Nothing here is fixed by this file.
 
-**High priority: cloud-init is enabled in the image.** Its units (`cloud-config`, `cloud-final`, `cloud-init-local`,
-`cloud-init-main`, `cloud-init-network`) come from releng and are enabled (checked in the build's airootfs, version
-72b62a0). A datasource can deliver `user-data`, which cloud-init runs as root. A disk labelled `CIDATA` or a metadata
-service at `169.254.169.254` are the usual sources. A device plugged into the laptop, or a cloud metadata answer on
-the LAN, could therefore run code as root. Not closed by this repo: "to define" whether cloud-init is removed from
-the image or its datasources are limited.
+**Closed by item 47: cloud-init, openssh and the VM guest agents are out of the image.** `iso/build.sh` removes
+`cloud-init`, `openssh`, `hyperv`, `open-vm-tools`, `qemu-guest-agent` and `virtualbox-guest-utils-nox` from the package
+list, and removes the units the archiso baseline enables for them (`cloud-init.target.wants`, the `hv_*`, `vboxservice`,
+`vmtoolsd` and `vmware-vmblock-fuse` links) and the sshd drop-in with `PermitRootLogin yes`. Checked on the build of
+item 47: the ISO's `arch/pkglist.x86_64.txt` has none of them, the airootfs has no `cloud-init*` link, and no `sshd`
+binary exists. Before the change, a datasource (a disk labelled `CIDATA`, or the metadata service at `169.254.169.254`)
+could deliver `user-data` that cloud-init runs as root. Guest integration with a hypervisor (clipboard, time sync, the
+agents) is not in the image.
 
 1. **Root without a password, autologin on tty1.** Whoever has the keyboard has root. Source: `iso/build.sh`,
-   autologin and `.bash_profile`. Accepted for phase 1; phase 2 (item 21) is meant to close it.
-2. **SSH is installed but not enabled.** The package list (`arch/pkglist.x86_64.txt` of the built ISO, 28/11)
-   has `openssh 10.6p2-1`. Checked in the build's airootfs (version 72b62a0): no link in
-   `multi-user.target.wants` or `sockets.target.wants`, and the presets (`90-systemd`, `99-default` with
-   `disable *`) leave it off. `iso/build.sh` line 79 removes the `sshd.service` link. But `sshd_config` has
-   `PermitRootLogin yes` and `PasswordAuthentication yes`. Anyone who starts sshd gets a root login with a password
-   path. Root's password in the image is "to confirm": `/etc/shadow` is readable only by root, and the value was not
-   read here.
-3. **Services enabled in the image.** Checked in the build's airootfs: `bluetooth`, `NetworkManager`,
-   `systemd-resolved`, the VM guest agents (`hv_*`, `vboxservice`, `vmtoolsd`, `vmware-vmblock-fuse`), and the
-   cloud-init units (`cloud-config`, `cloud-final`, `cloud-init-local`, `cloud-init-main`, `cloud-init-network`),
-   which come from releng. `avahi` is in the package list but not enabled. `nftables` and `iptables` are installed
-   and no firewall rule is set by `iso/build.sh`, so every enabled listener is reachable from the LAN. Which of them
-   listen is "to confirm".
+   autologin and `.bash_profile`. Accepted for phase 1; phase 2 (item 21) is meant to close it. Checked on item 47's
+   build in QEMU: the serial console (`serial-getty@ttyS0`) gave a root shell with no password prompt, so root's password
+   is empty in the image; `iso/build.sh` does not set a password (the baseline's `/etc/shadow` is not read here).
+2. **No remote login service.** `sshd` is not in the image (item 47). Nothing on the ISO accepts a remote shell; the
+   only login paths are tty1 (autologin) and the serial console when the kernel line gives it one (see item 1).
+3. **Services enabled in the image.** Checked on item 47's build (`*.wants`): `bluetooth`, `NetworkManager` and
+   `systemd-resolved`. `avahi` is in the package list (`avahi 1:0.9rc5-2`) and no unit of it is enabled. `nftables` and `iptables` are installed and no firewall
+   rule is set by `iso/build.sh`, so every listener is reachable from the LAN. `ss -ltnu` in the QEMU boot of item 47
+   (QEMU user-mode network) shows: TCP `0.0.0.0:5355` (LLMNR) and `127.0.0.53`/`127.0.0.54:53` (`systemd-resolved`);
+   UDP `0.0.0.0:5353` and `0.0.0.0:5355` (`systemd-resolved`, mDNS and LLMNR), and `:5353` (all addresses, several
+   sockets) plus `127.0.0.1:41910`, both owned by `luna`. The `luna` sockets are not in `luna/src`; the
+   origin is "to confirm". LLMNR and mDNS on the LAN are not closed by this repo.
+
 4. **Unsigned PXE chain.** The iPXE binaries are pinned by hash, but `boot.ipxe`, the kernel and the initramfs are
    loaded over plain HTTP without a signature (`server/entrypoint.sh`). The proxy DHCP answers any PXE client on the
    LAN. A hostile device on the LAN could serve its own boot script and run code as root on a PXE laptop. PXE is

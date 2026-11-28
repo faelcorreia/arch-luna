@@ -64,6 +64,9 @@ plymouth
 PK
 sort -u packages.x86_64 -o packages.x86_64
 sed -i "/^arch-install-scripts$/d" packages.x86_64
+# item 47: the baseline profile brings cloud-init (user-data runs as root), openssh (sshd_config allows root with a password)
+# and the VM guest agents (hyperv, open-vm-tools, qemu-guest-agent, virtualbox-guest-utils-nox). None is in the image.
+sed -i -E '/^(cloud-init|openssh|hyperv|open-vm-tools|qemu-guest-agent|virtualbox-guest-utils-nox)$/d' packages.x86_64
 A=airootfs
 mkdir -p $A/root $A/etc/systemd/system/getty@tty1.service.d $A/etc/systemd/system/multi-user.target.wants $A/usr/local/bin $A/etc/X11/xorg.conf.d
 cat > $A/etc/X11/xorg.conf.d/10-luna-no-vt-switch.conf <<'XC'
@@ -77,6 +80,11 @@ ExecStart=
 ExecStart=-/sbin/agetty --autologin root %I \$TERM
 AL
 rm -f $A/etc/systemd/system/multi-user.target.wants/sshd.service $A/etc/systemd/system/multi-user.target.wants/systemd-networkd.service $A/etc/systemd/system/sockets.target.wants/systemd-networkd.socket $A/etc/systemd/system/network-online.target.wants/systemd-networkd-wait-online.service
+# item 47: the baseline also enables the units of the packages removed above (cloud-init, VM guest agents) and ships the
+# sshd drop-in that allows root with a password. Removed here, so no link points at a missing unit and no cloud-init* is in *.wants.
+rm -rf $A/etc/systemd/system/cloud-init.target.wants
+rm -f $A/etc/systemd/system/multi-user.target.wants/hv_fcopy_daemon.service $A/etc/systemd/system/multi-user.target.wants/hv_kvp_daemon.service $A/etc/systemd/system/multi-user.target.wants/hv_vss_daemon.service $A/etc/systemd/system/multi-user.target.wants/vboxservice.service $A/etc/systemd/system/multi-user.target.wants/vmtoolsd.service $A/etc/systemd/system/multi-user.target.wants/vmware-vmblock-fuse.service
+rm -f $A/etc/ssh/sshd_config.d/10-archiso.conf
 ln -sf /usr/lib/systemd/system/NetworkManager.service $A/etc/systemd/system/multi-user.target.wants/NetworkManager.service
 mkdir -p $A/etc/systemd/user/sockets.target.wants $A/etc/systemd/user/pipewire.service.wants
 ln -sf /usr/lib/systemd/user/pipewire.socket $A/etc/systemd/user/sockets.target.wants/pipewire.socket

@@ -125,6 +125,10 @@ Not applicable: Luna does not use tmux. The session is `moon-session` on openbox
   (`plymouth` hook) to tty1. Its bar and percentage come from the copy to RAM only: the archiso hook calls `pv`, which
   is `iso/build.sh`'s `dd` copy that sends `plymouth system-update --progress=N`. Plymouth's own quit at multi-user is
   off and getty does not wait for it; `/root/.bash_profile` runs `plymouth quit --retain-splash` before `startx`.
+- Image contents (item 47): the ISO has no cloud-init, no openssh and no VM guest agents (hyperv, open-vm-tools,
+  qemu-guest-agent, virtualbox-guest-utils-nox). `iso/build.sh` drops them from `packages.x86_64` and removes the units
+  and the sshd drop-in that the archiso baseline ships for them, so no `cloud-init*` is in `*.wants` and nothing listens
+  for remote login. The session has no remote shell by design; a guest agent comes back only with its own item.
 - Boot: `moon-session` starts openbox, runs `moon-display auto` and enters `while :; do luna; sleep 1; done`.
   The tty1 autologin (`iso/build.sh`) runs `startx /usr/local/bin/moon-session -- vt1 -keeptty -nolisten tcp` from
   `/root/.bash_profile` with `exec`: no prompt on the TTY, and when the session ends the login ends too. `DontVTSwitch`
