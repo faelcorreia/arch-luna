@@ -1,19 +1,26 @@
-# Builds the ISO on GitHub's runners (item 56). A tag v* publishes the ISO and its .sha256 as a
-# Release; a manual run (workflow_dispatch) leaves them as an artifact of the run instead.
+# Builds the ISO on GitHub's runners (item 56). Every push to main is a release: the run reads
+# VERSION and refuses to build when the tag v<VERSION> already exists (the merge forgot the bump),
+# otherwise it builds the final ISO, creates the tag and publishes the Release with the ISO and its
+# .sha256. A manual run (workflow_dispatch) does the same build but keeps the two files as an
+# artifact of the run, with no tag and no Release.
 # The build itself is iso/docker-build.sh (final, no "fast"): the same script used on a dev machine.
 name: ISO
 
 on:
+  # Branch pushes only: the tag this workflow pushes on main does not start another run.
   push:
-    tags:
-      - 'v*'
+    branches:
+      - main
   workflow_dispatch:
 
-# Read-only by default; the build job asks for contents: write because a tag run creates the Release.
+# Read-only by default; the build job asks for contents: write because a push to main creates the tag
+# and the Release.
 permissions:
   contents: read
 
-# Two runs of the same ref would fight over the Release and the caches; the later one waits.
+# Two runs of the same ref would fight over the tag, the Release and the caches; the later one waits.
+# Runs on main are serialized, so a merge that forgot the bump waits for the previous release and then
+# sees its tag (and fails) instead of racing it.
 concurrency:
   group: iso-${{ github.ref }}
   cancel-in-progress: false
@@ -26,10 +33,39 @@ jobs:
     # mkarchiso or pacman fails the job instead of running (and billing) for hours.
     timeout-minutes: 90
     permissions:
-      contents: write # gh release create/upload on tag runs
+      contents: write # tag push and gh release create on pushes to main
     steps:
+      # All tags: the version check looks for v<VERSION>. The same checkout stores the workflow token
+      # as the origin credential, so the tag push later uses GITHUB_TOKEN.
       - name: Check out
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # The brake of the version bump, and it runs before the 20-40 minute build: a merge that did not
+      # bump VERSION must not publish a second Release for a version that already exists.
+      - name: Check the version
+        id: version
+        if: github.event_name == 'push'
+        run: |
+          set -euo pipefail
+          if [ ! -f VERSION ]; then
+            echo "::error::VERSION is missing at the repo root"
+            exit 1
+          fi
+          version="$(tr -d '[:space:]' < VERSION)"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::VERSION must be semver MAJOR.MINOR.PATCH, without the v (found '$version')"
+            exit 1
+          fi
+          tag="v$version"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "::error::bump the version in VERSION ($tag already released)"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Releasing $tag"
 
       # The runner image carries ~30 GB of toolchains this build never touches, and the ISO build
       # needs the room: container image, package cache, mkarchiso's work folder and the ISO itself.
@@ -100,8 +136,8 @@ jobs:
           iso="${isos[0]##*/}"
           ( cd "$out" && sha256sum "$iso" > "$iso.sha256" && cat "$iso.sha256" )
 
-      # Manual runs keep the ISO as an artifact of the run, with short retention: it is a preview
-      # (the release build is item 66), not something to store for long.
+      # Manual runs keep the ISO as an artifact of the run, with short retention: it is a test build,
+      # not a release, so nothing is tagged or published.
       - name: Upload the ISO as an artifact
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
@@ -115,11 +151,17 @@ jobs:
           # The ISO is already compressed: zipping it again only costs runner minutes.
           compression-level: 0
 
-      # Tag runs publish the ISO. gh is preinstalled on the runner and uses the workflow's own token.
-      - name: Publish the Release
-        if: startsWith(github.ref, 'refs/tags/v')
+      # Only after a green build: the annotated tag points at the commit this run built, and git push
+      # uses the token actions/checkout stored (GITHUB_TOKEN, contents: write). The tag push starts no
+      # run (see "on" above). gh ships on the runner and takes the same token from GH_TOKEN.
+      # If this step fails after the tag is pushed, the re-run stops at the version check (the tag
+      # exists): delete the tag (gh api -X DELETE "repos/{owner}/{repo}/git/refs/tags/vX.Y.Z") and
+      # run again, or bump VERSION in a new merge.
+      - name: Tag and publish the Release
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
           set -euo pipefail
           shopt -s nullglob
@@ -129,17 +171,9 @@ jobs:
             echo "::error::expected the ISO and its .sha256 in $out, found ${#assets[@]} file(s)"
             exit 1
           fi
-          tag="$GITHUB_REF_NAME"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            # Re-run on a tag that already has its Release. The ISO name carries the build date, so
-            # the old ISO (and its .sha256) goes first: the Release keeps exactly one pair.
-            mapfile -t old < <(gh release view "$tag" --json assets \
-              --jq '.assets[].name | select(test("\\.iso(\\.sha256)?$"))')
-            for name in "${old[@]}"; do
-              gh release delete-asset "$tag" "$name" --yes
-            done
-            gh release upload "$tag" "${assets[@]}" --clobber
-          else
-            gh release create "$tag" "${assets[@]}" \
-              --title "$tag" --generate-notes --verify-tag
-          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Arch Luna $TAG"
+          git push origin "refs/tags/$TAG"
+          gh release create "$TAG" "${assets[@]}" \
+            --title "Arch Luna $TAG" --generate-notes --latest --verify-tag
