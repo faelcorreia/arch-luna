@@ -4,6 +4,7 @@
 # /mnt/Data/Apps/moonlight-iso). No build on the host. The Xvfb is inside the container: no host display is used.
 #   luna/scripts/dev-container.sh 'cargo test && cargo build --release'
 #   luna/scripts/dev-container.sh 'scripts/shot.sh pt_BR /shots/pt.png'
+# It exports LUNA_DEV_CONTAINER=1 to the command: flow-check.sh refuses to run without it (item 64).
 set -euo pipefail
 [ $# -ge 1 ] || { echo "usage: $0 '<command>'" >&2; exit 2; }
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -16,6 +17,7 @@ exec docker run --rm --name "luna-dev-$XNUM" \
   -v "$REPO:/repo" -w /repo/luna \
   -v "$DATA/cargo:/cargo" -v "$DATA/luna-target:/luna-target" -v "$DATA/luna-shots:/shots" \
   -e CARGO_HOME=/cargo -e CARGO_TARGET_DIR=/luna-target -e DISPLAY=:$XNUM -e XNUM="$XNUM" \
+  -e LUNA_DEV_CONTAINER=1 \
   -e LUNA_CMD="$1" \
   archlinux:latest bash -c '
     set -euo pipefail
