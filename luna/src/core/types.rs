@@ -291,6 +291,9 @@ pub enum Event {
     PairTimedOut { address: String },
     /// The paired hosts changed on disk: the vault saves (no consumer until slice 15).
     ConfigDirty,
+    /// `moonlight stream` was started (its process exists): the stream hint goes on (`stream.rs`). Not sent when the
+    /// process could not start, so no hint then.
+    StreamStarted,
     /// `moonlight stream` exited. `started` is false when the process could not be started at all.
     StreamEnded { started: bool },
     /// The network owner's read (connectivity, Wi-Fi list, the network in use).

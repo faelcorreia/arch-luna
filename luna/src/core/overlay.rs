@@ -74,6 +74,7 @@ impl Core {
         if self.playing.is_some() && !self.overlay_open {
             self.overlay_open = true;
             self.overlay_focus = 0;
+            self.hint.cancel(); // the menu covers the hint; it does not come back after it
         }
         Vec::new()
     }

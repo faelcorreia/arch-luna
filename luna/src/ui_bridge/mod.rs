@@ -21,6 +21,7 @@ mod save;
 mod settings;
 mod system;
 mod toast;
+mod x11;
 
 use crate::core::{Action, Core, Event, Focus, Key, KeyKind, Mode, NetField, Purpose, Request};
 use crate::input::{InputEvent, Link};
@@ -28,9 +29,33 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::mpsc::{Receiver, Sender};
 use slint::{ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, VecModel};
+use slint::winit_030::winit::{self, platform::x11::{WindowAttributesExtX11, WindowType}};
+use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+use slint::winit_030::WinitWindowAccessor;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
+/// Set while the stream hint's window is created (`HintWindow::new`, where Slint runs the hook): winit makes that window
+/// override-redirect, so the window manager does not manage it, does not focus it and does not stack it under the
+/// fullscreen Moonlight (item 53).
+static HINT_NEXT_WINDOW: AtomicBool = AtomicBool::new(false);
+
+/// The winit hook (`BackendSelector`): only the stream hint's window gets the attributes; the others pass through.
+fn window_hook(attributes: winit::window::WindowAttributes) -> winit::window::WindowAttributes {
+    if HINT_NEXT_WINDOW.load(Ordering::SeqCst) {
+        attributes.with_override_redirect(true).with_x11_window_type(vec![WindowType::Notification])
+    } else {
+        attributes
+    }
+}
+
 slint::include_modules!();
+
+/// The stream hint's window (`ui/hint.slint`, compiled apart by `build.rs` into OUT_DIR/hint.rs; item 53).
+mod hint_window {
+    include!(concat!(env!("OUT_DIR"), "/hint.rs"));
+}
+use hint_window::HintWindow;
 
 /// Shared bridge state: the core, requests to effect owners, and what was last sent to input.
 struct Bridge {
@@ -45,6 +70,23 @@ struct Bridge {
     toasts_drawn: RefCell<Vec<crate::core::Toast>>,
     /// The emblem at the top, resized to its physical size (`emblem.rs`).
     emblem: RefCell<emblem::Emblem>,
+    /// The stream hint over Moonlight (item 53): its window, and whether it is on (shown or hidden on a change only).
+    hint: HintWindow,
+    hint_shown: Cell<bool>,
+    /// The X connection that raises the hint (None without X), and when it was last raised (the core's clock).
+    stacking: Option<x11::Stacking>,
+    raised_at: Cell<Option<Duration>>,
+}
+
+/// The X window id of the stream hint's window, once it exists (`x11.rs` raises it by this id).
+fn hint_window_id(hint: &HintWindow) -> Option<u32> {
+    hint.window()
+        .with_winit_window(|w| match w.window_handle().ok()?.as_raw() {
+            RawWindowHandle::Xlib(h) => Some(h.window as u32),
+            RawWindowHandle::Xcb(h) => Some(h.window.get()),
+            _ => None,
+        })
+        .flatten()
 }
 
 impl Bridge {
@@ -76,6 +118,15 @@ impl Bridge {
             // fullscreen flag stayed on, and a minimized one keeps both.
             w.window().set_minimized(hidden);
         }
+        let hint = core.stream_hint_shown();
+        if hint != self.hint_shown.get() {
+            self.hint_shown.set(hint);
+            if hint {
+                show_hint(&self.hint, w);
+            } else if let Err(e) = self.hint.hide() {
+                eprintln!("luna: stream hint: {e}");
+            }
+        }
     }
 }
 
@@ -91,9 +142,16 @@ pub fn run(
     events: Vec<Receiver<Event>>,
     debug_overlay: Option<Duration>,
 ) -> Result<(), slint::PlatformError> {
+    let mut selector = slint::BackendSelector::new().with_winit_window_attributes_hook(window_hook);
     if renderer != "auto" {
-        slint::BackendSelector::new().renderer_name(renderer.to_string()).select()?;
+        selector = selector.renderer_name(renderer.to_string());
     }
+    selector.select()?;
+    // The hint's window is made override-redirect by the hook, at its creation (item 53).
+    HINT_NEXT_WINDOW.store(true, Ordering::SeqCst);
+    let hint = HintWindow::new();
+    HINT_NEXT_WINDOW.store(false, Ordering::SeqCst);
+    let hint = hint?;
     let window = MainWindow::new()?;
     window.window().set_fullscreen(true);
     window.window().on_close_requested(|| {
@@ -110,6 +168,10 @@ pub fn run(
         minimized: Cell::new(false),
         toasts_drawn: RefCell::new(Vec::new()),
         emblem: RefCell::new(emblem::Emblem::new()),
+        hint,
+        hint_shown: Cell::new(false),
+        stacking: x11::Stacking::connect(),
+        raised_at: Cell::new(None),
     });
     bridge.sync(&window);
 
@@ -150,7 +212,22 @@ pub fn run(
             bridge.core.borrow_mut().set_clock(started.elapsed());
             // The emblem follows the window's scale factor, which can change without any core event (cheap when not).
             draw_emblem(&w, &bridge.emblem);
-            let expired = bridge.core.borrow_mut().expire_toasts();
+            // While the hint is on, it is raised again every 500 ms: openbox restacks the fullscreen game above it.
+            if bridge.hint_shown.get() {
+                let now = started.elapsed();
+                let due = bridge.raised_at.get().is_none_or(|at| now >= at + Duration::from_millis(500));
+                if due {
+                    bridge.raised_at.set(Some(now));
+                    if let (Some(stacking), Some(id)) = (&bridge.stacking, hint_window_id(&bridge.hint)) {
+                        stacking.raise(id);
+                    }
+                }
+            }
+            let expired = {
+                let mut core = bridge.core.borrow_mut();
+                let toasts = core.expire_toasts();
+                core.expire_stream_hint() || toasts
+            };
             if expired {
                 bridge.update(&w, |_| Vec::new());
             }
@@ -189,6 +266,21 @@ pub fn run(
 
     window.show()?;
     slint::run_event_loop_until_quit()
+}
+
+/// Shows the stream hint as a band across the top of the screen, at the size of the window's width (the main window
+/// is fullscreen, so that is the screen). It takes no focus: see `x11.rs` for the window's X11 side.
+fn show_hint(hint: &HintWindow, main: &MainWindow) {
+    let scale = main.window().scale_factor();
+    let text_scale = main.global::<Theme>().get_scale();
+    let width = main.window().size().to_logical(scale).width;
+    hint.global::<hint_window::Theme>().set_scale(text_scale);
+    if let Err(e) = hint.show() {
+        eprintln!("luna: stream hint: {e}");
+    }
+    // After the show: before it, the window manager placed the window where it liked.
+    hint.window().set_size(slint::LogicalSize::new(width, 88.0 * text_scale));
+    hint.window().set_position(slint::LogicalPosition::new(0.0, 0.0));
 }
 
 /// The emblem at the top, at its size on screen: the text size and the window's scale factor (`emblem.rs`).

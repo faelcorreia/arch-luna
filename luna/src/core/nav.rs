@@ -114,6 +114,7 @@ impl Core {
                 self.config_changed();
                 self.apply_pair_event(event)
             }
+            Event::StreamStarted => self.apply_stream_started(),
             Event::StreamEnded { started } => {
                 self.close_overlay();
                 self.apply_stream_ended(started)

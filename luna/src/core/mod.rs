@@ -93,6 +93,8 @@ pub struct Core {
     confirm: confirm::State,
     /// Toasts: the queue on screen and the baselines of the network and the output (`toast.rs`).
     toasts: toast::State,
+    /// The stream hint over Moonlight's window: its length and when it leaves (`stream.rs`).
+    hint: stream::Hint,
 }
 
 impl Core {
@@ -127,6 +129,7 @@ impl Core {
             vault: vault::VaultView::default(),
             confirm: confirm::State::default(),
             toasts: toast::State::default(),
+            hint: stream::Hint::default(),
         }
     }
 }

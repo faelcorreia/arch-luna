@@ -192,6 +192,11 @@ Audio, Display, Bluetooth, End stream, Quit game (on the host), and Power off. T
 taking the controller from the game, so the Select+Start+LB+RB stream exit still works. The native
 combo does not open the menu.
 
+**Stream hint.** When a stream starts, a band across the top of the screen shows the quit keys for 5 seconds:
+Ctrl+Alt+Shift+Q on the keyboard, Select+Start+LB+RB on the controller, and Select+Start held for the menu. It
+takes no focus and no input: the game keeps the keyboard and the controller. Its length is `stream_hint_ms`
+in `/etc/luna/config.toml` (5000 by default; 0 turns it off).
+
 ## Tested controllers
 
 - **Xbox 360 controller, wired.**

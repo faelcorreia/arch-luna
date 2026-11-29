@@ -7,7 +7,8 @@ description = "Luna: control interface of Arch Luna (Moonlight)"
 publish = false
 
 [dependencies]
-slint = "1.19"
+# unstable-winit-030: the winit hook that makes the stream hint an override-redirect window (ui_bridge/mod.rs, item 53).
+slint = { version = "1.19", features = ["unstable-winit-030"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = "1"
@@ -23,6 +24,8 @@ zeroize = "1"
 getrandom = "0.3"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 quick-xml = "0.41"
+# Raises the stream hint over the fullscreen Moonlight window (ui_bridge/x11.rs, item 53): the same x11rb winit uses.
+x11rb = "0.13"
 # Resizes the emblem to its physical size (ui_bridge/emblem.rs): only the PNG decoder and the resize.
 image = { version = "0.25", default-features = false, features = ["png"] }
 

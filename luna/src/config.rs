@@ -35,6 +35,8 @@ pub struct SystemConfig {
     pub bt_pair_timeout_s: u64,
     /// How long a Bluetooth connect or disconnect may take (s).
     pub bt_connect_timeout_s: u64,
+    /// How long the band with the quit keys stays over Moonlight when a stream starts (ms; 0 turns it off).
+    pub stream_hint_ms: u64,
     /// The `moon-display` script (screen modes). A bare name is looked up in PATH.
     pub moon_display: String,
     /// The `moon-usb` script (the vault mounts the pendrive partition with it). A bare name is looked up in PATH.
@@ -53,6 +55,7 @@ impl Default for SystemConfig {
             network_timeout_s: 10,
             bt_pair_timeout_s: 60,
             bt_connect_timeout_s: 20,
+            stream_hint_ms: 5000,
             moon_display: "moon-display".into(),
             moon_usb: "moon-usb".into(),
         }

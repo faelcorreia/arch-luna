@@ -1,0 +1,31 @@
+import { Theme } from "theme.slint";
+export { Theme }
+
+// The stream hint (item 53): a band over the top of the Moonlight window for a few seconds after the stream starts.
+// It is its own window, compiled apart from app.slint (`build.rs`), so app.slint keeps its size. The bridge shows it
+// and hides it (`ui_bridge/mod.rs`) and sets its size; it never takes focus or input (`ui_bridge/x11.rs`).
+// Its text is translated here; the keys are the ones Moonlight uses (the quit is Ctrl+Alt+Shift+Q or the pad's chord).
+export component HintWindow inherits Window {
+    title: "Arch Luna stream hint";
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: Theme.navy;
+        border-color: Theme.glow;
+        border-width: 2px;
+
+        Text {
+            text: @tr("Quit: Ctrl+Alt+Shift+Q · Select+Start+LB+RB — Menu: hold Select+Start");
+            color: Theme.moon;
+            font-size: 26px * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            overflow: TextOverflow.elide;
+        }
+    }
+}

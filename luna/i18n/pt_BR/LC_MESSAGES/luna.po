@@ -810,3 +810,6 @@ msgstr "Não foi possível desligar"
 
 msgid "Saved settings were not read: continuing without them"
 msgstr "As configurações salvas não foram lidas: seguindo sem elas"
+
+msgid "Quit: Ctrl+Alt+Shift+Q · Select+Start+LB+RB — Menu: hold Select+Start"
+msgstr "Sair: Ctrl+Alt+Shift+Q · Select+Start+LB+RB — Menu: segure Select+Start"

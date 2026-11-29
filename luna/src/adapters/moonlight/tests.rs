@@ -31,10 +31,13 @@ fn pin_has_four_digits() {
 #[test]
 fn a_stream_that_cannot_start_reports_it() {
     let (_tx, rx) = std::sync::mpsc::channel();
+    let (out, events) = std::sync::mpsc::channel();
     let mut waiting = VecDeque::new();
-    assert!(!stream("/nonexistent/moonlight", "10.0.0.1", "Desktop", &rx, &mut waiting).0);
-    assert!(!stream("/bin/true", "10.0.0.1", "-x", &rx, &mut waiting).0, "an app that looks like an option is refused");
-    assert!(stream("/bin/true", "10.0.0.1", "Desktop", &rx, &mut waiting).0);
+    assert!(!stream("/nonexistent/moonlight", "10.0.0.1", "Desktop", &rx, &mut waiting, &out).0);
+    assert!(events.try_recv().is_err(), "no StreamStarted when the process did not start");
+    assert!(!stream("/bin/true", "10.0.0.1", "-x", &rx, &mut waiting, &out).0, "an app that looks like an option is refused");
+    assert!(stream("/bin/true", "10.0.0.1", "Desktop", &rx, &mut waiting, &out).0);
+    assert_eq!(events.try_recv(), Ok(Event::StreamStarted), "the started stream is announced");
 }
 
 /// `wait_stream` on a real child (a sleep): End stream ends it with SIGTERM and asks no quit; Quit game also returns

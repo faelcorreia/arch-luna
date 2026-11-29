@@ -81,7 +81,7 @@ fn run(settings: Settings, jobs: Receiver<Request>, out: Sender<Event>) {
                 Err(()) => false,
             },
             Ok(Request::Stream { address, app }) => {
-                let (started, quit) = stream(&settings.bin, &address, &app, &jobs, &mut waiting);
+                let (started, quit) = stream(&settings.bin, &address, &app, &jobs, &mut waiting, &out);
                 if let Some(host) = quit {
                     quit_game(&settings.bin, &host);
                 }
@@ -267,12 +267,14 @@ fn pair(
 
 /// Runs `moonlight stream <host> "<app>"` and waits for it (`wait_stream`). Returns whether the process started
 /// (`false` only when it could not be started; the exit code is not used) and the host to quit after it, if asked.
+/// Runs the stream. `StreamStarted` goes out once the process exists (the stream hint, item 53), before it is waited for.
 fn stream(
     bin: &str,
     address: &str,
     app: &str,
     jobs: &Receiver<Request>,
     waiting: &mut VecDeque<Request>,
+    out: &Sender<Event>,
 ) -> (bool, Option<String>) {
     if address.starts_with('-') || app.starts_with('-') {
         return (false, None); // never let a value be read as an option
@@ -284,7 +286,10 @@ fn stream(
         .stderr(moonlight_log())
         .spawn()
     {
-        Ok(mut child) => (true, wait_stream(&mut child, jobs, waiting, terminate)),
+        Ok(mut child) => {
+            let _ = out.send(Event::StreamStarted);
+            (true, wait_stream(&mut child, jobs, waiting, terminate))
+        }
         Err(e) => {
             eprintln!("luna: moonlight {bin}: {e}");
             (false, None)
