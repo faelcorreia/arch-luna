@@ -213,10 +213,18 @@ iso/docker-build.sh fast     # test build: lz4, reuses the package cache, about 
 iso/docker-build.sh          # final build: lzma, from scratch, about 7 minutes
 ```
 
-Both run in an `archlinux:latest` container (`--privileged`), so the host only needs Docker. Data goes to
+Both run in an Arch Linux container (`--privileged`, which mkarchiso needs for loop devices and mounts), so the host only needs Docker. Data goes to
 `$MOON_ISO_DATA` (default `/mnt/Data/Apps/moonlight-iso`): `out/` (the ISO), `work/` (cleaned on every
 build), `pkgcache/` (shared by both modes), `cargo/` and `luna-target/`. The ISO is named
 `arch-luna-<date>-x86_64.iso`. The build script itself is [`iso/build.sh`](iso/build.sh).
+
+The build is pinned by [`iso/snapshot`](iso/snapshot): `image=` is the base image by digest and `date=` is the day of
+the [Arch Linux Archive](https://archive.archlinux.org/repos/) the packages come from, so two builds of the same commit
+get the same packages. The ISO itself keeps Arch's normal mirrors. To move the snapshot forward, check that the day
+exists in the archive (`curl -sI https://archive.archlinux.org/repos/AAAA/MM/DD/core/os/x86_64/core.db`), take the
+digest of a recent base image (`docker pull archlinux:base-AAAAMMDD.0.N`, then
+`docker inspect --format '{{index .RepoDigests 0}}' archlinux:base-AAAAMMDD.0.N`), and change both lines in a commit
+of their own.
 
 To work on **Luna alone**, without building the ISO:
 

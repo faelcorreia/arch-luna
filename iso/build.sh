@@ -1,7 +1,13 @@
 #!/bin/bash
 # Runs INSIDE an Arch container, via docker-build.sh. FAST=1: lz4 (test); FAST=0: lzma (final). Both always clean /work first (otherwise mkarchiso skips steps using the stamps from the previous run); the package cache stays in pkgcache/, outside /work.
 set -euo pipefail
-rm -f /out/*.iso; rm -rf /work/* 2>/dev/null; pacman -Syu --noconfirm archiso grub mtools dosfstools libisoburn squashfs-tools \
+# item 60: the packages come from the Arch Linux Archive of the day in iso/snapshot (docker-build.sh passes it). The
+# container's mirrorlist points there, so pacman and pacstrap (the profile's pacman.conf includes it) get that day only.
+# The default mirrorlist is saved first: the ISO gets it back (airootfs below), the archive is for the build only.
+: "${MOON_SNAPSHOT_DATE:?build.sh: MOON_SNAPSHOT_DATE is not set (run it through docker-build.sh)}"
+cp /etc/pacman.d/mirrorlist /tmp/mirrorlist.default
+echo "Server = https://archive.archlinux.org/repos/${MOON_SNAPSHOT_DATE//-//}/\$repo/os/\$arch" > /etc/pacman.d/mirrorlist
+rm -f /out/*.iso; rm -rf /work/* 2>/dev/null; pacman -Syyu --noconfirm archiso grub mtools dosfstools libisoburn squashfs-tools \
   rust pkgconf gcc fontconfig freetype2 libxkbcommon libxkbcommon-x11 libxcb libx11 libxcursor libxrandr libxi systemd
 cp -r /usr/share/archiso/configs/baseline /profile
 cd /profile
@@ -104,6 +110,8 @@ sed -i "/^arch-install-scripts$/d" packages.x86_64
 sed -i -E '/^(cloud-init|openssh|hyperv|open-vm-tools|qemu-guest-agent|virtualbox-guest-utils-nox)$/d' packages.x86_64
 A=airootfs
 mkdir -p $A/root $A/etc/systemd/system/getty@tty1.service.d $A/etc/systemd/system/multi-user.target.wants $A/usr/local/bin $A/etc/X11/xorg.conf.d
+# item 60: the ISO's mirrorlist is the default one (the archive is for the build). Overlay wins over what pacstrap copied.
+mkdir -p $A/etc/pacman.d && install -m 644 /tmp/mirrorlist.default $A/etc/pacman.d/mirrorlist
 cat > $A/etc/X11/xorg.conf.d/10-luna-no-vt-switch.conf <<'XC'
 Section "ServerFlags"
     Option "DontVTSwitch" "true"

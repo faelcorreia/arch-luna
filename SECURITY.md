@@ -135,8 +135,9 @@ text says "to define". Where a fact was not confirmed, it says "to confirm". Des
 
 - Luna: Rust, with `rustls` 0.23 (features `ring`, `std`, `tls12`), `aes`, `cbc`, `pbkdf2`, `sha2`, `tar`, `zeroize`
   and `getrandom` (`luna/Cargo.toml`). `Cargo.lock` pins the versions.
-- The ISO: Arch packages from `archlinux:latest` (`iso/docker-build.sh`) with `pacman -Syu` (`iso/build.sh`). Versions
-  are not pinned by this repo: see "Known gaps".
+- The ISO: Arch packages from the Arch Linux Archive of the day in `iso/snapshot` (`iso/build.sh`), on the base image
+  pinned by digest in the same file (`iso/docker-build.sh`). The ISO's mirrorlist is the default one. The container
+  runs with `--privileged` (see "Known gaps").
 - The Luna binary uses Slint under GPLv3 in this build (`README.md`, "License"). The ISO carries Moonlight and other
   packages under their own licences.
 - iPXE binaries are pinned by SHA-256 in `scripts/ipxe.sha256` and checked by `scripts/prepare.sh`.
@@ -195,9 +196,13 @@ hardware round (item 4 of the backlog).
    loaded over plain HTTP without a signature (`server/entrypoint.sh`). The proxy DHCP answers any PXE client on the
    LAN. A hostile device on the LAN could serve its own boot script and run code as root on a PXE laptop. PXE is
    experimental and has not been tested on real hardware (`README.md`).
-5. **The build is not pinned.** `iso/docker-build.sh` uses `archlinux:latest` (no digest), runs `pacman -Syu` with no
-   package snapshot (`iso/build.sh`), and the container runs with `--privileged`. A rebuild can pull other versions.
-   The harness asks for exact version tags.
+5. **The build is pinned, but the container runs with `--privileged`.** The base image is fixed by digest and the
+   packages come from the Arch Linux Archive of one day (`iso/snapshot`, read by `iso/docker-build.sh` and
+   `iso/build.sh`). Moving the date or the digest is a commit that changes `iso/snapshot`. `--privileged` stays:
+   mkarchiso needs loop devices and mounts for the ISO, and the Docker defaults do not allow them. The cost: a
+   process in the container with root there has the host's devices, so only build on a machine that trusts the
+   docker group. Every package comes from the official repos (no AUR, no outside source); the Luna binary is built
+   from `luna/` in the container.
 6. **`moon-usb up <partition>` takes any `/dev/` node.** The argument is checked only for `/dev/` and `..`
    (`iso/build.sh`). The only caller is Luna's vault owner, which passes the locator's partition, and the session
    is already root. Low risk, but it is a convention and not a code limit.

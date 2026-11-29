@@ -1,0 +1,6 @@
+# Build snapshot (item 60), read by iso/docker-build.sh. To move it forward, change these two lines in a commit of its own.
+# date: packages come from the Arch Linux Archive of this day (https://archive.archlinux.org/repos/AAAA/MM/DD/).
+# image: the base image by digest. Tag it was pulled from: archlinux:base-20261122.0.629543 (the dated tag of 22/11;
+# the Docker Hub tags are weekly, so none exists for 26/11). The archive day is newer, so pacman -Syyu brings it up to 26/11.
+date=2026-11-26
+image=archlinux@sha256:375a401bb3c6376b37f40b6dfa25067db37ec78d0b7af67ae6315f43a0184a9d
