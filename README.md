@@ -395,3 +395,6 @@ Security decisions, the threat model and known gaps are in [SECURITY.md](SECURIT
 - **Arch Luna and Luna** (the code in this repository): MIT, see [LICENSE](LICENSE) and `luna/Cargo.toml`.
 - **The Luna binary** uses [Slint](https://slint.dev), distributed under GPLv3 in this build.
 - **The ISO** also ships Moonlight and other packages under their own licenses.
+- **Trademarks:** "Arch Linux" and the Arch Linux logo are trademarks of the Arch Linux project, and this
+  project is not affiliated with or endorsed by it. The rest, including what that means for the name and the
+  logo, is in [NOTICE](NOTICE).

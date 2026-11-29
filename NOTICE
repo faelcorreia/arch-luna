@@ -1,0 +1,37 @@
+Arch Luna
+=========
+
+Copyright (c) 2026 Rafael Correia
+
+Trademarks
+----------
+
+"Arch Linux", "ArchLinux", "A simple, lightweight Linux distribution" and the
+stylized Arch Linux logo are trademarks of the Arch Linux project. The policy
+that governs their use is at https://archlinux.org/docs/trademark-policy/
+
+Arch Luna is an independent project. It is not Arch Linux as distributed by the
+Arch Linux project, and it is not affiliated with, sponsored by, endorsed by or
+approved by the Arch Linux project. References to Arch Linux in this repository
+describe what the system is built on.
+
+The name "Arch Luna" and the combination of the stylized "A" with the crescent
+moon were chosen by the author and are not covered by a trademark license from
+the Arch Linux project. If the project is asked to change them, the name and the
+mark will change; nothing here claims a right to use them.
+
+Artwork
+-------
+
+- `assets/arch-luna-logo*.png` and `assets/arch-luna-emblem*.png`: the Luna
+  logo, original artwork by Rafael Correia, except the stylized "A", which
+  follows the Arch Linux logo.
+- `assets/plymouth/luna/`: the boot splash, the same artwork.
+- `luna/ui/icons/`: Lucide icons, ISC license, from https://lucide.dev
+
+Licenses
+--------
+
+The MIT license in LICENSE covers the source code and the documentation of this
+repository. It does not grant any right to the trademarks above, nor to the Arch
+Linux logo. The ISO ships packages under their own licenses.
