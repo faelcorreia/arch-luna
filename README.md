@@ -227,6 +227,42 @@ digest of a recent base image (`docker pull archlinux:base-AAAAMMDD.0.N`, then
 `docker inspect --format '{{index .RepoDigests 0}}' archlinux:base-AAAAMMDD.0.N`), and change both lines in a commit
 of their own.
 
+### In GitHub Actions
+
+Nobody has to build the ISO locally: [`.github/workflows/iso.yml`](.github/workflows/iso.yml) does the
+same build on GitHub's runners. It starts on a `v*` tag and on a manual run (**Actions** → **ISO** →
+**Run workflow**).
+
+- **Tag run** (`v0.1.0`, ...): the run creates the GitHub Release for that tag with the ISO and its
+  `.sha256` attached. `gh release download v0.1.0` fetches both.
+- **Manual run**: the ISO is a preview, kept as an artifact of the run for 3 days and not published.
+  Open the finished run in the **Actions** tab and download the `arch-luna-iso` artifact, which holds
+  the ISO and the `.sha256`. With the GitHub CLI, from a checkout of this repository:
+  `gh run download --name arch-luna-iso` (it unpacks into an `arch-luna-iso/` folder).
+
+To check the download, in the folder with both files:
+
+```
+sha256sum -c arch-luna-*.iso.sha256
+```
+
+The `.sha256` holds the bare file name, so the check works wherever the two files end up together.
+
+How the run works: `ubuntu-latest` (x86_64) first deletes the toolchains the build never uses (dotnet,
+Android, GHC, CodeQL, the hosted tool cache) and stops if less than 25 GB is free, since the container
+image, the package cache, `work/` and the ISO all live on the same disk. Then
+`iso/docker-build.sh` (final, lzma, no `fast`) runs with `MOON_ISO_DATA=$RUNNER_TEMP/data`, so `out/`,
+`work/`, `pkgcache/`, `cargo/` and `luna-target/` are inside the runner's temp folder. A build takes
+about 20 to 40 minutes, and the job has a 90 minute ceiling.
+
+Two folders are cached between runs with `actions/cache`: `pkgcache/` (about 1.7 GB), keyed by
+[`iso/snapshot`](iso/snapshot), and `cargo/` (about 0.8 GB, the registry and the git checkouts, not the
+build target), keyed by `luna/Cargo.lock`. Together they are under the 10 GB cache limit of the
+repository. `luna-target/` is not cached (several GB, and it changes with every commit), so Luna is
+compiled on every run. Caches are scoped to the ref: a tag run can use the caches written by a run on
+`main`, but not those of another tag, so run the workflow once by hand after changing the snapshot to
+have the cache warm for the next tag.
+
 To work on **Luna alone**, without building the ISO:
 
 ```

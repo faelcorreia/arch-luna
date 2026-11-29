@@ -1,0 +1,145 @@
+# Builds the ISO on GitHub's runners (item 56). A tag v* publishes the ISO and its .sha256 as a
+# Release; a manual run (workflow_dispatch) leaves them as an artifact of the run instead.
+# The build itself is iso/docker-build.sh (final, no "fast"): the same script used on a dev machine.
+name: ISO
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+# Read-only by default; the build job asks for contents: write because a tag run creates the Release.
+permissions:
+  contents: read
+
+# Two runs of the same ref would fight over the Release and the caches; the later one waits.
+concurrency:
+  group: iso-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build ISO
+    runs-on: ubuntu-latest
+    # A final build is well under an hour even on a cold cache; the ceiling is here so a stuck
+    # mkarchiso or pacman fails the job instead of running (and billing) for hours.
+    timeout-minutes: 90
+    permissions:
+      contents: write # gh release create/upload on tag runs
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      # The runner image carries ~30 GB of toolchains this build never touches, and the ISO build
+      # needs the room: container image, package cache, mkarchiso's work folder and the ISO itself.
+      - name: Free disk space
+        run: |
+          set -euo pipefail
+          echo "Disk before:"
+          df -h /
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /usr/local/lib/android \
+            /opt/ghc \
+            /usr/local/.ghcup \
+            /usr/share/swift \
+            /opt/hostedtoolcache \
+            /usr/local/share/boost
+          sudo docker image prune --all --force
+          echo "Disk after:"
+          df -h /
+
+      # Fail here, with a clear message, instead of halfway through mkarchiso on a full disk.
+      - name: Check free space
+        run: |
+          set -euo pipefail
+          avail=$(df --output=avail -BG "$RUNNER_TEMP" | tail -n 1 | tr -dc '0-9')
+          echo "Free under $RUNNER_TEMP: ${avail} GB"
+          if [ "${avail}" -lt 25 ]; then
+            echo "::error::only ${avail} GB free under $RUNNER_TEMP; the ISO build needs about 25 GB"
+            exit 1
+          fi
+
+      # pkgcache holds the packages of the day pinned in iso/snapshot, so the snapshot is the key:
+      # an unchanged snapshot reuses every package, a new one starts a new cache.
+      - name: Cache pacman packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/data/pkgcache
+          key: pkgcache-${{ hashFiles('iso/snapshot') }}
+
+      # cargo is CARGO_HOME (the registry and git checkouts of luna/Cargo.lock), not the build
+      # target: luna-target is several GB and changes on every commit, so it stays out.
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/data/cargo
+          key: cargo-${{ hashFiles('luna/Cargo.lock') }}
+          restore-keys: cargo-
+
+      - name: Build the ISO
+        env:
+          MOON_ISO_DATA: ${{ runner.temp }}/data
+        run: |
+          set -euo pipefail
+          docker --version
+          iso/docker-build.sh
+
+      # The .sha256 holds the bare file name, so "sha256sum -c" works in the folder it is saved to.
+      - name: Write the sha256
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          out="$RUNNER_TEMP/data/out"
+          isos=("$out"/arch-luna-*.iso)
+          if [ "${#isos[@]}" -ne 1 ]; then
+            echo "::error::expected one ISO in $out, found ${#isos[@]}"
+            exit 1
+          fi
+          iso="${isos[0]##*/}"
+          ( cd "$out" && sha256sum "$iso" > "$iso.sha256" && cat "$iso.sha256" )
+
+      # Manual runs keep the ISO as an artifact of the run, with short retention: it is a preview
+      # (the release build is item 66), not something to store for long.
+      - name: Upload the ISO as an artifact
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: arch-luna-iso
+          path: |
+            ${{ runner.temp }}/data/out/*.iso
+            ${{ runner.temp }}/data/out/*.iso.sha256
+          retention-days: 3
+          if-no-files-found: error
+          # The ISO is already compressed: zipping it again only costs runner minutes.
+          compression-level: 0
+
+      # Tag runs publish the ISO. gh is preinstalled on the runner and uses the workflow's own token.
+      - name: Publish the Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          out="$RUNNER_TEMP/data/out"
+          assets=("$out"/*.iso "$out"/*.iso.sha256)
+          if [ "${#assets[@]}" -ne 2 ]; then
+            echo "::error::expected the ISO and its .sha256 in $out, found ${#assets[@]} file(s)"
+            exit 1
+          fi
+          tag="$GITHUB_REF_NAME"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            # Re-run on a tag that already has its Release. The ISO name carries the build date, so
+            # the old ISO (and its .sha256) goes first: the Release keeps exactly one pair.
+            mapfile -t old < <(gh release view "$tag" --json assets \
+              --jq '.assets[].name | select(test("\\.iso(\\.sha256)?$"))')
+            for name in "${old[@]}"; do
+              gh release delete-asset "$tag" "$name" --yes
+            done
+            gh release upload "$tag" "${assets[@]}" --clobber
+          else
+            gh release create "$tag" "${assets[@]}" \
+              --title "$tag" --generate-notes --verify-tag
+          fi
