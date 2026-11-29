@@ -163,22 +163,33 @@ binary exists. Before the change, a datasource (a disk labelled `CIDATA`, or the
 could deliver `user-data` that cloud-init runs as root. Guest integration with a hypervisor (clipboard, time sync, the
 agents) is not in the image.
 
+**Closed by item 58: inbound is closed by default.** `iso/build.sh` writes `/etc/nftables.conf` and enables
+`nftables.service`. The input chain's policy is `drop`. It accepts loopback, established and related traffic, the
+ICMP and ICMPv6 messages IP needs (echo, errors, neighbour discovery, router advertisement, MLD queries), DHCPv4 and
+DHCPv6 replies, and mDNS (UDP 5353) only from private and link-local sources (IPv4 `10/8`, `172.16/12`, `192.168/16`,
+`169.254/16`; IPv6 `fe80::/10`, `fc00::/7`). The output chain is open. Decided by the session, by default: no forward
+chain (the laptop does not route), and mDNS is accepted from the private ranges, not from the exact subnet. In QEMU
+(item 58's build, user-mode network with a host forward to guest port 5558) a listener in the guest gets no answer
+while the ruleset is loaded, and accepts the connection after `nft flush ruleset`. Guest-initiated TCP and ping work
+through the established state. The Moonlight stream was not tested with a host; it is in the checklist of the next
+hardware round (item 4 of the backlog).
+
 1. **Root without a password, autologin on tty1.** Whoever has the keyboard has root. Source: `iso/build.sh`,
    autologin and `.bash_profile`. Accepted for phase 1; phase 2 (item 21) is meant to close it. Checked on item 47's
    build in QEMU: the serial console (`serial-getty@ttyS0`) gave a root shell with no password prompt, so root's password
    is empty in the image; `iso/build.sh` does not set a password (the baseline's `/etc/shadow` is not read here).
 2. **No remote login service.** `sshd` is not in the image (item 47). Nothing on the ISO accepts a remote shell; the
    only login paths are tty1 (autologin) and the serial console when the kernel line gives it one (see item 1).
-3. **Services enabled in the image.** Checked on item 47's build (`*.wants`): `bluetooth`, `NetworkManager` and
-   `systemd-resolved`. `avahi` is in the package list (`avahi 1:0.9rc5-2`) and no unit of it is enabled. `nftables` and `iptables` are installed and no firewall
-   rule is set by `iso/build.sh`, so every listener is reachable from the LAN. Before item 48, `ss -ltnu` in the QEMU boot
-   of item 47 (`captures/item47/`) showed resolved's LLMNR (TCP and UDP `5355`) and mDNS (UDP `5353`) on the LAN.
-   **Item 48:** `iso/build.sh` sets resolved to `LLMNR=no` and `MulticastDNS=no`, so the `5355` sockets are gone. The
-   `luna` sockets are now identified: the UDP `:5353` sockets (one per interface) and `127.0.0.1:<ephemeral>` are the
-   `mdns-sd` crate's, used by Luna's own host discovery (`_nvstream._tcp`, `luna/src/adapters/moonlight.rs`). They
-   stay: the host list needs the browse, and the crate has no switch for it. Luna registers no mDNS service of its
-   own (browse only, no `register` in `luna/src`). The check is `captures/item48/` (`ss -ltnu` and `ss -lunp` in QEMU,
-   29/11). Remaining LAN-facing listener: Luna's UDP `5353`.
+3. **Services enabled in the image.** Checked on item 58's build (`*.wants`): `bluetooth`, `NetworkManager`,
+   `systemd-resolved` and `nftables`. `avahi` has no enabled unit, but it stays in the image: `libcups` and
+   `pipewire-pulse` require it (`pacman -Qi avahi`, "Required By"). Before item 48, `ss -ltnu` in the QEMU boot of
+   item 47 (`captures/item47/`) showed resolved's LLMNR (TCP and UDP `5355`) and mDNS (UDP `5353`) on the LAN.
+   **Item 48:** `iso/build.sh` sets resolved to `LLMNR=no` and `MulticastDNS=no`, so the `5355` sockets are gone
+   (`captures/item48/`). The `luna` sockets are identified: the UDP `:5353` sockets (one per interface) and
+   `127.0.0.1:<ephemeral>` are the `mdns-sd` crate's, used by Luna's own host discovery (`_nvstream._tcp`,
+   `luna/src/adapters/moonlight.rs`); they stay, since the host list needs the browse. Luna registers no mDNS service
+   of its own. **Item 58:** the firewall (see "Closed by item 58") drops inbound traffic to every listener except
+   mDNS from private and link-local sources. Remaining LAN-facing listener: Luna's UDP `5353`, from local sources only.
 
 4. **Unsigned PXE chain.** The iPXE binaries are pinned by hash, but `boot.ipxe`, the kernel and the initramfs are
    loaded over plain HTTP without a signature (`server/entrypoint.sh`). The proxy DHCP answers any PXE client on the

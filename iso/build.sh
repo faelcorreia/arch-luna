@@ -95,6 +95,7 @@ libva-nvidia-driver
 libva-utils
 pciutils
 plymouth
+nftables
 PK
 sort -u packages.x86_64 -o packages.x86_64
 sed -i "/^arch-install-scripts$/d" packages.x86_64
@@ -124,6 +125,46 @@ ln -sf /usr/lib/systemd/system/NetworkManager.service $A/etc/systemd/system/mult
 # Luna's host discovery has its own mDNS browse (mdns-sd, luna/src/adapters/moonlight.rs), not resolved's responder.
 mkdir -p $A/etc/systemd/resolved.conf.d
 printf '[Resolve]\nLLMNR=no\nMulticastDNS=no\n' > $A/etc/systemd/resolved.conf.d/luna.conf
+# item 58: inbound closed by default. Loaded at boot by nftables.service (the unit comes with the nftables package).
+# Outbound is open; the Moonlight stream comes back on established/related, since the client opens every flow first.
+cat > $A/etc/nftables.conf <<'NFT'
+#!/usr/bin/nft -f
+# Arch Luna firewall (item 58). Inbound closed by default; outbound free. Decided by the session, by default:
+# no forward chain (the laptop does not route); mDNS accepted from private and link-local ranges, not from the exact subnet.
+flush ruleset
+
+table inet filter {
+    chain input {
+        type filter hook input priority filter; policy drop;
+
+        iif "lo" accept
+        ct state invalid drop
+        ct state established,related accept
+
+        # ICMP needed for IP to work: echo, and the errors that path MTU and reachability depend on
+        ip protocol icmp icmp type { echo-request, destination-unreachable, time-exceeded, parameter-problem } accept
+        # ICMPv6: the same, plus neighbour discovery, router advertisement and MLD queries (multicast, mDNS over IPv6)
+        ip6 nexthdr icmpv6 icmpv6 type {
+            destination-unreachable, packet-too-big, time-exceeded, parameter-problem, echo-request,
+            nd-router-solicit, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert, mld-listener-query
+        } accept
+
+        # DHCPv4 and DHCPv6 replies to this host's requests (the requests are outbound, so their replies are established)
+        udp sport 67 udp dport 68 accept
+        udp sport 547 udp dport 546 accept
+
+        # mDNS (Luna host discovery, item 48): only from link-local and private ranges, not from the internet
+        udp dport 5353 ip saddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16 } accept
+        udp dport 5353 ip6 saddr { fe80::/10, fc00::/7 } accept
+    }
+
+    chain output {
+        type filter hook output priority filter; policy accept;
+    }
+}
+NFT
+mkdir -p $A/etc/systemd/system/multi-user.target.wants
+ln -sf /usr/lib/systemd/system/nftables.service $A/etc/systemd/system/multi-user.target.wants/nftables.service
 mkdir -p $A/etc/systemd/user/sockets.target.wants $A/etc/systemd/user/pipewire.service.wants
 ln -sf /usr/lib/systemd/user/pipewire.socket $A/etc/systemd/user/sockets.target.wants/pipewire.socket
 ln -sf /usr/lib/systemd/user/pipewire-pulse.socket $A/etc/systemd/user/sockets.target.wants/pipewire-pulse.socket
