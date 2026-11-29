@@ -10,6 +10,7 @@ mod bluetooth;
 mod boot;
 mod confirm;
 mod display;
+mod emblem;
 mod home;
 mod netconf;
 mod network;
@@ -26,7 +27,7 @@ use crate::input::{InputEvent, Link};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::mpsc::{Receiver, Sender};
-use slint::{ModelRc, VecModel};
+use slint::{ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, VecModel};
 use std::time::Duration;
 
 slint::include_modules!();
@@ -42,6 +43,8 @@ struct Bridge {
     minimized: Cell<bool>,
     /// The toasts last drawn: the model is replaced only when they change (the entry animation runs once).
     toasts_drawn: RefCell<Vec<crate::core::Toast>>,
+    /// The emblem at the top, resized to its physical size (`emblem.rs`).
+    emblem: RefCell<emblem::Emblem>,
 }
 
 impl Bridge {
@@ -60,6 +63,7 @@ impl Bridge {
         let core = self.core.borrow();
         draw(w, &core, &self.applied_lang);
         toast::draw(w, &core, &self.toasts_drawn);
+        draw_emblem(w, &self.emblem);
         let armed = core.overlay_armed();
         if armed != self.armed_sent.get() {
             self.armed_sent.set(armed);
@@ -105,6 +109,7 @@ pub fn run(
         armed_sent: Cell::new(false),
         minimized: Cell::new(false),
         toasts_drawn: RefCell::new(Vec::new()),
+        emblem: RefCell::new(emblem::Emblem::new()),
     });
     bridge.sync(&window);
 
@@ -143,6 +148,8 @@ pub fn run(
             let Some(w) = weak.upgrade() else { return };
             // The core's clock for the retries and the toasts (no effect; read by the policy and the queue only).
             bridge.core.borrow_mut().set_clock(started.elapsed());
+            // The emblem follows the window's scale factor, which can change without any core event (cheap when not).
+            draw_emblem(&w, &bridge.emblem);
             let expired = bridge.core.borrow_mut().expire_toasts();
             if expired {
                 bridge.update(&w, |_| Vec::new());
@@ -182,6 +189,16 @@ pub fn run(
 
     window.show()?;
     slint::run_event_loop_until_quit()
+}
+
+/// The emblem at the top, at its size on screen: the text size and the window's scale factor (`emblem.rs`).
+fn draw_emblem(w: &MainWindow, emblem: &RefCell<emblem::Emblem>) {
+    let theme = w.global::<Theme>();
+    let logical = theme.get_emblem_size() * theme.get_scale();
+    if let Some((px, rgba)) = emblem.borrow_mut().update(logical, w.window().scale_factor()) {
+        let buffer = SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(&rgba, px, px);
+        w.set_emblem(Image::from_rgba8_premultiplied(buffer));
+    }
 }
 
 /// Mirrors the core state into Slint properties: the shell first, then each screen, then the language.

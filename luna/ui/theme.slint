@@ -11,6 +11,8 @@ export global Theme {
     out property <color> background-base: #061b31;
     // Text scale (100 = 1.0), set by the bridge from the preferences.
     in-out property <float> scale: 1.0;
+    // Top-strip emblem, at scale 1.0 (the strip itself is 56 px). Multiply by Theme.scale.
+    out property <length> emblem-size: 44px;
     // Inter comes from the system package; without it, Slint falls back to the default font (DejaVu).
     out property <string> font: "Inter";
 }

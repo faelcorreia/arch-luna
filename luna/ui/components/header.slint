@@ -9,15 +9,22 @@ export component Header inherits Rectangle {
     in property <int> focus-index: 0;
     // Network: online (wifi) or not (wifi-off, in alert red). Core::Connectivity::online.
     in property <bool> net-online: false;
+    // The emblem, resized by the bridge to the physical size of its box (see ui_bridge/emblem.rs).
+    in property <image> emblem;
     height: 56px * Theme.scale;
     HorizontalLayout {
         spacing: 24px * Theme.scale;
-        Image {
-            source: @image-url("../../../assets/arch-luna-emblem-512.png");
-            // The emblem has the height of the strip: 56 px at scale 1, as the tabs.
-            width: 56px * Theme.scale;
-            height: 56px * Theme.scale;
-            image-fit: contain;
+        // The emblem is smaller than the strip (44 px of 56 at scale 1) and centred on the same axis as the tabs.
+        // The bridge (ui_bridge/emblem.rs) gives the image already resized to its physical size, so Slint draws it 1:1.
+        VerticalLayout {
+            alignment: center;
+            width: Theme.emblem-size * Theme.scale;
+            Image {
+                source: emblem;
+                width: Theme.emblem-size * Theme.scale;
+                height: Theme.emblem-size * Theme.scale;
+                image-fit: contain;
+            }
         }
         Rectangle { horizontal-stretch: 1; }
         VerticalLayout {

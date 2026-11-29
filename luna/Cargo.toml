@@ -23,6 +23,8 @@ zeroize = "1"
 getrandom = "0.3"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 quick-xml = "0.41"
+# Resizes the emblem to its physical size (ui_bridge/emblem.rs): only the PNG decoder and the resize.
+image = { version = "0.25", default-features = false, features = ["png"] }
 
 [build-dependencies]
 slint-build = "1.19"

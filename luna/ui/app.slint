@@ -61,6 +61,7 @@ export component MainWindow inherits Window {
     in property <[KeyItem]> kb-keys;
     // Network (Core::NetState). wifi-open: 0 closed, 1 at boot, 2 from Settings. The Wi-Fi screen covers the tabs.
     in property <bool> net-online: false;
+    in property <image> emblem;
     in property <bool> wifi-adapter: true;
     in property <string> wifi-ssid;
     in property <int> wifi-open: 0;
@@ -193,6 +194,7 @@ export component MainWindow inherits Window {
                 tab-index: root.tab-index;
                 focus-index: root.focus-index;
                 net-online: root.net-online;
+                emblem: root.emblem;
             }
 
             if root.tab-index == 0: Home {
