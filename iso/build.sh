@@ -120,6 +120,10 @@ rm -rf $A/etc/systemd/system/cloud-init.target.wants
 rm -f $A/etc/systemd/system/multi-user.target.wants/hv_fcopy_daemon.service $A/etc/systemd/system/multi-user.target.wants/hv_kvp_daemon.service $A/etc/systemd/system/multi-user.target.wants/hv_vss_daemon.service $A/etc/systemd/system/multi-user.target.wants/vboxservice.service $A/etc/systemd/system/multi-user.target.wants/vmtoolsd.service $A/etc/systemd/system/multi-user.target.wants/vmware-vmblock-fuse.service
 rm -f $A/etc/ssh/sshd_config.d/10-archiso.conf
 ln -sf /usr/lib/systemd/system/NetworkManager.service $A/etc/systemd/system/multi-user.target.wants/NetworkManager.service
+# item 48: resolved answers LLMNR (tcp/udp 5355) and mDNS (udp 5353) to the LAN, and nothing on the image needs them.
+# Luna's host discovery has its own mDNS browse (mdns-sd, luna/src/adapters/moonlight.rs), not resolved's responder.
+mkdir -p $A/etc/systemd/resolved.conf.d
+printf '[Resolve]\nLLMNR=no\nMulticastDNS=no\n' > $A/etc/systemd/resolved.conf.d/luna.conf
 mkdir -p $A/etc/systemd/user/sockets.target.wants $A/etc/systemd/user/pipewire.service.wants
 ln -sf /usr/lib/systemd/user/pipewire.socket $A/etc/systemd/user/sockets.target.wants/pipewire.socket
 ln -sf /usr/lib/systemd/user/pipewire-pulse.socket $A/etc/systemd/user/sockets.target.wants/pipewire-pulse.socket

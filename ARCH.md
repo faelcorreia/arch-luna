@@ -129,6 +129,12 @@ Not applicable: Luna does not use tmux. The session is `moon-session` on openbox
   qemu-guest-agent, virtualbox-guest-utils-nox). `iso/build.sh` drops them from `packages.x86_64` and removes the units
   and the sshd drop-in that the archiso baseline ships for them, so no `cloud-init*` is in `*.wants` and nothing listens
   for remote login. The session has no remote shell by design; a guest agent comes back only with its own item.
+- LAN listeners (item 48): the image listens on the LAN only for discovery. `iso/build.sh` sets resolved to
+  `LLMNR=no` and `MulticastDNS=no` (`/etc/systemd/resolved.conf.d/luna.conf`, read after archiso's drop-in). The UDP
+  `:5353` sockets are `luna`'s own mDNS browse (crate `mdns-sd`, `adapters/moonlight.rs`, `_nvstream._tcp`): the host
+  list needs them and the crate has no feature to turn them off. Its `127.0.0.1` UDP socket is the crate's signal
+  socket (ephemeral port). The VM's `ss -lunp` (`captures/item48/`) shows no other Luna socket; `zbus`, `gilrs`, `rustls`
+  and `slint` open no TCP or UDP listener there.
 - Boot: `moon-session` starts openbox, runs `moon-display auto` and enters `while :; do luna; sleep 1; done`.
   The tty1 autologin (`iso/build.sh`) runs `startx /usr/local/bin/moon-session -- vt1 -keeptty -nolisten tcp` from
   `/root/.bash_profile` with `exec`: no prompt on the TTY, and when the session ends the login ends too. `DontVTSwitch`

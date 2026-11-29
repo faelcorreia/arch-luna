@@ -171,11 +171,14 @@ agents) is not in the image.
    only login paths are tty1 (autologin) and the serial console when the kernel line gives it one (see item 1).
 3. **Services enabled in the image.** Checked on item 47's build (`*.wants`): `bluetooth`, `NetworkManager` and
    `systemd-resolved`. `avahi` is in the package list (`avahi 1:0.9rc5-2`) and no unit of it is enabled. `nftables` and `iptables` are installed and no firewall
-   rule is set by `iso/build.sh`, so every listener is reachable from the LAN. `ss -ltnu` in the QEMU boot of item 47
-   (QEMU user-mode network) shows: TCP `0.0.0.0:5355` (LLMNR) and `127.0.0.53`/`127.0.0.54:53` (`systemd-resolved`);
-   UDP `0.0.0.0:5353` and `0.0.0.0:5355` (`systemd-resolved`, mDNS and LLMNR), and `:5353` (all addresses, several
-   sockets) plus `127.0.0.1:41910`, both owned by `luna`. The `luna` sockets are not in `luna/src`; the
-   origin is "to confirm". LLMNR and mDNS on the LAN are not closed by this repo.
+   rule is set by `iso/build.sh`, so every listener is reachable from the LAN. Before item 48, `ss -ltnu` in the QEMU boot
+   of item 47 (`captures/item47/`) showed resolved's LLMNR (TCP and UDP `5355`) and mDNS (UDP `5353`) on the LAN.
+   **Item 48:** `iso/build.sh` sets resolved to `LLMNR=no` and `MulticastDNS=no`, so the `5355` sockets are gone. The
+   `luna` sockets are now identified: the UDP `:5353` sockets (one per interface) and `127.0.0.1:<ephemeral>` are the
+   `mdns-sd` crate's, used by Luna's own host discovery (`_nvstream._tcp`, `luna/src/adapters/moonlight.rs`). They
+   stay: the host list needs the browse, and the crate has no switch for it. Luna registers no mDNS service of its
+   own (browse only, no `register` in `luna/src`). The check is `captures/item48/` (`ss -ltnu` and `ss -lunp` in QEMU,
+   29/11). Remaining LAN-facing listener: Luna's UDP `5353`.
 
 4. **Unsigned PXE chain.** The iPXE binaries are pinned by hash, but `boot.ipxe`, the kernel and the initramfs are
    loaded over plain HTTP without a signature (`server/entrypoint.sh`). The proxy DHCP answers any PXE client on the
