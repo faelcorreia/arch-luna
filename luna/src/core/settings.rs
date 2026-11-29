@@ -1,18 +1,18 @@
 //! Settings: language, text size, "Reconnect known controllers" (row 5, on by default) and Bitrate (row 10, item 22).
-//! Left/right change a value; Accept on the language toggles it. Each change asks the owner to save the preferences;
-//! a bitrate change also asks the Moonlight owner for the `Moonlight.conf` key.
+//! Left/right change a value; Accept on the language moves to the next one. Each change asks the owner to save the
+//! preferences; a language change also asks the Moonlight owner for the `Moonlight.conf` key, and a bitrate change
+//! asks it for the bitrate key.
 
-use super::types::{DisplayMode, Prefs, Request, Tab};
+use super::types::{lang_index, DisplayMode, Prefs, Request, Tab, LANGS};
 use super::Core;
 
-/// Valid languages and scales; `config.rs` already filters what comes from disk.
-const LANGS: [&str; 2] = ["pt_BR", "en"];
+/// Text sizes; `config.rs` already filters what comes from disk.
 const SCALES: [u32; 3] = [100, 125, 150];
 /// Settings > Bitrate in Mbps: Auto (0, Moonlight computes it), then the four values the row offers.
 const BITRATES: [u32; 5] = [0, 20, 40, 80, 150];
 /// Settings row of the Bitrate (last, after Save settings, so the rows before it keep their numbers).
 pub(super) const BITRATE_ROW: usize = 10;
-/// Language not set (no prefs yet): the UI shows English. Toggling from here goes to `LANGS[0]`.
+/// Language not set (no prefs yet): the UI shows English (index 0 of `LANGS`); Right from there goes to the second.
 const LANG_UNSET: &str = "";
 
 /// Language and scale the core starts with: invalid values fall back to the defaults.
@@ -41,13 +41,14 @@ impl Core {
         self.bitrate = if BITRATES.contains(&mbps) { mbps } else { BITRATES[0] };
     }
 
-    /// Left/right change the value of the focused item in Settings (language and scale).
+    /// Left/right change the value of the focused item in Settings (language and scale). The language also tells the
+    /// Moonlight owner, so `Moonlight.conf` follows the choice (`Request::SetLanguage`).
     pub(super) fn change_setting(&mut self, i: usize, step: i32) -> Vec<Request> {
         if self.tab != Tab::Settings {
             return Vec::new();
         }
         match i {
-            0 => self.toggle_lang(),
+            0 => self.cycle_lang(step),
             1 => {
                 let idx = SCALES.iter().position(|s| *s == self.text_scale).unwrap_or(0) as i32;
                 let n = SCALES.len() as i32;
@@ -57,15 +58,21 @@ impl Core {
             BITRATE_ROW => return self.change_bitrate(step),
             _ => return Vec::new(),
         }
-        self.save_request()
+        let mut requests = self.save_request();
+        if i == 0 {
+            requests.push(Request::SetLanguage(self.lang.clone()));
+        }
+        requests
     }
 
-    /// Accept on item `i` of Settings: the language toggles, the scale advances.
+    /// Accept on item `i` of Settings: the language moves to the next one, the scale advances.
     pub(super) fn activate_setting(&mut self, i: usize) -> Vec<Request> {
         match i {
             0 => {
-                self.toggle_lang();
-                self.save_request()
+                self.cycle_lang(1);
+                let mut requests = self.save_request();
+                requests.push(Request::SetLanguage(self.lang.clone()));
+                requests
             }
             1 | 5 | BITRATE_ROW => self.change_setting(i, 1),
             _ => Vec::new(),
@@ -86,9 +93,12 @@ impl Core {
         reqs
     }
 
-    fn toggle_lang(&mut self) {
-        let next = if self.lang == LANGS[0] { LANGS[1] } else { LANGS[0] };
-        self.lang = next.to_string();
+    /// The next (`step` 1) or previous (`step` -1) language of `LANGS`, in the selector's order. Not set counts as the
+    /// first one (English), so Right from there goes to the second.
+    fn cycle_lang(&mut self, step: i32) {
+        let idx = lang_index(&self.lang) as i32;
+        let n = LANGS.len() as i32;
+        self.lang = LANGS[(idx + step).rem_euclid(n) as usize].to_string();
     }
 
     /// Sets the output and display preferences read at start (`config.rs`); nothing is saved by this.
@@ -110,7 +120,7 @@ impl Core {
         self.auto_pad = prefs.auto_pad;
         self.set_bitrate(prefs.bitrate);
         self.set_output_prefs(&prefs.audio_sink, &prefs.display_mode, &prefs.display_output);
-        vec![Request::SetBitrate(self.bitrate)]
+        vec![Request::SetBitrate(self.bitrate), Request::SetLanguage(self.lang.clone())]
     }
 
     /// The preferences request. A preference write is a change too: with the password in memory it autosaves.
@@ -159,19 +169,38 @@ mod tests {
     fn accept_on_language_switches_and_requests_save() {
         let mut c = on_settings();
         let reqs = c.apply(Action::Accept);
-        assert_eq!(c.lang(), "en");
+        assert_eq!(c.lang(), "es", "the next one after Português (Brasil)");
         assert_eq!(
             reqs,
-            vec![Request::SavePrefs {
-                lang: "en".into(),
-                text_scale: 100,
-                auto_pad: true,
-                audio_sink: String::new(),
-                display_mode: "auto".into(),
-                display_output: String::new(),
-                bitrate: 0,
-            }]
+            vec![
+                Request::SavePrefs {
+                    lang: "es".into(),
+                    text_scale: 100,
+                    auto_pad: true,
+                    audio_sink: String::new(),
+                    display_mode: "auto".into(),
+                    display_output: String::new(),
+                    bitrate: 0,
+                },
+                Request::SetLanguage("es".into()),
+            ]
         );
+    }
+
+    #[test]
+    fn all_eight_languages_cycle_with_right_left_and_wrap() {
+        let mut c = on_settings();
+        let mut seen = vec!["pt_BR".to_string()];
+        for _ in 0..(LANGS.len() - 1) {
+            let requests = c.apply(Action::Right);
+            seen.push(c.lang().to_string());
+            assert!(requests.iter().any(|r| matches!(r, Request::SetLanguage(_))), "the owner hears it");
+        }
+        assert_eq!(seen, vec!["pt_BR", "es", "ru", "de", "fr", "pl", "tr", "en"]);
+        c.apply(Action::Right);
+        assert_eq!(c.lang(), "pt_BR", "after the last comes the first");
+        c.apply(Action::Left);
+        assert_eq!(c.lang(), "en", "and back the other way");
     }
 
     #[test]
@@ -250,6 +279,6 @@ mod tests {
             bitrate: 80,
         });
         assert_eq!(c.bitrate(), 80);
-        assert_eq!(reqs, vec![Request::SetBitrate(80)]);
+        assert_eq!(reqs, vec![Request::SetBitrate(80), Request::SetLanguage("en".into())]);
     }
 }

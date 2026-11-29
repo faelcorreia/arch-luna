@@ -6,7 +6,9 @@
 //! here). Pure: the vault's calls go through `vault.rs`. Tests in `core/vault/tests.rs`.
 
 use super::PASSWORD_MAX;
-use crate::core::{Action, ConfirmKind, Core, Mode, Opened, Purpose, Request, Secret, ToastKind, VaultError, VaultState};
+use crate::core::{
+    Action, ConfirmKind, Core, Mode, Opened, Purpose, Request, Secret, ToastKind, VaultError, VaultState, LANGS,
+};
 use std::time::Duration;
 
 /// The first answer of the stick may take this long (the mount has its own 15 s limit). Past it the boot goes on without
@@ -167,19 +169,23 @@ impl Core {
     /// Routes the controls to the first screen.
     pub(in crate::core) fn apply_boot(&mut self, action: Action) -> Vec<Request> {
         match self.vault.boot.gate {
-            Gate::Language => match action {
-                Action::Up => self.vault.boot.focus = 0,
-                Action::Down => self.vault.boot.focus = 1,
-                Action::Accept => {
-                    let lang = if self.vault.boot.focus == 0 { "en" } else { "pt_BR" };
-                    return self.boot_language(lang);
+            Gate::Language => {
+                let last = LANGS.len() - 1;
+                match action {
+                    Action::Up => self.vault.boot.focus = self.vault.boot.focus.checked_sub(1).unwrap_or(last),
+                    Action::Down => self.vault.boot.focus = (self.vault.boot.focus + 1) % LANGS.len(),
+                    Action::Accept => {
+                        let lang = LANGS[self.vault.boot.focus.min(last)];
+                        return self.boot_language(lang);
+                    }
+                    _ => {}
                 }
-                _ => {}
             },
             Gate::Password if !self.vault.boot.busy => match action {
                 Action::Up => self.vault.boot.focus = self.vault.boot.focus.saturating_sub(1),
                 Action::Down => self.vault.boot.focus = (self.vault.boot.focus + 1).min(ITEM_DELETE),
-                Action::Left | Action::Right if self.vault.boot.focus == ITEM_LANGUAGE => return self.boot_toggle_lang(),
+                Action::Left if self.vault.boot.focus == ITEM_LANGUAGE => return self.boot_cycle_lang(-1),
+                Action::Right if self.vault.boot.focus == ITEM_LANGUAGE => return self.boot_cycle_lang(1),
                 Action::Accept => return self.boot_accept(),
                 _ => {}
             },
@@ -194,7 +200,7 @@ impl Core {
                 self.open_keyboard(Purpose::VaultOpen, Mode::Password, PASSWORD_MAX);
                 Vec::new()
             }
-            ITEM_LANGUAGE => self.boot_toggle_lang(),
+            ITEM_LANGUAGE => self.boot_cycle_lang(1),
             ITEM_CONTINUE => {
                 // Stateless this session: nothing is written, and the file is left as it is.
                 self.vault.boot.error = None;
@@ -207,17 +213,22 @@ impl Core {
         }
     }
 
-    fn boot_toggle_lang(&mut self) -> Vec<Request> {
-        let next = if self.lang == "pt_BR" { "en" } else { "pt_BR" };
+    /// The next (`step` 1) or previous (`step` -1) language on the password screen, in `LANGS` order.
+    fn boot_cycle_lang(&mut self, step: i32) -> Vec<Request> {
+        let idx = LANGS.iter().position(|l| *l == self.lang).unwrap_or(0) as i32;
+        let n = LANGS.len() as i32;
+        let next = LANGS[(idx + step).rem_euclid(n) as usize];
         self.boot_language(next)
     }
 
     /// A language chosen on the first screen: it is applied and saved as the preference. On the picker it is the
-    /// last step; on the password screen it stays until the vault opens (which restores its own).
+    /// last step; on the password screen it stays until the vault opens (which restores its own). Moonlight is told
+    /// too, so its menus follow the choice.
     pub(in crate::core) fn boot_language(&mut self, lang: &str) -> Vec<Request> {
         self.lang = lang.to_string();
         let picker = self.vault.boot.gate == Gate::Language;
         let mut requests = self.save_request();
+        requests.push(Request::SetLanguage(self.lang.clone()));
         if picker {
             requests.extend(self.boot_done());
         }

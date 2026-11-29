@@ -180,12 +180,38 @@ fn the_language_picker_comes_only_when_no_language_is_saved() {
     assert_eq!(c.vault().boot().gate(), Gate::Language);
     c.apply(Action::Down);
     let saved = c.apply(Action::Accept);
-    assert!(matches!(saved.as_slice(), [Request::SavePrefs { lang, .. }] if lang == "pt_BR"));
+    assert!(
+        matches!(saved.as_slice(), [Request::SavePrefs { lang, .. }, Request::SetLanguage(chosen)]
+            if lang == "pt_BR" && chosen == "pt_BR")
+    );
     assert_eq!((c.lang(), c.vault().boot().gate()), ("pt_BR", Gate::Done));
 
     let mut with_lang = core_en();
     with_lang.apply_event(Event::Vault(VaultState::None));
     assert_eq!(with_lang.vault().boot().gate(), Gate::Done, "a saved language skips the picker");
+}
+
+#[test]
+fn the_picker_walks_the_eight_languages_and_wraps() {
+    for (i, lang) in crate::core::LANGS.iter().enumerate() {
+        let mut c = fresh("");
+        c.apply_event(Event::Vault(VaultState::None));
+        for _ in 0..i {
+            c.apply(Action::Down);
+        }
+        assert_eq!(c.vault().boot().focus(), i);
+        let requests = c.apply(Action::Accept);
+        assert!(requests.iter().any(|r| matches!(r, Request::SetLanguage(l) if l == lang)));
+        assert_eq!((c.lang(), c.vault().boot().gate()), (*lang, Gate::Done));
+    }
+    let mut c = fresh("");
+    c.apply_event(Event::Vault(VaultState::None));
+    for _ in 0..8 {
+        c.apply(Action::Down);
+    }
+    assert_eq!(c.vault().boot().focus(), 0, "after the last comes the first");
+    c.apply(Action::Up);
+    assert_eq!(c.vault().boot().focus(), 7, "and back the other way");
 }
 
 #[test]

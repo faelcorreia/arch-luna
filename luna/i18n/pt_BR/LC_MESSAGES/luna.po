@@ -113,6 +113,7 @@ msgstr "IP ou nome"
 msgid "IP address or host name"
 msgstr "Endereço IP ou nome do host"
 
+#. Critical (vault): the row that opens the saved settings; the text is never stored.
 msgid "Password"
 msgstr "Senha"
 
@@ -696,9 +697,11 @@ msgstr "Não foi possível ler as configurações salvas neste pendrive."
 msgid "Could not save. Nothing was changed on the stick."
 msgstr "Não foi possível salvar. Nada foi alterado no pendrive."
 
+#. Critical (delete): removes the encrypted file from the stick, no password.
 msgid "Delete saved settings"
 msgstr "Excluir configurações salvas"
 
+#. Critical (delete): the confirmation title.
 msgid "Delete saved settings?"
 msgstr "Excluir as configurações salvas?"
 
@@ -708,6 +711,7 @@ msgstr "Digitar"
 msgid "Enter the password."
 msgstr "Digite a senha."
 
+#. Critical (vault): the password screen's title.
 msgid "Enter the password to open your saved settings"
 msgstr "Digite a senha para abrir as configurações salvas"
 
@@ -717,6 +721,7 @@ msgstr "Enter: escolher · Voltar: fechar"
 msgid "It is written to: {}"
 msgstr "Será gravado em: {}"
 
+#. Critical (vault): first save, password typed twice.
 msgid "New password"
 msgstr "Nova senha"
 
@@ -732,12 +737,15 @@ msgstr "Não salvo"
 msgid "Opening..."
 msgstr "Abrindo..."
 
+#. Critical (vault): the password of the first save.
 msgid "Password to save with"
 msgstr "Senha para salvar"
 
+#. Critical (power off): the confirmation title.
 msgid "Power off?"
 msgstr "Desligar?"
 
+#. Critical (vault): confirmation of the new password.
 msgid "Repeat the password"
 msgstr "Repita a senha"
 
@@ -760,39 +768,50 @@ msgstr "Salva as redes Wi-Fi, os pareamentos do Moonlight e do Bluetooth e as co
 msgid "Saving..."
 msgstr "Gerando..."
 
+#. Critical (vault): wrong password.
 msgid "That password does not open the saved settings."
 msgstr "Esta senha não abre as configurações salvas."
 
+#. Critical (vault): wrong password, try again.
 msgid "That password does not open the saved settings. Try again."
 msgstr "Esta senha não abre as configurações salvas. Tente de novo."
 
+#. Critical (power off): what the confirmation does.
 msgid "The computer will shut down."
 msgstr "O computador será desligado."
 
+#. Critical (vault): losing the password loses the settings for good.
 msgid "The file is encrypted with a password. Without that password it cannot be recovered."
 msgstr "O arquivo é criptografado com uma senha. Sem ela, não há como recuperar."
 
+#. Critical (vault): the empty password is refused.
 msgid "The password cannot be empty."
 msgstr "A senha não pode ficar vazia."
 
+#. Critical (delete): what the confirmation erases; irreversible.
 msgid "The saved Wi-Fi networks, the Moonlight and Bluetooth pairings and the Luna settings are erased from this stick. This cannot be undone, and no password is asked."
 msgstr "As redes Wi-Fi, os pareamentos do Moonlight e do Bluetooth e as configurações do Luna serão apagados deste pendrive. Não dá para desfazer, e nenhuma senha é pedida."
 
+#. Critical (power off): the save failed, so the shutdown was stopped.
 msgid "The settings could not be saved, so the computer did not shut down."
 msgstr "Não foi possível salvar as configurações, então o computador não foi desligado."
 
+#. Critical (vault): the two typed passwords differ.
 msgid "The two passwords are not the same. Type the new one again."
 msgstr "As duas senhas não são iguais. Digite a nova de novo."
 
+#. Critical (vault): what the password protects.
 msgid "They are on this USB stick, encrypted with that password."
 msgstr "Elas estão neste pendrive, criptografadas com essa senha."
 
+#. Critical (vault): keyboard title while opening.
 msgid "Type the password of your saved settings"
 msgstr "Digite a senha das suas configurações salvas"
 
 msgid "Type the password the file was saved with"
 msgstr "Digite a senha com que o arquivo foi salvo"
 
+#. Critical (vault): keyboard title of the confirmation.
 msgid "Type the same password again"
 msgstr "Digite a mesma senha de novo"
 
@@ -808,6 +827,7 @@ msgstr "Em seguida você cria a senha e a digita duas vezes."
 msgid "You will type the password of the saved settings first."
 msgstr "Primeiro você digita a senha das configurações salvas."
 
+#. Critical (power off): leaves without writing the settings.
 msgid "Power off without saving"
 msgstr "Desligar sem salvar"
 

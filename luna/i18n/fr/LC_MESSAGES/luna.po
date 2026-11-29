@@ -1,0 +1,840 @@
+# Luna: Français. Source texts are English (msgid); the non-English translations were made by AI, corrections welcome (item 26).
+msgid ""
+msgstr ""
+"Project-Id-Version: luna\n"
+"Language: fr\n"
+"Language-Team: fr\n"
+"Last-Translator: Luna (AI)\n"
+"PO-Revision-Date: 2026-11-29 00:00+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Home"
+msgstr "Accueil"
+
+msgid "Settings"
+msgstr "Réglages"
+
+msgid "Power off"
+msgstr "Éteindre"
+
+msgid "No host yet."
+msgstr "Aucun hôte pour l'instant."
+
+msgid "Language"
+msgstr "Langue"
+
+msgid "Text size"
+msgstr "Taille du texte"
+
+msgid "Bitrate"
+msgstr "Bitrate"
+
+msgid "Shut down the computer"
+msgstr "Éteindre l'ordinateur"
+
+msgid "Arrows: move · Enter: choose · Esc: back · Tab: tabs"
+msgstr "Flèches : déplacer · Entrée : choisir · Échap : retour · Tab : onglets"
+
+msgid "Online"
+msgstr "En ligne"
+
+msgid "Offline"
+msgstr "Hors ligne"
+
+msgid "Paired"
+msgstr "Appairé"
+
+msgid "Not paired"
+msgstr "Non appairé"
+
+msgid "Choose a host to see its apps."
+msgstr "Choisissez un hôte pour voir ses applis."
+
+msgid "Loading apps…"
+msgstr "Chargement des applis…"
+
+msgid "No apps."
+msgstr "Aucune appli."
+
+msgid "Not paired or unreachable."
+msgstr "Non appairé ou inaccessible."
+
+msgid "Could not list the apps."
+msgstr "Impossible de lister les applis."
+
+msgid "The host did not answer. Press Enter to try again."
+msgstr "L'hôte n'a pas répondu. Appuyez sur Entrée pour réessayer."
+
+msgid "Could not start the stream."
+msgstr "Impossible de lancer le stream."
+
+msgid "Pair this host"
+msgstr "Appairer cet hôte"
+
+msgid "Type this PIN on the PC:"
+msgstr "Saisissez ce PIN sur le PC :"
+
+msgid "Preparing the PIN…"
+msgstr "Préparation du PIN…"
+
+msgid "Confirm in the Moonlight window."
+msgstr "Confirmez dans la fenêtre Moonlight."
+
+msgid "Paired successfully."
+msgstr "Appairage réussi."
+
+msgid "Pairing failed. Check the PIN on the PC and try again."
+msgstr "Échec de l'appairage. Vérifiez le PIN sur le PC et réessayez."
+
+msgid "Enter: continue"
+msgstr "Entrée : continuer"
+
+msgid "B: cancel"
+msgstr "B : annuler"
+
+msgid "Cancel pairing?"
+msgstr "Annuler l'appairage ?"
+
+msgid "A: yes, B: no"
+msgstr "A : oui, B : non"
+
+msgid "The PC did not respond."
+msgstr "Le PC n'a pas répondu."
+
+msgid "Add host"
+msgstr "Ajouter un hôte"
+
+msgid "IP or name"
+msgstr "IP ou nom"
+
+msgid "IP address or host name"
+msgstr "Adresse IP ou nom d'hôte"
+
+#. Critical (vault): the row that opens the saved settings; the text is never stored.
+msgid "Password"
+msgstr "Mot de passe"
+
+msgid "Not a valid IPv4, IPv6 or host name."
+msgstr "IPv4, IPv6 ou nom d'hôte non valide."
+
+msgid "Space"
+msgstr "Espace"
+
+msgid "Accents"
+msgstr "Accents"
+
+msgid "Show"
+msgstr "Afficher"
+
+msgid "Hide"
+msgstr "Masquer"
+
+msgid "Delete"
+msgstr "Effacer"
+
+msgid "Cancel"
+msgstr "Annuler"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "D-pad: move · A: type · B: delete · X: space · Y: caps · LB/RB: cursor · Start: OK"
+msgstr "Croix : déplacer · A : saisir · B : effacer · X : espace · Y : majuscules · LB/RB : curseur · Start : OK"
+
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+msgid "Not connected"
+msgstr "Non connecté"
+
+msgid "Network connected"
+msgstr "Réseau connecté"
+
+msgid "No network"
+msgstr "Pas de réseau"
+
+msgid "No network connection. Choose a Wi-Fi network, or skip."
+msgstr "Pas de connexion réseau. Choisissez un réseau Wi-Fi ou passez."
+
+msgid "No Wi-Fi adapter found."
+msgstr "Aucun adaptateur Wi-Fi trouvé."
+
+msgid "Connecting to the network:"
+msgstr "Connexion au réseau :"
+
+msgid "Connected. Network in use:"
+msgstr "Connecté. Réseau utilisé :"
+
+msgid "Could not connect. Check the password and try again."
+msgstr "Connexion impossible. Vérifiez le mot de passe et réessayez."
+
+msgid "No networks found yet. Scan again."
+msgstr "Aucun réseau trouvé pour l'instant. Relancez la recherche."
+
+msgid "Connected"
+msgstr "Connecté"
+
+msgid "Saved"
+msgstr "Enregistré"
+
+msgid "Secured"
+msgstr "Sécurisé"
+
+msgid "Open"
+msgstr "Ouvert"
+
+msgid "Hidden network"
+msgstr "Réseau caché"
+
+msgid "Scan again"
+msgstr "Relancer la recherche"
+
+msgid "A: choose · B: skip"
+msgstr "A : choisir · B : passer"
+
+msgid "A: choose · B: back · X: forget the saved network"
+msgstr "A : choisir · B : retour · X : oublier le réseau enregistré"
+
+msgid "Wi-Fi network name"
+msgstr "Nom du réseau Wi-Fi"
+
+msgid "Wi-Fi password"
+msgstr "Mot de passe Wi-Fi"
+
+msgid "Name of the hidden network, 1 to 32 characters"
+msgstr "Nom du réseau caché, 1 à 32 caractères"
+
+msgid "Use 1 to 32 characters."
+msgstr "Utilisez 1 à 32 caractères."
+
+msgid "Use 8 to 63 characters, or nothing for an open network."
+msgstr "Utilisez 8 à 63 caractères, ou rien pour un réseau ouvert."
+
+msgid "Password for {}"
+msgstr "Mot de passe de {}"
+
+msgid "Network"
+msgstr "Réseau"
+
+msgid "No connection in use."
+msgstr "Aucune connexion utilisée."
+
+msgid "Wired"
+msgstr "Filaire"
+
+msgid "Wi-Fi network"
+msgstr "Réseau Wi-Fi"
+
+msgid "Connection"
+msgstr "Connexion"
+
+msgid "Signal"
+msgstr "Signal"
+
+msgid "Frequency"
+msgstr "Fréquence"
+
+msgid "Link speed"
+msgstr "Débit du lien"
+
+msgid "MAC"
+msgstr "MAC"
+
+msgid "IPv4 address"
+msgstr "Adresse IPv4"
+
+msgid "Gateway"
+msgstr "Passerelle"
+
+msgid "DNS in use"
+msgstr "DNS utilisé"
+
+msgid "IPv6 address"
+msgstr "Adresse IPv6"
+
+msgid "IP setting"
+msgstr "Réglage IP"
+
+msgid "Manual address"
+msgstr "Adresse manuelle"
+
+msgid "Manual DNS, DHCP address"
+msgstr "DNS manuel, adresse en DHCP"
+
+msgid "Automatic (DHCP)"
+msgstr "Automatique (DHCP)"
+
+msgid "none"
+msgstr "aucun"
+
+msgid "IP settings applied."
+msgstr "Réglages IP appliqués."
+
+msgid "Could not apply. The connection did not come back with these settings."
+msgstr "Impossible d'appliquer. La connexion n'est pas revenue avec ces réglages."
+
+msgid "Configure IP"
+msgstr "Configurer l'IP"
+
+msgid "Test connection"
+msgstr "Tester la connexion"
+
+msgid "Applying..."
+msgstr "Application..."
+
+msgid "Manual IP"
+msgstr "IP manuelle"
+
+msgid "Manual DNS (DHCP kept)"
+msgstr "DNS manuel (IP en DHCP)"
+
+msgid "In use"
+msgstr "Utilisé"
+
+msgid "Gateway (router)"
+msgstr "Passerelle (routeur)"
+
+msgid "DNS"
+msgstr "DNS"
+
+msgid "Internet"
+msgstr "Internet"
+
+msgid "PC (Moonlight)"
+msgstr "PC (Moonlight)"
+
+msgid "Testing..."
+msgstr "Test en cours..."
+
+msgid "Failed: no answer (timeout)"
+msgstr "Échec : pas de réponse (délai dépassé)"
+
+msgid "Failed: unreachable"
+msgstr "Échec : inaccessible"
+
+msgid "Failed: refused, nothing answers on the port"
+msgstr "Échec : refusé, rien ne répond sur le port"
+
+msgid "Failed: name not resolved"
+msgstr "Échec : nom non résolu"
+
+msgid "Failed: no link"
+msgstr "Échec : pas de lien"
+
+msgid "Failed: connected, but no internet"
+msgstr "Échec : connecté, mais pas d'internet"
+
+msgid "Failed: sign-in page in the way"
+msgstr "Échec : page de connexion sur le chemin"
+
+msgid "Nothing to test"
+msgstr "Rien à tester"
+
+msgid "Test again"
+msgstr "Tester à nouveau"
+
+msgid "Manual DNS"
+msgstr "DNS manuel"
+
+msgid "The address is fixed. Enter it, the prefix (8 to 30) and the gateway."
+msgstr "L'adresse est fixe. Saisissez-la, le préfixe (8 à 30) et la passerelle."
+
+msgid "The address stays on DHCP. Enter up to two DNS servers."
+msgstr "L'adresse reste en DHCP. Saisissez jusqu'à deux serveurs DNS."
+
+msgid "IP address"
+msgstr "Adresse IP"
+
+msgid "Prefix (bits)"
+msgstr "Préfixe (bits)"
+
+msgid "DNS 1"
+msgstr "DNS 1"
+
+msgid "DNS 2"
+msgstr "DNS 2"
+
+msgid "Apply"
+msgstr "Appliquer"
+
+msgid "not set"
+msgstr "non défini"
+
+msgid "Enter an IPv4 address, like 192.168.0.20."
+msgstr "Saisissez une adresse IPv4, comme 192.168.0.20."
+
+msgid "The prefix is a number from 8 to 30, like 24."
+msgstr "Le préfixe est un nombre de 8 à 30, comme 24."
+
+msgid "Enter the gateway address, like 192.168.0.1."
+msgstr "Saisissez l'adresse de la passerelle, comme 192.168.0.1."
+
+msgid "The gateway must be another address of the same network as the IP address."
+msgstr "La passerelle doit être une autre adresse du même réseau que l'adresse IP."
+
+msgid "A DNS server must be an IPv4 address, like 1.1.1.1."
+msgstr "Un serveur DNS doit être une adresse IPv4, comme 1.1.1.1."
+
+msgid "A number from 8 to 30, like 24"
+msgstr "Un nombre de 8 à 30, comme 24"
+
+msgid "IPv4 address, like 192.168.0.20"
+msgstr "Adresse IPv4, comme 192.168.0.20"
+
+msgid "Use a number from 8 to 30."
+msgstr "Utilisez un nombre de 8 à 30."
+
+msgid "Not a valid IPv4 address."
+msgstr "Adresse IPv4 non valide."
+
+msgid "Type"
+msgstr "Type"
+
+msgid "A: choose · B: back"
+msgstr "A : choisir · B : retour"
+
+msgid "Address"
+msgstr "Adresse"
+
+msgid "Audio"
+msgstr "Audio"
+
+msgid "A: yes · B: no"
+msgstr "A : oui · B : non"
+
+msgid "Battery"
+msgstr "Batterie"
+
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+msgid "Confirm the pairing on the device."
+msgstr "Confirmez l'appairage sur l'appareil."
+
+msgid "Confirm this code on the device:"
+msgstr "Confirmez ce code sur l'appareil :"
+
+msgid "Connect"
+msgstr "Connecter"
+
+msgid "Connecting…"
+msgstr "Connexion…"
+
+msgid "Controller"
+msgstr "Manette"
+
+msgid "Controllers"
+msgstr "Manettes"
+
+msgid "Could not connect."
+msgstr "Connexion impossible."
+
+msgid "Could not disconnect."
+msgstr "Déconnexion impossible."
+
+msgid "Could not forget the device."
+msgstr "Impossible d'oublier l'appareil."
+
+msgid "Could not pair. Put the device in pairing mode and try again."
+msgstr "Appairage impossible. Mettez l'appareil en mode appairage et réessayez."
+
+msgid "Disconnect"
+msgstr "Déconnecter"
+
+msgid "Disconnecting…"
+msgstr "Déconnexion…"
+
+msgid "Forget"
+msgstr "Oublier"
+
+msgid "Forget this device?"
+msgstr "Oublier cet appareil ?"
+
+msgid "Forgetting…"
+msgstr "Oubli…"
+
+msgid "Keyboard and mouse"
+msgstr "Clavier et souris"
+
+msgid "New"
+msgstr "Nouveau"
+
+msgid "No"
+msgstr "Non"
+
+msgid "No adapter"
+msgstr "Aucun adaptateur"
+
+msgid "No Bluetooth adapter"
+msgstr "Aucun adaptateur Bluetooth"
+
+msgid "Off"
+msgstr "Désactivé"
+
+msgid "On"
+msgstr "Activé"
+
+msgid "Other"
+msgstr "Autres"
+
+msgid "Pair"
+msgstr "Appairer"
+
+msgid "Pairing…"
+msgstr "Appairage…"
+
+msgid "Pair with this device"
+msgstr "Appairer avec cet appareil"
+
+msgid "Search for devices"
+msgstr "Rechercher des appareils"
+
+msgid "Show devices without a name"
+msgstr "Afficher sans nom"
+
+msgid "State"
+msgstr "État"
+
+msgid "Stop search"
+msgstr "Arrêter la recherche"
+
+msgid "Type this code on the device:"
+msgstr "Saisissez ce code sur l'appareil :"
+
+msgid "Yes"
+msgstr "Oui"
+
+msgid "Type this code on the device, then press Enter:"
+msgstr "Saisissez ce code sur l'appareil, puis appuyez sur Entrée :"
+
+msgid "A: done · B: cancel"
+msgstr "A : terminé · B : annuler"
+
+msgid "No controller — connect one by cable or pair it in Settings > Bluetooth"
+msgstr "Aucune manette — connectez-en une par câble ou appairez-la dans Réglages > Bluetooth"
+
+msgid "Reconnect known controllers"
+msgstr "Reconnecter les manettes connues"
+
+msgid "Display"
+msgstr "Écran"
+
+msgid "Mirror"
+msgstr "Miroir"
+
+msgid "Extend"
+msgstr "Étendre"
+
+msgid "Detect screens"
+msgstr "Détecter les écrans"
+
+msgid "Only this screen"
+msgstr "Cet écran uniquement"
+
+msgid "Current"
+msgstr "Actuel"
+
+msgid "No output"
+msgstr "Aucune sortie"
+
+msgid "Auto"
+msgstr "Auto"
+
+msgid "HDMI profile"
+msgstr "Profil HDMI"
+
+msgid "Volume"
+msgstr "Volume"
+
+msgid "Mute"
+msgstr "Muet"
+
+msgid "Test sound"
+msgstr "Tester le son"
+
+msgid "Back to HDMI"
+msgstr "Retour à HDMI"
+
+msgid "Could not change or play the audio"
+msgstr "Impossible de changer ou de lire l'audio"
+
+msgid "Could not change the screens"
+msgstr "Impossible de changer les écrans"
+
+msgid "Controller connected"
+msgstr "Manette connectée"
+
+msgid "Controller disconnected"
+msgstr "Manette déconnectée"
+
+msgid "Device connected"
+msgstr "Appareil connecté"
+
+msgid "Device disconnected"
+msgstr "Appareil déconnecté"
+
+msgid "Sound now on: {}"
+msgstr "Son maintenant sur : {}"
+
+msgid "Network lost"
+msgstr "Réseau perdu"
+
+msgid "Settings saved"
+msgstr "Réglages enregistrés"
+
+msgid "Battery {}%"
+msgstr "Batterie {} %"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "Back to game"
+msgstr "Retour au jeu"
+
+msgid "End stream"
+msgstr "Terminer le stream"
+
+msgid "Quit game on the PC"
+msgstr "Fermer le jeu sur le PC"
+
+msgid "Arrows: move · Enter: choose · Esc: back to game"
+msgstr "Flèches : déplacer · Entrée : choisir · Échap : retour au jeu"
+
+msgid "System"
+msgstr "Système"
+
+msgid "unknown"
+msgstr "inconnu"
+
+msgid "Arch Luna"
+msgstr "Arch Luna"
+
+msgid "Kernel"
+msgstr "Noyau"
+
+msgid "CPU"
+msgstr "CPU"
+
+msgid "Memory"
+msgstr "Mémoire"
+
+msgid "{} MiB total"
+msgstr "{} MiB au total"
+
+msgid "{} MiB free of {} MiB"
+msgstr "{} MiB libres sur {} MiB"
+
+msgid "GPU"
+msgstr "GPU"
+
+msgid "{} (driver unknown)"
+msgstr "{} (pilote inconnu)"
+
+msgid "{} (driver {})"
+msgstr "{} (pilote {})"
+
+msgid "Resolution"
+msgstr "Résolution"
+
+msgid "Boot mode"
+msgstr "Mode de démarrage"
+
+msgid "Ventoy USB"
+msgstr "USB Ventoy"
+
+msgid "PXE (network)"
+msgstr "PXE (réseau)"
+
+msgid "Vault"
+msgstr "Coffre"
+
+msgid "None"
+msgstr "Aucun"
+
+msgid "No hardware decoding: Moonlight will fall back to software decoding."
+msgstr "Pas de décodage matériel : Moonlight passera au décodage logiciel."
+
+msgid "Save diagnostics"
+msgstr "Enregistrer le diagnostic"
+
+msgid "Running..."
+msgstr "Génération..."
+
+msgid "Saved on the boot stick as diag.txt"
+msgstr "Enregistré sur la clé de démarrage comme diag.txt"
+
+msgid "No boot stick to save to: nothing was saved"
+msgstr "Aucune clé de démarrage pour enregistrer : rien n'a été enregistré"
+
+msgid "Could not save the diagnostics"
+msgstr "Impossible d'enregistrer le diagnostic"
+
+msgid "Arrows: move · Enter: choose"
+msgstr "Flèches : déplacer · Entrée : choisir"
+
+msgid "Arrows: move · Enter: choose · Left/Right: language"
+msgstr "Flèches : déplacer · Entrée : choisir · Gauche/Droite : langue"
+
+msgid "B: back"
+msgstr "B : retour"
+
+msgid "Choose your language"
+msgstr "Choisissez votre langue"
+
+msgid "Continue"
+msgstr "Continuer"
+
+msgid "Continue without saved settings"
+msgstr "Continuer sans les réglages enregistrés"
+
+msgid "Could not read the saved settings on this stick."
+msgstr "Impossible de lire les réglages enregistrés sur cette clé."
+
+msgid "Could not save. Nothing was changed on the stick."
+msgstr "Impossible d'enregistrer. Rien n'a été modifié sur la clé."
+
+#. Critical (delete): removes the encrypted file from the stick, no password.
+msgid "Delete saved settings"
+msgstr "Supprimer les réglages enregistrés"
+
+#. Critical (delete): the confirmation title.
+msgid "Delete saved settings?"
+msgstr "Supprimer les réglages enregistrés ?"
+
+msgid "Enter"
+msgstr "Saisir"
+
+msgid "Enter the password."
+msgstr "Saisissez le mot de passe."
+
+#. Critical (vault): the password screen's title.
+msgid "Enter the password to open your saved settings"
+msgstr "Saisissez le mot de passe pour ouvrir vos réglages enregistrés"
+
+msgid "Enter: choose · Back: close"
+msgstr "Entrée : choisir · Retour : fermer"
+
+msgid "It is written to: {}"
+msgstr "Enregistré sur : {}"
+
+#. Critical (vault): first save, password typed twice.
+msgid "New password"
+msgstr "Nouveau mot de passe"
+
+msgid "No partition on this stick"
+msgstr "Aucune partition pour enregistrer sur cette clé"
+
+msgid "Not on a USB stick"
+msgstr "Pas sur une clé USB"
+
+msgid "Not saved"
+msgstr "Non enregistré"
+
+msgid "Opening..."
+msgstr "Ouverture..."
+
+#. Critical (vault): the password of the first save.
+msgid "Password to save with"
+msgstr "Mot de passe pour enregistrer"
+
+#. Critical (power off): the confirmation title.
+msgid "Power off?"
+msgstr "Éteindre ?"
+
+#. Critical (vault): confirmation of the new password.
+msgid "Repeat the password"
+msgstr "Répétez le mot de passe"
+
+msgid "Save settings"
+msgstr "Enregistrer les réglages"
+
+msgid "Saved settings"
+msgstr "Réglages enregistrés"
+
+msgid "Saved, locked"
+msgstr "Enregistrés, verrouillés"
+
+msgid "Saved, open"
+msgstr "Enregistrés, ouverts"
+
+msgid "Saves the Wi-Fi networks, the Moonlight and Bluetooth pairings and the Luna settings on this USB stick."
+msgstr "Enregistre les réseaux Wi-Fi, les appairages Moonlight et Bluetooth et les réglages Luna sur cette clé USB."
+
+msgid "Saving..."
+msgstr "Enregistrement..."
+
+#. Critical (vault): wrong password.
+msgid "That password does not open the saved settings."
+msgstr "Ce mot de passe n'ouvre pas les réglages enregistrés."
+
+#. Critical (vault): wrong password, try again.
+msgid "That password does not open the saved settings. Try again."
+msgstr "Ce mot de passe n'ouvre pas les réglages enregistrés. Réessayez."
+
+#. Critical (power off): what the confirmation does.
+msgid "The computer will shut down."
+msgstr "L'ordinateur va s'éteindre."
+
+#. Critical (vault): losing the password loses the settings for good.
+msgid "The file is encrypted with a password. Without that password it cannot be recovered."
+msgstr "Le fichier est chiffré avec un mot de passe. Sans lui, il est irrécupérable."
+
+#. Critical (vault): the empty password is refused.
+msgid "The password cannot be empty."
+msgstr "Le mot de passe ne peut pas être vide."
+
+#. Critical (delete): what the confirmation erases; irreversible.
+msgid "The saved Wi-Fi networks, the Moonlight and Bluetooth pairings and the Luna settings are erased from this stick. This cannot be undone, and no password is asked."
+msgstr "Les réseaux Wi-Fi enregistrés, les appairages Moonlight et Bluetooth et les réglages Luna seront effacés de cette clé. C'est irréversible, et aucun mot de passe n'est demandé."
+
+#. Critical (power off): the save failed, so the shutdown was stopped.
+msgid "The settings could not be saved, so the computer did not shut down."
+msgstr "Impossible d'enregistrer les réglages, donc l'ordinateur ne s'est pas éteint."
+
+#. Critical (vault): the two typed passwords differ.
+msgid "The two passwords are not the same. Type the new one again."
+msgstr "Les deux mots de passe ne sont pas identiques. Saisissez à nouveau le nouveau."
+
+#. Critical (vault): what the password protects.
+msgid "They are on this USB stick, encrypted with that password."
+msgstr "Ils sont sur cette clé USB, chiffrés avec ce mot de passe."
+
+#. Critical (vault): keyboard title while opening.
+msgid "Type the password of your saved settings"
+msgstr "Saisissez le mot de passe de vos réglages enregistrés"
+
+msgid "Type the password the file was saved with"
+msgstr "Saisissez le mot de passe avec lequel le fichier a été enregistré"
+
+#. Critical (vault): keyboard title of the confirmation.
+msgid "Type the same password again"
+msgstr "Saisissez à nouveau le même mot de passe"
+
+msgid "USB stick with LUNADATA"
+msgstr "Clé USB avec LUNADATA"
+
+msgid "Without it the saved settings cannot be opened"
+msgstr "Sans lui, les réglages enregistrés ne peuvent pas être ouverts"
+
+msgid "You will create the password next, and type it twice."
+msgstr "Vous créerez ensuite le mot de passe et le saisirez deux fois."
+
+msgid "You will type the password of the saved settings first."
+msgstr "Vous saisirez d'abord le mot de passe des réglages enregistrés."
+
+#. Critical (power off): leaves without writing the settings.
+msgid "Power off without saving"
+msgstr "Éteindre sans enregistrer"
+
+msgid "Could not power off"
+msgstr "Impossible d'éteindre"
+
+msgid "Saved settings were not read: continuing without them"
+msgstr "Les réglages enregistrés n'ont pas été lus : on continue sans eux"
+
+msgid "Quit: Ctrl+Alt+Shift+Q · Select+Start+LB+RB — Menu: hold Select+Start"
+msgstr "Quitter : Ctrl+Alt+Shift+Q · Select+Start+LB+RB — Menu : maintenir Select+Start"
+

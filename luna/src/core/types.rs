@@ -55,6 +55,15 @@ impl Action {
     }
 }
 
+/// The UI languages of item 26, in the order the selectors show them. `config::LANGS` keeps the same list for the
+/// file (it cannot import the core); `luna/tests/i18n.rs` checks that both match and that each one has a catalog.
+pub const LANGS: [&str; 8] = ["en", "pt_BR", "es", "ru", "de", "fr", "pl", "tr"];
+
+/// The index of `lang` in `LANGS`; 0 (English) when it is not set or unknown, as the screen shows it.
+pub fn lang_index(lang: &str) -> usize {
+    LANGS.iter().position(|l| *l == lang).unwrap_or(0)
+}
+
 /// Screen tabs. The order is Slint's (`tab-index`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tab {

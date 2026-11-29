@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Starts luna on Xvfb (software renderer, temporary config and HOME), presses the keys given, waits and saves the
 # screen as PNG. Usage (inside the container):
-#   scripts/shot.sh <pt_BR|en> <file.png> [key ...]
+#   scripts/shot.sh <lang> <file.png> [key ...]
+# <lang> is a code of `config::LANGS` (en, pt_BR, es, ru, de, fr, pl, tr; item 26).
 # Keys are xdotool key names (Down, Right, Return, Escape, Tab), sent in order. With SHOT_FAKE=1 Luna runs
 # fake-moonlight and a test Moonlight.conf (Gaming PC paired with apps, one more paired host, one unpaired); the apps
 # come from the dev server on 127.0.0.1:47984 (fake-applist.sh), which writes that conf. FAKE_HOST_ONLINE=1 also starts
@@ -24,8 +25,8 @@
 # SHOT_TOASTS=1 starts Luna with LUNA_TOAST_DEMO=1: three toasts at start (controller, device, output), and a shorter
 # wait before the capture, since a toast lasts 4 s. Use SHOT_FAKE=1 with it to have hosts under them.
 set -euo pipefail
-LANG_CODE="${1:?usage: shot.sh <pt_BR|en> <file.png> [key ...]}"
-OUT="${2:?usage: shot.sh <pt_BR|en> <file.png> [key ...]}"
+LANG_CODE="${1:?usage: shot.sh <lang> <file.png> [key ...]}"
+OUT="${2:?usage: shot.sh <lang> <file.png> [key ...]}"
 shift 2
 HERE="$(cd "$(dirname "$0")" && pwd)"
 cd "$HERE/.."

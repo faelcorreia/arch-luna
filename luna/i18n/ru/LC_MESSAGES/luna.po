@@ -1,0 +1,840 @@
+# Luna: Русский. Source texts are English (msgid); the non-English translations were made by AI, corrections welcome (item 26).
+msgid ""
+msgstr ""
+"Project-Id-Version: luna\n"
+"Language: ru\n"
+"Language-Team: ru\n"
+"Last-Translator: Luna (AI)\n"
+"PO-Revision-Date: 2026-11-29 00:00+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgid "Home"
+msgstr "Главная"
+
+msgid "Settings"
+msgstr "Настройки"
+
+msgid "Power off"
+msgstr "Выключить"
+
+msgid "No host yet."
+msgstr "Пока нет ни одного хоста."
+
+msgid "Language"
+msgstr "Язык"
+
+msgid "Text size"
+msgstr "Размер текста"
+
+msgid "Bitrate"
+msgstr "Bitrate"
+
+msgid "Shut down the computer"
+msgstr "Выключить компьютер"
+
+msgid "Arrows: move · Enter: choose · Esc: back · Tab: tabs"
+msgstr "Стрелки: перемещение · Enter: выбор · Esc: назад · Tab: вкладки"
+
+msgid "Online"
+msgstr "В сети"
+
+msgid "Offline"
+msgstr "Не в сети"
+
+msgid "Paired"
+msgstr "Сопряжено"
+
+msgid "Not paired"
+msgstr "Не сопряжено"
+
+msgid "Choose a host to see its apps."
+msgstr "Выберите хост, чтобы увидеть его приложения."
+
+msgid "Loading apps…"
+msgstr "Загрузка приложений…"
+
+msgid "No apps."
+msgstr "Нет приложений."
+
+msgid "Not paired or unreachable."
+msgstr "Не сопряжено или недоступно."
+
+msgid "Could not list the apps."
+msgstr "Не удалось получить список приложений."
+
+msgid "The host did not answer. Press Enter to try again."
+msgstr "Хост не ответил. Нажмите Enter, чтобы повторить."
+
+msgid "Could not start the stream."
+msgstr "Не удалось запустить поток."
+
+msgid "Pair this host"
+msgstr "Сопрячь этот хост"
+
+msgid "Type this PIN on the PC:"
+msgstr "Введите этот PIN на ПК:"
+
+msgid "Preparing the PIN…"
+msgstr "Подготовка PIN…"
+
+msgid "Confirm in the Moonlight window."
+msgstr "Подтвердите в окне Moonlight."
+
+msgid "Paired successfully."
+msgstr "Сопряжение выполнено."
+
+msgid "Pairing failed. Check the PIN on the PC and try again."
+msgstr "Сопряжение не удалось. Проверьте PIN на ПК и повторите."
+
+msgid "Enter: continue"
+msgstr "Enter: продолжить"
+
+msgid "B: cancel"
+msgstr "B: отмена"
+
+msgid "Cancel pairing?"
+msgstr "Отменить сопряжение?"
+
+msgid "A: yes, B: no"
+msgstr "A: да, B: нет"
+
+msgid "The PC did not respond."
+msgstr "ПК не ответил."
+
+msgid "Add host"
+msgstr "Добавить хост"
+
+msgid "IP or name"
+msgstr "IP или имя"
+
+msgid "IP address or host name"
+msgstr "IP-адрес или имя хоста"
+
+#. Critical (vault): the row that opens the saved settings; the text is never stored.
+msgid "Password"
+msgstr "Пароль"
+
+msgid "Not a valid IPv4, IPv6 or host name."
+msgstr "Неверный IPv4, IPv6 или имя хоста."
+
+msgid "Space"
+msgstr "Пробел"
+
+msgid "Accents"
+msgstr "Акценты"
+
+msgid "Show"
+msgstr "Показать"
+
+msgid "Hide"
+msgstr "Скрыть"
+
+msgid "Delete"
+msgstr "Удалить"
+
+msgid "Cancel"
+msgstr "Отмена"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "D-pad: move · A: type · B: delete · X: space · Y: caps · LB/RB: cursor · Start: OK"
+msgstr "Крестовина: перемещение · A: ввод · B: удалить · X: пробел · Y: заглавные · LB/RB: курсор · Start: OK"
+
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+msgid "Not connected"
+msgstr "Не подключено"
+
+msgid "Network connected"
+msgstr "Сеть подключена"
+
+msgid "No network"
+msgstr "Нет сети"
+
+msgid "No network connection. Choose a Wi-Fi network, or skip."
+msgstr "Нет подключения к сети. Выберите сеть Wi-Fi или пропустите."
+
+msgid "No Wi-Fi adapter found."
+msgstr "Адаптер Wi-Fi не найден."
+
+msgid "Connecting to the network:"
+msgstr "Подключение к сети:"
+
+msgid "Connected. Network in use:"
+msgstr "Подключено. Используется сеть:"
+
+msgid "Could not connect. Check the password and try again."
+msgstr "Не удалось подключиться. Проверьте пароль и повторите."
+
+msgid "No networks found yet. Scan again."
+msgstr "Сети пока не найдены. Повторите поиск."
+
+msgid "Connected"
+msgstr "Подключено"
+
+msgid "Saved"
+msgstr "Сохранена"
+
+msgid "Secured"
+msgstr "Защищена"
+
+msgid "Open"
+msgstr "Открыта"
+
+msgid "Hidden network"
+msgstr "Скрытая сеть"
+
+msgid "Scan again"
+msgstr "Искать снова"
+
+msgid "A: choose · B: skip"
+msgstr "A: выбрать · B: пропустить"
+
+msgid "A: choose · B: back · X: forget the saved network"
+msgstr "A: выбрать · B: назад · X: забыть сохранённую сеть"
+
+msgid "Wi-Fi network name"
+msgstr "Имя сети Wi-Fi"
+
+msgid "Wi-Fi password"
+msgstr "Пароль Wi-Fi"
+
+msgid "Name of the hidden network, 1 to 32 characters"
+msgstr "Имя скрытой сети, от 1 до 32 символов"
+
+msgid "Use 1 to 32 characters."
+msgstr "Используйте от 1 до 32 символов."
+
+msgid "Use 8 to 63 characters, or nothing for an open network."
+msgstr "Используйте от 8 до 63 символов или ничего для открытой сети."
+
+msgid "Password for {}"
+msgstr "Пароль для {}"
+
+msgid "Network"
+msgstr "Сеть"
+
+msgid "No connection in use."
+msgstr "Нет используемого подключения."
+
+msgid "Wired"
+msgstr "Провод"
+
+msgid "Wi-Fi network"
+msgstr "Сеть Wi-Fi"
+
+msgid "Connection"
+msgstr "Подключение"
+
+msgid "Signal"
+msgstr "Сигнал"
+
+msgid "Frequency"
+msgstr "Частота"
+
+msgid "Link speed"
+msgstr "Скорость канала"
+
+msgid "MAC"
+msgstr "MAC"
+
+msgid "IPv4 address"
+msgstr "Адрес IPv4"
+
+msgid "Gateway"
+msgstr "Шлюз"
+
+msgid "DNS in use"
+msgstr "Используемый DNS"
+
+msgid "IPv6 address"
+msgstr "Адрес IPv6"
+
+msgid "IP setting"
+msgstr "Настройка IP"
+
+msgid "Manual address"
+msgstr "Ручной адрес"
+
+msgid "Manual DNS, DHCP address"
+msgstr "DNS вручную, адрес по DHCP"
+
+msgid "Automatic (DHCP)"
+msgstr "Автоматически (DHCP)"
+
+msgid "none"
+msgstr "нет"
+
+msgid "IP settings applied."
+msgstr "Настройки IP применены."
+
+msgid "Could not apply. The connection did not come back with these settings."
+msgstr "Не удалось применить. Подключение не вернулось с этими настройками."
+
+msgid "Configure IP"
+msgstr "Настроить IP"
+
+msgid "Test connection"
+msgstr "Проверить подключение"
+
+msgid "Applying..."
+msgstr "Применение..."
+
+msgid "Manual IP"
+msgstr "IP вручную"
+
+msgid "Manual DNS (DHCP kept)"
+msgstr "DNS вручную (IP по DHCP)"
+
+msgid "In use"
+msgstr "Используется"
+
+msgid "Gateway (router)"
+msgstr "Шлюз (роутер)"
+
+msgid "DNS"
+msgstr "DNS"
+
+msgid "Internet"
+msgstr "Интернет"
+
+msgid "PC (Moonlight)"
+msgstr "ПК (Moonlight)"
+
+msgid "Testing..."
+msgstr "Проверка..."
+
+msgid "Failed: no answer (timeout)"
+msgstr "Ошибка: нет ответа (время вышло)"
+
+msgid "Failed: unreachable"
+msgstr "Ошибка: недоступно"
+
+msgid "Failed: refused, nothing answers on the port"
+msgstr "Ошибка: отказ, на порту никто не отвечает"
+
+msgid "Failed: name not resolved"
+msgstr "Ошибка: имя не разрешено"
+
+msgid "Failed: no link"
+msgstr "Ошибка: нет связи"
+
+msgid "Failed: connected, but no internet"
+msgstr "Ошибка: подключено, но без интернета"
+
+msgid "Failed: sign-in page in the way"
+msgstr "Ошибка: страница входа мешает"
+
+msgid "Nothing to test"
+msgstr "Нечего проверять"
+
+msgid "Test again"
+msgstr "Проверить снова"
+
+msgid "Manual DNS"
+msgstr "DNS вручную"
+
+msgid "The address is fixed. Enter it, the prefix (8 to 30) and the gateway."
+msgstr "Адрес фиксирован. Введите его, префикс (8–30) и шлюз."
+
+msgid "The address stays on DHCP. Enter up to two DNS servers."
+msgstr "Адрес остаётся по DHCP. Введите до двух серверов DNS."
+
+msgid "IP address"
+msgstr "IP-адрес"
+
+msgid "Prefix (bits)"
+msgstr "Префикс (биты)"
+
+msgid "DNS 1"
+msgstr "DNS 1"
+
+msgid "DNS 2"
+msgstr "DNS 2"
+
+msgid "Apply"
+msgstr "Применить"
+
+msgid "not set"
+msgstr "не задано"
+
+msgid "Enter an IPv4 address, like 192.168.0.20."
+msgstr "Введите IPv4-адрес, например 192.168.0.20."
+
+msgid "The prefix is a number from 8 to 30, like 24."
+msgstr "Префикс — число от 8 до 30, например 24."
+
+msgid "Enter the gateway address, like 192.168.0.1."
+msgstr "Введите адрес шлюза, например 192.168.0.1."
+
+msgid "The gateway must be another address of the same network as the IP address."
+msgstr "Шлюз должен быть другим адресом в той же сети, что и IP-адрес."
+
+msgid "A DNS server must be an IPv4 address, like 1.1.1.1."
+msgstr "Сервер DNS должен быть IPv4-адресом, например 1.1.1.1."
+
+msgid "A number from 8 to 30, like 24"
+msgstr "Число от 8 до 30, например 24"
+
+msgid "IPv4 address, like 192.168.0.20"
+msgstr "IPv4-адрес, например 192.168.0.20"
+
+msgid "Use a number from 8 to 30."
+msgstr "Используйте число от 8 до 30."
+
+msgid "Not a valid IPv4 address."
+msgstr "Неверный IPv4-адрес."
+
+msgid "Type"
+msgstr "Тип"
+
+msgid "A: choose · B: back"
+msgstr "A: выбрать · B: назад"
+
+msgid "Address"
+msgstr "Адрес"
+
+msgid "Audio"
+msgstr "Звук"
+
+msgid "A: yes · B: no"
+msgstr "A: да · B: нет"
+
+msgid "Battery"
+msgstr "Батарея"
+
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+msgid "Confirm the pairing on the device."
+msgstr "Подтвердите сопряжение на устройстве."
+
+msgid "Confirm this code on the device:"
+msgstr "Подтвердите этот код на устройстве:"
+
+msgid "Connect"
+msgstr "Подключить"
+
+msgid "Connecting…"
+msgstr "Подключение…"
+
+msgid "Controller"
+msgstr "Контроллер"
+
+msgid "Controllers"
+msgstr "Контроллеры"
+
+msgid "Could not connect."
+msgstr "Не удалось подключить."
+
+msgid "Could not disconnect."
+msgstr "Не удалось отключить."
+
+msgid "Could not forget the device."
+msgstr "Не удалось забыть устройство."
+
+msgid "Could not pair. Put the device in pairing mode and try again."
+msgstr "Не удалось сопрячь. Переведите устройство в режим сопряжения и повторите."
+
+msgid "Disconnect"
+msgstr "Отключить"
+
+msgid "Disconnecting…"
+msgstr "Отключение…"
+
+msgid "Forget"
+msgstr "Забыть"
+
+msgid "Forget this device?"
+msgstr "Забыть это устройство?"
+
+msgid "Forgetting…"
+msgstr "Забывание…"
+
+msgid "Keyboard and mouse"
+msgstr "Клавиатура и мышь"
+
+msgid "New"
+msgstr "Новое"
+
+msgid "No"
+msgstr "Нет"
+
+msgid "No adapter"
+msgstr "Нет адаптера"
+
+msgid "No Bluetooth adapter"
+msgstr "Нет адаптера Bluetooth"
+
+msgid "Off"
+msgstr "Выкл."
+
+msgid "On"
+msgstr "Вкл."
+
+msgid "Other"
+msgstr "Другие"
+
+msgid "Pair"
+msgstr "Сопрячь"
+
+msgid "Pairing…"
+msgstr "Сопряжение…"
+
+msgid "Pair with this device"
+msgstr "Сопрячь с этим устройством"
+
+msgid "Search for devices"
+msgstr "Поиск устройств"
+
+msgid "Show devices without a name"
+msgstr "Показывать без имени"
+
+msgid "State"
+msgstr "Состояние"
+
+msgid "Stop search"
+msgstr "Остановить поиск"
+
+msgid "Type this code on the device:"
+msgstr "Введите этот код на устройстве:"
+
+msgid "Yes"
+msgstr "Да"
+
+msgid "Type this code on the device, then press Enter:"
+msgstr "Введите этот код на устройстве и нажмите Enter:"
+
+msgid "A: done · B: cancel"
+msgstr "A: готово · B: отмена"
+
+msgid "No controller — connect one by cable or pair it in Settings > Bluetooth"
+msgstr "Нет контроллера — подключите его кабелем или сопрягите в «Настройки > Bluetooth»"
+
+msgid "Reconnect known controllers"
+msgstr "Переподключать известные контроллеры"
+
+msgid "Display"
+msgstr "Экран"
+
+msgid "Mirror"
+msgstr "Дублировать"
+
+msgid "Extend"
+msgstr "Расширить"
+
+msgid "Detect screens"
+msgstr "Найти экраны"
+
+msgid "Only this screen"
+msgstr "Только этот экран"
+
+msgid "Current"
+msgstr "Текущий"
+
+msgid "No output"
+msgstr "Нет выхода"
+
+msgid "Auto"
+msgstr "Авто"
+
+msgid "HDMI profile"
+msgstr "Профиль HDMI"
+
+msgid "Volume"
+msgstr "Громкость"
+
+msgid "Mute"
+msgstr "Без звука"
+
+msgid "Test sound"
+msgstr "Проверить звук"
+
+msgid "Back to HDMI"
+msgstr "Назад к HDMI"
+
+msgid "Could not change or play the audio"
+msgstr "Не удалось сменить или воспроизвести звук"
+
+msgid "Could not change the screens"
+msgstr "Не удалось сменить экраны"
+
+msgid "Controller connected"
+msgstr "Контроллер подключён"
+
+msgid "Controller disconnected"
+msgstr "Контроллер отключён"
+
+msgid "Device connected"
+msgstr "Устройство подключено"
+
+msgid "Device disconnected"
+msgstr "Устройство отключено"
+
+msgid "Sound now on: {}"
+msgstr "Звук теперь на: {}"
+
+msgid "Network lost"
+msgstr "Сеть пропала"
+
+msgid "Settings saved"
+msgstr "Настройки сохранены"
+
+msgid "Battery {}%"
+msgstr "Батарея {}%"
+
+msgid "Menu"
+msgstr "Меню"
+
+msgid "Back to game"
+msgstr "Вернуться в игру"
+
+msgid "End stream"
+msgstr "Завершить поток"
+
+msgid "Quit game on the PC"
+msgstr "Закрыть игру на ПК"
+
+msgid "Arrows: move · Enter: choose · Esc: back to game"
+msgstr "Стрелки: перемещение · Enter: выбор · Esc: назад в игру"
+
+msgid "System"
+msgstr "Система"
+
+msgid "unknown"
+msgstr "неизвестно"
+
+msgid "Arch Luna"
+msgstr "Arch Luna"
+
+msgid "Kernel"
+msgstr "Ядро"
+
+msgid "CPU"
+msgstr "CPU"
+
+msgid "Memory"
+msgstr "Память"
+
+msgid "{} MiB total"
+msgstr "{} MiB всего"
+
+msgid "{} MiB free of {} MiB"
+msgstr "{} MiB свободно из {} MiB"
+
+msgid "GPU"
+msgstr "GPU"
+
+msgid "{} (driver unknown)"
+msgstr "{} (драйвер неизвестен)"
+
+msgid "{} (driver {})"
+msgstr "{} (драйвер {})"
+
+msgid "Resolution"
+msgstr "Разрешение"
+
+msgid "Boot mode"
+msgstr "Режим загрузки"
+
+msgid "Ventoy USB"
+msgstr "USB Ventoy"
+
+msgid "PXE (network)"
+msgstr "PXE (сеть)"
+
+msgid "Vault"
+msgstr "Сейф"
+
+msgid "None"
+msgstr "Нет"
+
+msgid "No hardware decoding: Moonlight will fall back to software decoding."
+msgstr "Нет аппаратного декодирования: Moonlight перейдёт на программное."
+
+msgid "Save diagnostics"
+msgstr "Сохранить диагностику"
+
+msgid "Running..."
+msgstr "Выполняется..."
+
+msgid "Saved on the boot stick as diag.txt"
+msgstr "Сохранено на загрузочной флешке как diag.txt"
+
+msgid "No boot stick to save to: nothing was saved"
+msgstr "Нет загрузочной флешки для сохранения: ничего не сохранено"
+
+msgid "Could not save the diagnostics"
+msgstr "Не удалось сохранить диагностику"
+
+msgid "Arrows: move · Enter: choose"
+msgstr "Стрелки: перемещение · Enter: выбор"
+
+msgid "Arrows: move · Enter: choose · Left/Right: language"
+msgstr "Стрелки: перемещение · Enter: выбор · Влево/Вправо: язык"
+
+msgid "B: back"
+msgstr "B: назад"
+
+msgid "Choose your language"
+msgstr "Выберите язык"
+
+msgid "Continue"
+msgstr "Продолжить"
+
+msgid "Continue without saved settings"
+msgstr "Продолжить без сохранённых настроек"
+
+msgid "Could not read the saved settings on this stick."
+msgstr "Не удалось прочитать сохранённые настройки с этой флешки."
+
+msgid "Could not save. Nothing was changed on the stick."
+msgstr "Не удалось сохранить. На флешке ничего не изменено."
+
+#. Critical (delete): removes the encrypted file from the stick, no password.
+msgid "Delete saved settings"
+msgstr "Удалить сохранённые настройки"
+
+#. Critical (delete): the confirmation title.
+msgid "Delete saved settings?"
+msgstr "Удалить сохранённые настройки?"
+
+msgid "Enter"
+msgstr "Ввод"
+
+msgid "Enter the password."
+msgstr "Введите пароль."
+
+#. Critical (vault): the password screen's title.
+msgid "Enter the password to open your saved settings"
+msgstr "Введите пароль, чтобы открыть сохранённые настройки"
+
+msgid "Enter: choose · Back: close"
+msgstr "Enter: выбор · Назад: закрыть"
+
+msgid "It is written to: {}"
+msgstr "Сохраняется на: {}"
+
+#. Critical (vault): first save, password typed twice.
+msgid "New password"
+msgstr "Новый пароль"
+
+msgid "No partition on this stick"
+msgstr "На этой флешке нет раздела для сохранения"
+
+msgid "Not on a USB stick"
+msgstr "Не на USB-флешке"
+
+msgid "Not saved"
+msgstr "Не сохранено"
+
+msgid "Opening..."
+msgstr "Открытие..."
+
+#. Critical (vault): the password of the first save.
+msgid "Password to save with"
+msgstr "Пароль для сохранения"
+
+#. Critical (power off): the confirmation title.
+msgid "Power off?"
+msgstr "Выключить?"
+
+#. Critical (vault): confirmation of the new password.
+msgid "Repeat the password"
+msgstr "Повторите пароль"
+
+msgid "Save settings"
+msgstr "Сохранить настройки"
+
+msgid "Saved settings"
+msgstr "Сохранённые настройки"
+
+msgid "Saved, locked"
+msgstr "Сохранено, заблокировано"
+
+msgid "Saved, open"
+msgstr "Сохранено, открыто"
+
+msgid "Saves the Wi-Fi networks, the Moonlight and Bluetooth pairings and the Luna settings on this USB stick."
+msgstr "Сохраняет сети Wi-Fi, сопряжения Moonlight и Bluetooth и настройки Luna на этой USB-флешке."
+
+msgid "Saving..."
+msgstr "Сохранение..."
+
+#. Critical (vault): wrong password.
+msgid "That password does not open the saved settings."
+msgstr "Этот пароль не открывает сохранённые настройки."
+
+#. Critical (vault): wrong password, try again.
+msgid "That password does not open the saved settings. Try again."
+msgstr "Этот пароль не открывает сохранённые настройки. Повторите."
+
+#. Critical (power off): what the confirmation does.
+msgid "The computer will shut down."
+msgstr "Компьютер будет выключен."
+
+#. Critical (vault): losing the password loses the settings for good.
+msgid "The file is encrypted with a password. Without that password it cannot be recovered."
+msgstr "Файл зашифрован паролем. Без этого пароля его не восстановить."
+
+#. Critical (vault): the empty password is refused.
+msgid "The password cannot be empty."
+msgstr "Пароль не может быть пустым."
+
+#. Critical (delete): what the confirmation erases; irreversible.
+msgid "The saved Wi-Fi networks, the Moonlight and Bluetooth pairings and the Luna settings are erased from this stick. This cannot be undone, and no password is asked."
+msgstr "Сохранённые сети Wi-Fi, сопряжения Moonlight и Bluetooth и настройки Luna будут удалены с этой флешки. Это нельзя отменить, и пароль не запрашивается."
+
+#. Critical (power off): the save failed, so the shutdown was stopped.
+msgid "The settings could not be saved, so the computer did not shut down."
+msgstr "Не удалось сохранить настройки, поэтому компьютер не выключен."
+
+#. Critical (vault): the two typed passwords differ.
+msgid "The two passwords are not the same. Type the new one again."
+msgstr "Пароли не совпадают. Введите новый ещё раз."
+
+#. Critical (vault): what the password protects.
+msgid "They are on this USB stick, encrypted with that password."
+msgstr "Они на этой USB-флешке, зашифрованы этим паролем."
+
+#. Critical (vault): keyboard title while opening.
+msgid "Type the password of your saved settings"
+msgstr "Введите пароль от сохранённых настроек"
+
+msgid "Type the password the file was saved with"
+msgstr "Введите пароль, с которым был сохранён файл"
+
+#. Critical (vault): keyboard title of the confirmation.
+msgid "Type the same password again"
+msgstr "Введите тот же пароль ещё раз"
+
+msgid "USB stick with LUNADATA"
+msgstr "USB-флешка с LUNADATA"
+
+msgid "Without it the saved settings cannot be opened"
+msgstr "Без него сохранённые настройки не открыть"
+
+msgid "You will create the password next, and type it twice."
+msgstr "Затем вы создадите пароль и введёте его дважды."
+
+msgid "You will type the password of the saved settings first."
+msgstr "Сначала вы введёте пароль от сохранённых настроек."
+
+#. Critical (power off): leaves without writing the settings.
+msgid "Power off without saving"
+msgstr "Выключить без сохранения"
+
+msgid "Could not power off"
+msgstr "Не удалось выключить"
+
+msgid "Saved settings were not read: continuing without them"
+msgstr "Сохранённые настройки не прочитаны: продолжаем без них"
+
+msgid "Quit: Ctrl+Alt+Shift+Q · Select+Start+LB+RB — Menu: hold Select+Start"
+msgstr "Выход: Ctrl+Alt+Shift+Q · Select+Start+LB+RB — Меню: удерживайте Select+Start"
+

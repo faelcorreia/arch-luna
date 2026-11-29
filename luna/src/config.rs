@@ -8,7 +8,20 @@ use std::path::{Path, PathBuf};
 
 pub const SYSTEM_CONFIG_DEFAULT: &str = "/etc/luna/config.toml";
 pub const RENDERERS: [&str; 3] = ["auto", "femtovg", "software"];
-pub const LANGS: [&str; 2] = ["pt_BR", "en"];
+/// The UI languages of item 26 (first batch), in the order the selectors show them. Each one has a catalog in
+/// `luna/i18n/<code>/LC_MESSAGES/luna.po`; `luna/tests/i18n.rs` fails when one is missing a string.
+pub const LANGS: [&str; 8] = ["en", "pt_BR", "es", "ru", "de", "fr", "pl", "tr"];
+/// Native name of each `LANGS` entry (the language rows show these; no translation).
+pub const LANG_NAMES: [&str; 8] = [
+    "English",
+    "Português (Brasil)",
+    "Español",
+    "Русский",
+    "Deutsch",
+    "Français",
+    "Polski",
+    "Türkçe",
+];
 pub const SCALES: [u32; 3] = [100, 125, 150];
 /// Screen modes the preference may hold (`core::DisplayMode::from_pref` reads them).
 pub const DISPLAY_MODES: [&str; 4] = ["auto", "mirror", "extend", "only"];
@@ -16,6 +29,11 @@ pub const DISPLAY_MODES: [&str; 4] = ["auto", "mirror", "extend", "only"];
 pub const BITRATES: [u32; 5] = [0, 20, 40, 80, 150];
 /// Language not set (no prefs yet): the UI shows English. Same value as `core::LANG_UNSET`.
 pub const LANG_UNSET: &str = "";
+
+/// Index of `lang` in `LANGS` (0, English, for a code that is not in it: the UI shows English).
+pub fn lang_index(lang: &str) -> usize {
+    LANGS.iter().position(|l| *l == lang).unwrap_or(0)
+}
 
 /// `/etc/luna/config.toml`: installed by the ISO build, read-only at runtime.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -199,6 +217,16 @@ mod tests {
     fn prefs_path_comes_from_home() {
         assert_eq!(prefs_path(Some("/home/u")), Some(PathBuf::from("/home/u/.config/luna/prefs.toml")));
         assert_eq!(prefs_path(None), None);
+    }
+
+    #[test]
+    fn the_language_list_and_the_native_names_line_up() {
+        assert_eq!(LANGS.len(), LANG_NAMES.len());
+        assert_eq!(LANGS[0], "en", "unset shows English: the picker starts there");
+        assert_eq!(lang_index("pt_BR"), 1);
+        assert_eq!(lang_index("tr"), 7);
+        assert_eq!(lang_index(""), 0, "not set shows English");
+        assert_eq!(lang_index("xx"), 0, "an unknown code shows English too");
     }
 
     #[test]

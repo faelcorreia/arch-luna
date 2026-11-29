@@ -5,6 +5,7 @@
 //! are `Event`s; the core applies them. Pure parsing is in `moonlight/parse.rs`.
 
 mod bitrate;
+mod language;
 mod pair_wait;
 pub(crate) mod parse;
 mod stream_wait;
@@ -97,6 +98,13 @@ fn run(settings: Settings, jobs: Receiver<Request>, out: Sender<Event>) {
             Ok(Request::SetBitrate(mbps)) => {
                 if let Err(e) = bitrate::apply(settings.conf.as_deref(), mbps) {
                     eprintln!("luna: bitrate: {e}");
+                }
+                true
+            }
+            // The language (item 26): the `language` key of `Moonlight.conf`, so Moonlight's menus follow Luna.
+            Ok(Request::SetLanguage(code)) => {
+                if let Err(e) = language::apply(settings.conf.as_deref(), &code) {
+                    eprintln!("luna: language: {e}");
                 }
                 true
             }

@@ -16,6 +16,7 @@ pub fn lang_code(core: &Core) -> &str {
 
 pub fn draw(w: &MainWindow, core: &Core) {
     w.set_lang(lang_code(core).into());
+    w.set_lang_index(crate::config::lang_index(lang_code(core)) as i32);
     w.set_scale_pct(core.text_scale() as i32);
     w.set_auto_pad(core.auto_pad());
     w.set_bitrate(core.bitrate() as i32);

@@ -13,6 +13,9 @@ pub enum Request {
     SavePrefs { lang: String, text_scale: u32, auto_pad: bool, audio_sink: String, display_mode: String, display_output: String, bitrate: u32 },
     /// The stream bitrate in Mbps (0 Auto) for `Moonlight.conf` (`adapters/moonlight/bitrate.rs`). No answer.
     SetBitrate(u32),
+    /// The Luna language code (`config::LANGS`) for the `language` key of `Moonlight.conf`
+    /// (`adapters/moonlight/language.rs`): Moonlight's own menus follow the choice. No answer.
+    SetLanguage(String),
     /// Power-off intent. No effect until the owner `adapters/power.rs` exists.
     PowerOff,
     /// Re-read the hosts (conf, mDNS, online check). Answer: `Event::Hosts`.

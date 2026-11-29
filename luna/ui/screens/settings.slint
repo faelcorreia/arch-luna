@@ -9,6 +9,10 @@ import { ListRow } from "../components/list_row.slint";
 // address ("" when there is none). The list scrolls, so the focused row stays on screen at a large text size.
 export component Settings inherits Rectangle {
     in property <string> lang;
+    // The selector's languages (native names) and the index of the one in use (row 0).
+    in property <[string]> lang-names;
+    in property <int> lang-index: 0;
+    property <string> lang-name: root.lang-names.length > root.lang-index ? root.lang-names[root.lang-index] : "";
     in property <int> scale-pct: 100;
     in property <string> wifi-ssid;
     in property <string> net-summary;
@@ -39,7 +43,7 @@ export component Settings inherits Rectangle {
             spacing: Theme.row-gap * Theme.scale;
             ListRow {
                 label: @tr("Language");
-                value: lang == "en" ? "English" : "Português (Brasil)";
+                value: root.lang-name;
                 focused: focus-index == 0;
             }
             ListRow {

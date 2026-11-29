@@ -41,7 +41,7 @@ pub use vault::boot::Gate;
 pub use vault::save::{Need, Phase, SaveError};
 pub use types::{
     ActiveLink, Action, App, AppsError, AudioSnapshot, BootMode, BtDevice, BtOp, BtSnapshot, Check, Connectivity, Decode, DeviceKind,
-    DiagError, DisplayMode, DisplayOutput, DisplaySnapshot, Event, Focus, Gpu, Host, HdmiProfile, IpConfig, LinkKind, NetField,
+    DiagError, DisplayMode, DisplayOutput, DisplaySnapshot, Event, Focus, Gpu, Host, HdmiProfile, IpConfig, LinkKind, LANGS, NetField,
     NetSnapshot, Network, Outcome, Prefs, PromptKind, Reason, Request, Secret, Sink, SinkKind, Support, SystemInfo, VaultError, VaultState, VaultWhy,
 };
 

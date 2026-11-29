@@ -1,0 +1,840 @@
+# Luna: Türkçe. Source texts are English (msgid); the non-English translations were made by AI, corrections welcome (item 26).
+msgid ""
+msgstr ""
+"Project-Id-Version: luna\n"
+"Language: tr\n"
+"Language-Team: tr\n"
+"Last-Translator: Luna (AI)\n"
+"PO-Revision-Date: 2026-11-29 00:00+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Home"
+msgstr "Ana sayfa"
+
+msgid "Settings"
+msgstr "Ayarlar"
+
+msgid "Power off"
+msgstr "Kapat"
+
+msgid "No host yet."
+msgstr "Henüz ana makine yok."
+
+msgid "Language"
+msgstr "Dil"
+
+msgid "Text size"
+msgstr "Yazı boyutu"
+
+msgid "Bitrate"
+msgstr "Bitrate"
+
+msgid "Shut down the computer"
+msgstr "Bilgisayarı kapat"
+
+msgid "Arrows: move · Enter: choose · Esc: back · Tab: tabs"
+msgstr "Oklar: gezin · Enter: seç · Esc: geri · Tab: sekmeler"
+
+msgid "Online"
+msgstr "Çevrimiçi"
+
+msgid "Offline"
+msgstr "Çevrimdışı"
+
+msgid "Paired"
+msgstr "Eşleşti"
+
+msgid "Not paired"
+msgstr "Eşleşmedi"
+
+msgid "Choose a host to see its apps."
+msgstr "Uygulamalarını görmek için bir ana makine seçin."
+
+msgid "Loading apps…"
+msgstr "Uygulamalar yükleniyor…"
+
+msgid "No apps."
+msgstr "Uygulama yok."
+
+msgid "Not paired or unreachable."
+msgstr "Eşleşmedi veya ulaşılamıyor."
+
+msgid "Could not list the apps."
+msgstr "Uygulamalar listelenemedi."
+
+msgid "The host did not answer. Press Enter to try again."
+msgstr "Ana makine yanıt vermedi. Yeniden denemek için Enter'a basın."
+
+msgid "Could not start the stream."
+msgstr "Yayın başlatılamadı."
+
+msgid "Pair this host"
+msgstr "Bu ana makineyi eşleştir"
+
+msgid "Type this PIN on the PC:"
+msgstr "Bu PIN'i PC'de girin:"
+
+msgid "Preparing the PIN…"
+msgstr "PIN hazırlanıyor…"
+
+msgid "Confirm in the Moonlight window."
+msgstr "Moonlight penceresinde onaylayın."
+
+msgid "Paired successfully."
+msgstr "Eşleştirme başarılı."
+
+msgid "Pairing failed. Check the PIN on the PC and try again."
+msgstr "Eşleştirme başarısız. PC'deki PIN'i kontrol edip yeniden deneyin."
+
+msgid "Enter: continue"
+msgstr "Enter: devam"
+
+msgid "B: cancel"
+msgstr "B: iptal"
+
+msgid "Cancel pairing?"
+msgstr "Eşleştirme iptal edilsin mi?"
+
+msgid "A: yes, B: no"
+msgstr "A: evet, B: hayır"
+
+msgid "The PC did not respond."
+msgstr "PC yanıt vermedi."
+
+msgid "Add host"
+msgstr "Ana makine ekle"
+
+msgid "IP or name"
+msgstr "IP veya ad"
+
+msgid "IP address or host name"
+msgstr "IP adresi veya ana makine adı"
+
+#. Critical (vault): the row that opens the saved settings; the text is never stored.
+msgid "Password"
+msgstr "Parola"
+
+msgid "Not a valid IPv4, IPv6 or host name."
+msgstr "Geçerli bir IPv4, IPv6 veya ana makine adı değil."
+
+msgid "Space"
+msgstr "Boşluk"
+
+msgid "Accents"
+msgstr "Aksanlar"
+
+msgid "Show"
+msgstr "Göster"
+
+msgid "Hide"
+msgstr "Gizle"
+
+msgid "Delete"
+msgstr "Sil"
+
+msgid "Cancel"
+msgstr "İptal"
+
+msgid "OK"
+msgstr "Tamam"
+
+msgid "D-pad: move · A: type · B: delete · X: space · Y: caps · LB/RB: cursor · Start: OK"
+msgstr "Yön tuşları: gezin · A: yaz · B: sil · X: boşluk · Y: büyük · LB/RB: imleç · Start: Tamam"
+
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+msgid "Not connected"
+msgstr "Bağlı değil"
+
+msgid "Network connected"
+msgstr "Ağ bağlı"
+
+msgid "No network"
+msgstr "Ağ yok"
+
+msgid "No network connection. Choose a Wi-Fi network, or skip."
+msgstr "Ağ bağlantısı yok. Bir Wi-Fi ağı seçin veya atlayın."
+
+msgid "No Wi-Fi adapter found."
+msgstr "Wi-Fi adaptörü bulunamadı."
+
+msgid "Connecting to the network:"
+msgstr "Ağa bağlanılıyor:"
+
+msgid "Connected. Network in use:"
+msgstr "Bağlandı. Kullanılan ağ:"
+
+msgid "Could not connect. Check the password and try again."
+msgstr "Bağlanılamadı. Parolayı kontrol edip yeniden deneyin."
+
+msgid "No networks found yet. Scan again."
+msgstr "Henüz ağ bulunamadı. Yeniden tarayın."
+
+msgid "Connected"
+msgstr "Bağlandı"
+
+msgid "Saved"
+msgstr "Kayıtlı"
+
+msgid "Secured"
+msgstr "Korumalı"
+
+msgid "Open"
+msgstr "Açık"
+
+msgid "Hidden network"
+msgstr "Gizli ağ"
+
+msgid "Scan again"
+msgstr "Yeniden tara"
+
+msgid "A: choose · B: skip"
+msgstr "A: seç · B: atla"
+
+msgid "A: choose · B: back · X: forget the saved network"
+msgstr "A: seç · B: geri · X: kayıtlı ağı unut"
+
+msgid "Wi-Fi network name"
+msgstr "Wi-Fi ağ adı"
+
+msgid "Wi-Fi password"
+msgstr "Wi-Fi parolası"
+
+msgid "Name of the hidden network, 1 to 32 characters"
+msgstr "Gizli ağın adı, 1 ila 32 karakter"
+
+msgid "Use 1 to 32 characters."
+msgstr "1 ila 32 karakter kullanın."
+
+msgid "Use 8 to 63 characters, or nothing for an open network."
+msgstr "8 ila 63 karakter kullanın; açık ağ için boş bırakın."
+
+msgid "Password for {}"
+msgstr "{} için parola"
+
+msgid "Network"
+msgstr "Ağ"
+
+msgid "No connection in use."
+msgstr "Kullanılan bağlantı yok."
+
+msgid "Wired"
+msgstr "Kablolu"
+
+msgid "Wi-Fi network"
+msgstr "Wi-Fi ağı"
+
+msgid "Connection"
+msgstr "Bağlantı"
+
+msgid "Signal"
+msgstr "Sinyal"
+
+msgid "Frequency"
+msgstr "Frekans"
+
+msgid "Link speed"
+msgstr "Bağlantı hızı"
+
+msgid "MAC"
+msgstr "MAC"
+
+msgid "IPv4 address"
+msgstr "IPv4 adresi"
+
+msgid "Gateway"
+msgstr "Ağ geçidi"
+
+msgid "DNS in use"
+msgstr "Kullanılan DNS"
+
+msgid "IPv6 address"
+msgstr "IPv6 adresi"
+
+msgid "IP setting"
+msgstr "IP ayarı"
+
+msgid "Manual address"
+msgstr "Elle adres"
+
+msgid "Manual DNS, DHCP address"
+msgstr "Elle DNS, DHCP adresi"
+
+msgid "Automatic (DHCP)"
+msgstr "Otomatik (DHCP)"
+
+msgid "none"
+msgstr "yok"
+
+msgid "IP settings applied."
+msgstr "IP ayarları uygulandı."
+
+msgid "Could not apply. The connection did not come back with these settings."
+msgstr "Uygulanamadı. Bağlantı bu ayarlarla geri gelmedi."
+
+msgid "Configure IP"
+msgstr "IP yapılandır"
+
+msgid "Test connection"
+msgstr "Bağlantıyı test et"
+
+msgid "Applying..."
+msgstr "Uygulanıyor..."
+
+msgid "Manual IP"
+msgstr "Elle IP"
+
+msgid "Manual DNS (DHCP kept)"
+msgstr "Elle DNS (IP DHCP'de)"
+
+msgid "In use"
+msgstr "Kullanımda"
+
+msgid "Gateway (router)"
+msgstr "Ağ geçidi (yönlendirici)"
+
+msgid "DNS"
+msgstr "DNS"
+
+msgid "Internet"
+msgstr "İnternet"
+
+msgid "PC (Moonlight)"
+msgstr "PC (Moonlight)"
+
+msgid "Testing..."
+msgstr "Test ediliyor..."
+
+msgid "Failed: no answer (timeout)"
+msgstr "Başarısız: yanıt yok (zaman aşımı)"
+
+msgid "Failed: unreachable"
+msgstr "Başarısız: ulaşılamıyor"
+
+msgid "Failed: refused, nothing answers on the port"
+msgstr "Başarısız: reddedildi, bağlantı noktasında yanıt yok"
+
+msgid "Failed: name not resolved"
+msgstr "Başarısız: ad çözümlenemedi"
+
+msgid "Failed: no link"
+msgstr "Başarısız: bağlantı yok"
+
+msgid "Failed: connected, but no internet"
+msgstr "Başarısız: bağlı, ancak internet yok"
+
+msgid "Failed: sign-in page in the way"
+msgstr "Başarısız: oturum açma sayfası engelliyor"
+
+msgid "Nothing to test"
+msgstr "Test edilecek bir şey yok"
+
+msgid "Test again"
+msgstr "Yeniden test et"
+
+msgid "Manual DNS"
+msgstr "Elle DNS"
+
+msgid "The address is fixed. Enter it, the prefix (8 to 30) and the gateway."
+msgstr "Adres sabit. Adresi, öneki (8–30) ve ağ geçidini girin."
+
+msgid "The address stays on DHCP. Enter up to two DNS servers."
+msgstr "Adres DHCP'de kalır. En fazla iki DNS sunucusu girin."
+
+msgid "IP address"
+msgstr "IP adresi"
+
+msgid "Prefix (bits)"
+msgstr "Önek (bit)"
+
+msgid "DNS 1"
+msgstr "DNS 1"
+
+msgid "DNS 2"
+msgstr "DNS 2"
+
+msgid "Apply"
+msgstr "Uygula"
+
+msgid "not set"
+msgstr "ayarlanmadı"
+
+msgid "Enter an IPv4 address, like 192.168.0.20."
+msgstr "192.168.0.20 gibi bir IPv4 adresi girin."
+
+msgid "The prefix is a number from 8 to 30, like 24."
+msgstr "Önek 8 ila 30 arasında bir sayıdır, örneğin 24."
+
+msgid "Enter the gateway address, like 192.168.0.1."
+msgstr "Ağ geçidi adresini girin, örneğin 192.168.0.1."
+
+msgid "The gateway must be another address of the same network as the IP address."
+msgstr "Ağ geçidi, IP adresiyle aynı ağda başka bir adres olmalıdır."
+
+msgid "A DNS server must be an IPv4 address, like 1.1.1.1."
+msgstr "Bir DNS sunucusu IPv4 adresi olmalıdır, örneğin 1.1.1.1."
+
+msgid "A number from 8 to 30, like 24"
+msgstr "8 ila 30 arasında bir sayı, örneğin 24"
+
+msgid "IPv4 address, like 192.168.0.20"
+msgstr "IPv4 adresi, örneğin 192.168.0.20"
+
+msgid "Use a number from 8 to 30."
+msgstr "8 ila 30 arasında bir sayı kullanın."
+
+msgid "Not a valid IPv4 address."
+msgstr "Geçerli bir IPv4 adresi değil."
+
+msgid "Type"
+msgstr "Tür"
+
+msgid "A: choose · B: back"
+msgstr "A: seç · B: geri"
+
+msgid "Address"
+msgstr "Adres"
+
+msgid "Audio"
+msgstr "Ses"
+
+msgid "A: yes · B: no"
+msgstr "A: evet · B: hayır"
+
+msgid "Battery"
+msgstr "Pil"
+
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+msgid "Confirm the pairing on the device."
+msgstr "Eşleştirmeyi cihazda onaylayın."
+
+msgid "Confirm this code on the device:"
+msgstr "Bu kodu cihazda onaylayın:"
+
+msgid "Connect"
+msgstr "Bağlan"
+
+msgid "Connecting…"
+msgstr "Bağlanılıyor…"
+
+msgid "Controller"
+msgstr "Kumanda"
+
+msgid "Controllers"
+msgstr "Kumandalar"
+
+msgid "Could not connect."
+msgstr "Bağlanılamadı."
+
+msgid "Could not disconnect."
+msgstr "Bağlantı kesilemedi."
+
+msgid "Could not forget the device."
+msgstr "Cihaz unutulamadı."
+
+msgid "Could not pair. Put the device in pairing mode and try again."
+msgstr "Eşleştirilemedi. Cihazı eşleştirme moduna alıp yeniden deneyin."
+
+msgid "Disconnect"
+msgstr "Bağlantıyı kes"
+
+msgid "Disconnecting…"
+msgstr "Bağlantı kesiliyor…"
+
+msgid "Forget"
+msgstr "Unut"
+
+msgid "Forget this device?"
+msgstr "Bu cihaz unutulsun mu?"
+
+msgid "Forgetting…"
+msgstr "Unutuluyor…"
+
+msgid "Keyboard and mouse"
+msgstr "Klavye ve fare"
+
+msgid "New"
+msgstr "Yeni"
+
+msgid "No"
+msgstr "Hayır"
+
+msgid "No adapter"
+msgstr "Adaptör yok"
+
+msgid "No Bluetooth adapter"
+msgstr "Bluetooth adaptörü yok"
+
+msgid "Off"
+msgstr "Kapalı"
+
+msgid "On"
+msgstr "Açık"
+
+msgid "Other"
+msgstr "Diğer"
+
+msgid "Pair"
+msgstr "Eşleştir"
+
+msgid "Pairing…"
+msgstr "Eşleştiriliyor…"
+
+msgid "Pair with this device"
+msgstr "Bu cihazla eşleştir"
+
+msgid "Search for devices"
+msgstr "Cihaz ara"
+
+msgid "Show devices without a name"
+msgstr "Adsız olanları göster"
+
+msgid "State"
+msgstr "Durum"
+
+msgid "Stop search"
+msgstr "Aramayı durdur"
+
+msgid "Type this code on the device:"
+msgstr "Bu kodu cihazda girin:"
+
+msgid "Yes"
+msgstr "Evet"
+
+msgid "Type this code on the device, then press Enter:"
+msgstr "Bu kodu cihazda girin ve Enter'a basın:"
+
+msgid "A: done · B: cancel"
+msgstr "A: bitti · B: iptal"
+
+msgid "No controller — connect one by cable or pair it in Settings > Bluetooth"
+msgstr "Kumanda yok — birini kabloyla bağlayın veya Ayarlar > Bluetooth'tan eşleştirin"
+
+msgid "Reconnect known controllers"
+msgstr "Bilinen kumandaları yeniden bağla"
+
+msgid "Display"
+msgstr "Ekran"
+
+msgid "Mirror"
+msgstr "Yansıt"
+
+msgid "Extend"
+msgstr "Genişlet"
+
+msgid "Detect screens"
+msgstr "Ekranları algıla"
+
+msgid "Only this screen"
+msgstr "Yalnızca bu ekran"
+
+msgid "Current"
+msgstr "Geçerli"
+
+msgid "No output"
+msgstr "Çıkış yok"
+
+msgid "Auto"
+msgstr "Otomatik"
+
+msgid "HDMI profile"
+msgstr "HDMI profili"
+
+msgid "Volume"
+msgstr "Ses düzeyi"
+
+msgid "Mute"
+msgstr "Sessiz"
+
+msgid "Test sound"
+msgstr "Sesi test et"
+
+msgid "Back to HDMI"
+msgstr "HDMI'a dön"
+
+msgid "Could not change or play the audio"
+msgstr "Ses değiştirilemedi veya çalınamadı"
+
+msgid "Could not change the screens"
+msgstr "Ekranlar değiştirilemedi"
+
+msgid "Controller connected"
+msgstr "Kumanda bağlandı"
+
+msgid "Controller disconnected"
+msgstr "Kumanda bağlantısı kesildi"
+
+msgid "Device connected"
+msgstr "Cihaz bağlandı"
+
+msgid "Device disconnected"
+msgstr "Cihaz bağlantısı kesildi"
+
+msgid "Sound now on: {}"
+msgstr "Ses artık: {}"
+
+msgid "Network lost"
+msgstr "Ağ kayboldu"
+
+msgid "Settings saved"
+msgstr "Ayarlar kaydedildi"
+
+msgid "Battery {}%"
+msgstr "Pil {}%"
+
+msgid "Menu"
+msgstr "Menü"
+
+msgid "Back to game"
+msgstr "Oyuna dön"
+
+msgid "End stream"
+msgstr "Yayını bitir"
+
+msgid "Quit game on the PC"
+msgstr "Oyunu PC'de kapat"
+
+msgid "Arrows: move · Enter: choose · Esc: back to game"
+msgstr "Oklar: gezin · Enter: seç · Esc: oyuna dön"
+
+msgid "System"
+msgstr "Sistem"
+
+msgid "unknown"
+msgstr "bilinmiyor"
+
+msgid "Arch Luna"
+msgstr "Arch Luna"
+
+msgid "Kernel"
+msgstr "Çekirdek"
+
+msgid "CPU"
+msgstr "CPU"
+
+msgid "Memory"
+msgstr "Bellek"
+
+msgid "{} MiB total"
+msgstr "{} MiB toplam"
+
+msgid "{} MiB free of {} MiB"
+msgstr "{} MiB boş / {} MiB"
+
+msgid "GPU"
+msgstr "GPU"
+
+msgid "{} (driver unknown)"
+msgstr "{} (sürücü bilinmiyor)"
+
+msgid "{} (driver {})"
+msgstr "{} (sürücü {})"
+
+msgid "Resolution"
+msgstr "Çözünürlük"
+
+msgid "Boot mode"
+msgstr "Önyükleme modu"
+
+msgid "Ventoy USB"
+msgstr "Ventoy USB"
+
+msgid "PXE (network)"
+msgstr "PXE (ağ)"
+
+msgid "Vault"
+msgstr "Kasa"
+
+msgid "None"
+msgstr "Yok"
+
+msgid "No hardware decoding: Moonlight will fall back to software decoding."
+msgstr "Donanım kod çözme yok: Moonlight yazılım kod çözmeye geçecek."
+
+msgid "Save diagnostics"
+msgstr "Tanılamayı kaydet"
+
+msgid "Running..."
+msgstr "Çalışıyor..."
+
+msgid "Saved on the boot stick as diag.txt"
+msgstr "Önyükleme belleğine diag.txt olarak kaydedildi"
+
+msgid "No boot stick to save to: nothing was saved"
+msgstr "Kaydedilecek önyükleme belleği yok: hiçbir şey kaydedilmedi"
+
+msgid "Could not save the diagnostics"
+msgstr "Tanılama kaydedilemedi"
+
+msgid "Arrows: move · Enter: choose"
+msgstr "Oklar: gezin · Enter: seç"
+
+msgid "Arrows: move · Enter: choose · Left/Right: language"
+msgstr "Oklar: gezin · Enter: seç · Sol/Sağ: dil"
+
+msgid "B: back"
+msgstr "B: geri"
+
+msgid "Choose your language"
+msgstr "Dilinizi seçin"
+
+msgid "Continue"
+msgstr "Devam"
+
+msgid "Continue without saved settings"
+msgstr "Kayıtlı ayarlar olmadan devam et"
+
+msgid "Could not read the saved settings on this stick."
+msgstr "Bu bellekten kayıtlı ayarlar okunamadı."
+
+msgid "Could not save. Nothing was changed on the stick."
+msgstr "Kaydedilemedi. Bellekte hiçbir şey değişmedi."
+
+#. Critical (delete): removes the encrypted file from the stick, no password.
+msgid "Delete saved settings"
+msgstr "Kayıtlı ayarları sil"
+
+#. Critical (delete): the confirmation title.
+msgid "Delete saved settings?"
+msgstr "Kayıtlı ayarlar silinsin mi?"
+
+msgid "Enter"
+msgstr "Gir"
+
+msgid "Enter the password."
+msgstr "Parolayı girin."
+
+#. Critical (vault): the password screen's title.
+msgid "Enter the password to open your saved settings"
+msgstr "Kayıtlı ayarlarınızı açmak için parolayı girin"
+
+msgid "Enter: choose · Back: close"
+msgstr "Enter: seç · Geri: kapat"
+
+msgid "It is written to: {}"
+msgstr "Kaydedildiği yer: {}"
+
+#. Critical (vault): first save, password typed twice.
+msgid "New password"
+msgstr "Yeni parola"
+
+msgid "No partition on this stick"
+msgstr "Bu bellekte kayıt için bölüm yok"
+
+msgid "Not on a USB stick"
+msgstr "USB bellekte değil"
+
+msgid "Not saved"
+msgstr "Kaydedilmedi"
+
+msgid "Opening..."
+msgstr "Açılıyor..."
+
+#. Critical (vault): the password of the first save.
+msgid "Password to save with"
+msgstr "Kaydetme parolası"
+
+#. Critical (power off): the confirmation title.
+msgid "Power off?"
+msgstr "Kapatılsın mı?"
+
+#. Critical (vault): confirmation of the new password.
+msgid "Repeat the password"
+msgstr "Parolayı yineleyin"
+
+msgid "Save settings"
+msgstr "Ayarları kaydet"
+
+msgid "Saved settings"
+msgstr "Kayıtlı ayarlar"
+
+msgid "Saved, locked"
+msgstr "Kaydedildi, kilitli"
+
+msgid "Saved, open"
+msgstr "Kaydedildi, açık"
+
+msgid "Saves the Wi-Fi networks, the Moonlight and Bluetooth pairings and the Luna settings on this USB stick."
+msgstr "Wi-Fi ağlarını, Moonlight ve Bluetooth eşleştirmelerini ve Luna ayarlarını bu USB belleğe kaydeder."
+
+msgid "Saving..."
+msgstr "Kaydediliyor..."
+
+#. Critical (vault): wrong password.
+msgid "That password does not open the saved settings."
+msgstr "Bu parola kayıtlı ayarları açmıyor."
+
+#. Critical (vault): wrong password, try again.
+msgid "That password does not open the saved settings. Try again."
+msgstr "Bu parola kayıtlı ayarları açmıyor. Yeniden deneyin."
+
+#. Critical (power off): what the confirmation does.
+msgid "The computer will shut down."
+msgstr "Bilgisayar kapanacak."
+
+#. Critical (vault): losing the password loses the settings for good.
+msgid "The file is encrypted with a password. Without that password it cannot be recovered."
+msgstr "Dosya bir parolayla şifrelenmiştir. O parola olmadan geri alınamaz."
+
+#. Critical (vault): the empty password is refused.
+msgid "The password cannot be empty."
+msgstr "Parola boş olamaz."
+
+#. Critical (delete): what the confirmation erases; irreversible.
+msgid "The saved Wi-Fi networks, the Moonlight and Bluetooth pairings and the Luna settings are erased from this stick. This cannot be undone, and no password is asked."
+msgstr "Kayıtlı Wi-Fi ağları, Moonlight ve Bluetooth eşleştirmeleri ve Luna ayarları bu bellekten silinecek. Bu geri alınamaz ve parola sorulmaz."
+
+#. Critical (power off): the save failed, so the shutdown was stopped.
+msgid "The settings could not be saved, so the computer did not shut down."
+msgstr "Ayarlar kaydedilemedi, bu yüzden bilgisayar kapanmadı."
+
+#. Critical (vault): the two typed passwords differ.
+msgid "The two passwords are not the same. Type the new one again."
+msgstr "İki parola aynı değil. Yeni parolayı yeniden girin."
+
+#. Critical (vault): what the password protects.
+msgid "They are on this USB stick, encrypted with that password."
+msgstr "Bu USB bellekte, o parolayla şifrelenmiş olarak duruyorlar."
+
+#. Critical (vault): keyboard title while opening.
+msgid "Type the password of your saved settings"
+msgstr "Kayıtlı ayarlarınızın parolasını girin"
+
+msgid "Type the password the file was saved with"
+msgstr "Dosyanın kaydedildiği parolayı girin"
+
+#. Critical (vault): keyboard title of the confirmation.
+msgid "Type the same password again"
+msgstr "Aynı parolayı yeniden girin"
+
+msgid "USB stick with LUNADATA"
+msgstr "LUNADATA'lı USB bellek"
+
+msgid "Without it the saved settings cannot be opened"
+msgstr "O olmadan kayıtlı ayarlar açılamaz"
+
+msgid "You will create the password next, and type it twice."
+msgstr "Ardından parolayı oluşturup iki kez gireceksiniz."
+
+msgid "You will type the password of the saved settings first."
+msgstr "Önce kayıtlı ayarların parolasını gireceksiniz."
+
+#. Critical (power off): leaves without writing the settings.
+msgid "Power off without saving"
+msgstr "Kaydetmeden kapat"
+
+msgid "Could not power off"
+msgstr "Kapatılamadı"
+
+msgid "Saved settings were not read: continuing without them"
+msgstr "Kayıtlı ayarlar okunmadı: onlarsız devam ediliyor"
+
+msgid "Quit: Ctrl+Alt+Shift+Q · Select+Start+LB+RB — Menu: hold Select+Start"
+msgstr "Çıkış: Ctrl+Alt+Shift+Q · Select+Start+LB+RB — Menü: Select+Start tuşlarını basılı tutun"
+

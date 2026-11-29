@@ -155,6 +155,9 @@ pub fn run(
     HINT_NEXT_WINDOW.store(false, Ordering::SeqCst);
     let hint = hint?;
     let window = MainWindow::new()?;
+    // The selector's native names, in `config::LANGS` order (item 26).
+    let names: Vec<slint::SharedString> = crate::config::LANG_NAMES.iter().map(|n| (*n).into()).collect();
+    window.set_lang_names(ModelRc::new(VecModel::from(names)));
     window.window().set_fullscreen(true);
     window.window().on_close_requested(|| {
         let _ = slint::quit_event_loop();

@@ -1,0 +1,840 @@
+# Luna: Polski. Source texts are English (msgid); the non-English translations were made by AI, corrections welcome (item 26).
+msgid ""
+msgstr ""
+"Project-Id-Version: luna\n"
+"Language: pl\n"
+"Language-Team: pl\n"
+"Last-Translator: Luna (AI)\n"
+"PO-Revision-Date: 2026-11-29 00:00+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgid "Home"
+msgstr "Główna"
+
+msgid "Settings"
+msgstr "Ustawienia"
+
+msgid "Power off"
+msgstr "Wyłącz"
+
+msgid "No host yet."
+msgstr "Brak hosta."
+
+msgid "Language"
+msgstr "Język"
+
+msgid "Text size"
+msgstr "Rozmiar tekstu"
+
+msgid "Bitrate"
+msgstr "Bitrate"
+
+msgid "Shut down the computer"
+msgstr "Wyłącz komputer"
+
+msgid "Arrows: move · Enter: choose · Esc: back · Tab: tabs"
+msgstr "Strzałki: ruch · Enter: wybór · Esc: wstecz · Tab: karty"
+
+msgid "Online"
+msgstr "Online"
+
+msgid "Offline"
+msgstr "Offline"
+
+msgid "Paired"
+msgstr "Sparowany"
+
+msgid "Not paired"
+msgstr "Niesparowany"
+
+msgid "Choose a host to see its apps."
+msgstr "Wybierz hosta, aby zobaczyć jego aplikacje."
+
+msgid "Loading apps…"
+msgstr "Ładowanie aplikacji…"
+
+msgid "No apps."
+msgstr "Brak aplikacji."
+
+msgid "Not paired or unreachable."
+msgstr "Niesparowany lub nieosiągalny."
+
+msgid "Could not list the apps."
+msgstr "Nie udało się pobrać listy aplikacji."
+
+msgid "The host did not answer. Press Enter to try again."
+msgstr "Host nie odpowiedział. Naciśnij Enter, aby spróbować ponownie."
+
+msgid "Could not start the stream."
+msgstr "Nie udało się uruchomić strumienia."
+
+msgid "Pair this host"
+msgstr "Sparuj tego hosta"
+
+msgid "Type this PIN on the PC:"
+msgstr "Wpisz ten PIN na PC:"
+
+msgid "Preparing the PIN…"
+msgstr "Przygotowywanie PIN-u…"
+
+msgid "Confirm in the Moonlight window."
+msgstr "Potwierdź w oknie Moonlight."
+
+msgid "Paired successfully."
+msgstr "Sparowano."
+
+msgid "Pairing failed. Check the PIN on the PC and try again."
+msgstr "Parowanie nie powiodło się. Sprawdź PIN na PC i spróbuj ponownie."
+
+msgid "Enter: continue"
+msgstr "Enter: dalej"
+
+msgid "B: cancel"
+msgstr "B: anuluj"
+
+msgid "Cancel pairing?"
+msgstr "Anulować parowanie?"
+
+msgid "A: yes, B: no"
+msgstr "A: tak, B: nie"
+
+msgid "The PC did not respond."
+msgstr "PC nie odpowiedział."
+
+msgid "Add host"
+msgstr "Dodaj hosta"
+
+msgid "IP or name"
+msgstr "IP lub nazwa"
+
+msgid "IP address or host name"
+msgstr "Adres IP lub nazwa hosta"
+
+#. Critical (vault): the row that opens the saved settings; the text is never stored.
+msgid "Password"
+msgstr "Hasło"
+
+msgid "Not a valid IPv4, IPv6 or host name."
+msgstr "Nieprawidłowy IPv4, IPv6 lub nazwa hosta."
+
+msgid "Space"
+msgstr "Spacja"
+
+msgid "Accents"
+msgstr "Akcenty"
+
+msgid "Show"
+msgstr "Pokaż"
+
+msgid "Hide"
+msgstr "Ukryj"
+
+msgid "Delete"
+msgstr "Usuń"
+
+msgid "Cancel"
+msgstr "Anuluj"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "D-pad: move · A: type · B: delete · X: space · Y: caps · LB/RB: cursor · Start: OK"
+msgstr "D-pad: ruch · A: wpisz · B: usuń · X: spacja · Y: wielkie · LB/RB: kursor · Start: OK"
+
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+msgid "Not connected"
+msgstr "Nie połączono"
+
+msgid "Network connected"
+msgstr "Sieć połączona"
+
+msgid "No network"
+msgstr "Brak sieci"
+
+msgid "No network connection. Choose a Wi-Fi network, or skip."
+msgstr "Brak połączenia z siecią. Wybierz sieć Wi-Fi lub pomiń."
+
+msgid "No Wi-Fi adapter found."
+msgstr "Nie znaleziono adaptera Wi-Fi."
+
+msgid "Connecting to the network:"
+msgstr "Łączenie z siecią:"
+
+msgid "Connected. Network in use:"
+msgstr "Połączono. Używana sieć:"
+
+msgid "Could not connect. Check the password and try again."
+msgstr "Nie udało się połączyć. Sprawdź hasło i spróbuj ponownie."
+
+msgid "No networks found yet. Scan again."
+msgstr "Nie znaleziono jeszcze sieci. Wyszukaj ponownie."
+
+msgid "Connected"
+msgstr "Połączono"
+
+msgid "Saved"
+msgstr "Zapisana"
+
+msgid "Secured"
+msgstr "Zabezpieczona"
+
+msgid "Open"
+msgstr "Otwarta"
+
+msgid "Hidden network"
+msgstr "Ukryta sieć"
+
+msgid "Scan again"
+msgstr "Wyszukaj ponownie"
+
+msgid "A: choose · B: skip"
+msgstr "A: wybierz · B: pomiń"
+
+msgid "A: choose · B: back · X: forget the saved network"
+msgstr "A: wybierz · B: wstecz · X: zapomnij zapisaną sieć"
+
+msgid "Wi-Fi network name"
+msgstr "Nazwa sieci Wi-Fi"
+
+msgid "Wi-Fi password"
+msgstr "Hasło Wi-Fi"
+
+msgid "Name of the hidden network, 1 to 32 characters"
+msgstr "Nazwa ukrytej sieci, od 1 do 32 znaków"
+
+msgid "Use 1 to 32 characters."
+msgstr "Użyj od 1 do 32 znaków."
+
+msgid "Use 8 to 63 characters, or nothing for an open network."
+msgstr "Użyj od 8 do 63 znaków lub nic dla sieci otwartej."
+
+msgid "Password for {}"
+msgstr "Hasło do {}"
+
+msgid "Network"
+msgstr "Sieć"
+
+msgid "No connection in use."
+msgstr "Brak używanego połączenia."
+
+msgid "Wired"
+msgstr "Kabel"
+
+msgid "Wi-Fi network"
+msgstr "Sieć Wi-Fi"
+
+msgid "Connection"
+msgstr "Połączenie"
+
+msgid "Signal"
+msgstr "Sygnał"
+
+msgid "Frequency"
+msgstr "Częstotliwość"
+
+msgid "Link speed"
+msgstr "Prędkość łącza"
+
+msgid "MAC"
+msgstr "MAC"
+
+msgid "IPv4 address"
+msgstr "Adres IPv4"
+
+msgid "Gateway"
+msgstr "Brama"
+
+msgid "DNS in use"
+msgstr "Używany DNS"
+
+msgid "IPv6 address"
+msgstr "Adres IPv6"
+
+msgid "IP setting"
+msgstr "Ustawienie IP"
+
+msgid "Manual address"
+msgstr "Adres ręczny"
+
+msgid "Manual DNS, DHCP address"
+msgstr "DNS ręcznie, adres z DHCP"
+
+msgid "Automatic (DHCP)"
+msgstr "Automatycznie (DHCP)"
+
+msgid "none"
+msgstr "brak"
+
+msgid "IP settings applied."
+msgstr "Ustawienia IP zastosowane."
+
+msgid "Could not apply. The connection did not come back with these settings."
+msgstr "Nie udało się zastosować. Połączenie nie wróciło z tymi ustawieniami."
+
+msgid "Configure IP"
+msgstr "Skonfiguruj IP"
+
+msgid "Test connection"
+msgstr "Testuj połączenie"
+
+msgid "Applying..."
+msgstr "Stosowanie..."
+
+msgid "Manual IP"
+msgstr "IP ręcznie"
+
+msgid "Manual DNS (DHCP kept)"
+msgstr "DNS ręcznie (IP z DHCP)"
+
+msgid "In use"
+msgstr "W użyciu"
+
+msgid "Gateway (router)"
+msgstr "Brama (router)"
+
+msgid "DNS"
+msgstr "DNS"
+
+msgid "Internet"
+msgstr "Internet"
+
+msgid "PC (Moonlight)"
+msgstr "PC (Moonlight)"
+
+msgid "Testing..."
+msgstr "Testowanie..."
+
+msgid "Failed: no answer (timeout)"
+msgstr "Błąd: brak odpowiedzi (limit czasu)"
+
+msgid "Failed: unreachable"
+msgstr "Błąd: nieosiągalny"
+
+msgid "Failed: refused, nothing answers on the port"
+msgstr "Błąd: odmowa, nic nie odpowiada na porcie"
+
+msgid "Failed: name not resolved"
+msgstr "Błąd: nazwa nie rozwiązana"
+
+msgid "Failed: no link"
+msgstr "Błąd: brak łącza"
+
+msgid "Failed: connected, but no internet"
+msgstr "Błąd: połączono, ale brak internetu"
+
+msgid "Failed: sign-in page in the way"
+msgstr "Błąd: strona logowania na drodze"
+
+msgid "Nothing to test"
+msgstr "Nie ma czego testować"
+
+msgid "Test again"
+msgstr "Testuj ponownie"
+
+msgid "Manual DNS"
+msgstr "DNS ręcznie"
+
+msgid "The address is fixed. Enter it, the prefix (8 to 30) and the gateway."
+msgstr "Adres jest stały. Wpisz go, prefiks (8–30) i bramę."
+
+msgid "The address stays on DHCP. Enter up to two DNS servers."
+msgstr "Adres pozostaje z DHCP. Wpisz do dwóch serwerów DNS."
+
+msgid "IP address"
+msgstr "Adres IP"
+
+msgid "Prefix (bits)"
+msgstr "Prefiks (bity)"
+
+msgid "DNS 1"
+msgstr "DNS 1"
+
+msgid "DNS 2"
+msgstr "DNS 2"
+
+msgid "Apply"
+msgstr "Zastosuj"
+
+msgid "not set"
+msgstr "nie ustawiono"
+
+msgid "Enter an IPv4 address, like 192.168.0.20."
+msgstr "Wpisz adres IPv4, np. 192.168.0.20."
+
+msgid "The prefix is a number from 8 to 30, like 24."
+msgstr "Prefiks to liczba od 8 do 30, np. 24."
+
+msgid "Enter the gateway address, like 192.168.0.1."
+msgstr "Wpisz adres bramy, np. 192.168.0.1."
+
+msgid "The gateway must be another address of the same network as the IP address."
+msgstr "Brama musi być innym adresem w tej samej sieci co adres IP."
+
+msgid "A DNS server must be an IPv4 address, like 1.1.1.1."
+msgstr "Serwer DNS musi być adresem IPv4, np. 1.1.1.1."
+
+msgid "A number from 8 to 30, like 24"
+msgstr "Liczba od 8 do 30, np. 24"
+
+msgid "IPv4 address, like 192.168.0.20"
+msgstr "Adres IPv4, np. 192.168.0.20"
+
+msgid "Use a number from 8 to 30."
+msgstr "Użyj liczby od 8 do 30."
+
+msgid "Not a valid IPv4 address."
+msgstr "Nieprawidłowy adres IPv4."
+
+msgid "Type"
+msgstr "Typ"
+
+msgid "A: choose · B: back"
+msgstr "A: wybierz · B: wstecz"
+
+msgid "Address"
+msgstr "Adres"
+
+msgid "Audio"
+msgstr "Dźwięk"
+
+msgid "A: yes · B: no"
+msgstr "A: tak · B: nie"
+
+msgid "Battery"
+msgstr "Bateria"
+
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+msgid "Confirm the pairing on the device."
+msgstr "Potwierdź parowanie na urządzeniu."
+
+msgid "Confirm this code on the device:"
+msgstr "Potwierdź ten kod na urządzeniu:"
+
+msgid "Connect"
+msgstr "Połącz"
+
+msgid "Connecting…"
+msgstr "Łączenie…"
+
+msgid "Controller"
+msgstr "Kontroler"
+
+msgid "Controllers"
+msgstr "Kontrolery"
+
+msgid "Could not connect."
+msgstr "Nie udało się połączyć."
+
+msgid "Could not disconnect."
+msgstr "Nie udało się rozłączyć."
+
+msgid "Could not forget the device."
+msgstr "Nie udało się zapomnieć urządzenia."
+
+msgid "Could not pair. Put the device in pairing mode and try again."
+msgstr "Nie udało się sparować. Włącz tryb parowania na urządzeniu i spróbuj ponownie."
+
+msgid "Disconnect"
+msgstr "Rozłącz"
+
+msgid "Disconnecting…"
+msgstr "Rozłączanie…"
+
+msgid "Forget"
+msgstr "Zapomnij"
+
+msgid "Forget this device?"
+msgstr "Zapomnieć to urządzenie?"
+
+msgid "Forgetting…"
+msgstr "Zapominanie…"
+
+msgid "Keyboard and mouse"
+msgstr "Klawiatura i mysz"
+
+msgid "New"
+msgstr "Nowe"
+
+msgid "No"
+msgstr "Nie"
+
+msgid "No adapter"
+msgstr "Brak adaptera"
+
+msgid "No Bluetooth adapter"
+msgstr "Brak adaptera Bluetooth"
+
+msgid "Off"
+msgstr "Wył."
+
+msgid "On"
+msgstr "Wł."
+
+msgid "Other"
+msgstr "Inne"
+
+msgid "Pair"
+msgstr "Sparuj"
+
+msgid "Pairing…"
+msgstr "Parowanie…"
+
+msgid "Pair with this device"
+msgstr "Sparuj z tym urządzeniem"
+
+msgid "Search for devices"
+msgstr "Szukaj urządzeń"
+
+msgid "Show devices without a name"
+msgstr "Pokaż bez nazwy"
+
+msgid "State"
+msgstr "Stan"
+
+msgid "Stop search"
+msgstr "Zatrzymaj wyszukiwanie"
+
+msgid "Type this code on the device:"
+msgstr "Wpisz ten kod na urządzeniu:"
+
+msgid "Yes"
+msgstr "Tak"
+
+msgid "Type this code on the device, then press Enter:"
+msgstr "Wpisz ten kod na urządzeniu i naciśnij Enter:"
+
+msgid "A: done · B: cancel"
+msgstr "A: gotowe · B: anuluj"
+
+msgid "No controller — connect one by cable or pair it in Settings > Bluetooth"
+msgstr "Brak kontrolera — podłącz go kablem lub sparuj w Ustawienia > Bluetooth"
+
+msgid "Reconnect known controllers"
+msgstr "Połącz ponownie znane kontrolery"
+
+msgid "Display"
+msgstr "Ekran"
+
+msgid "Mirror"
+msgstr "Duplikuj"
+
+msgid "Extend"
+msgstr "Rozszerz"
+
+msgid "Detect screens"
+msgstr "Wykryj ekrany"
+
+msgid "Only this screen"
+msgstr "Tylko ten ekran"
+
+msgid "Current"
+msgstr "Bieżący"
+
+msgid "No output"
+msgstr "Brak wyjścia"
+
+msgid "Auto"
+msgstr "Auto"
+
+msgid "HDMI profile"
+msgstr "Profil HDMI"
+
+msgid "Volume"
+msgstr "Głośność"
+
+msgid "Mute"
+msgstr "Wycisz"
+
+msgid "Test sound"
+msgstr "Testuj dźwięk"
+
+msgid "Back to HDMI"
+msgstr "Wróć do HDMI"
+
+msgid "Could not change or play the audio"
+msgstr "Nie udało się zmienić ani odtworzyć dźwięku"
+
+msgid "Could not change the screens"
+msgstr "Nie udało się zmienić ekranów"
+
+msgid "Controller connected"
+msgstr "Kontroler podłączony"
+
+msgid "Controller disconnected"
+msgstr "Kontroler odłączony"
+
+msgid "Device connected"
+msgstr "Urządzenie podłączone"
+
+msgid "Device disconnected"
+msgstr "Urządzenie odłączone"
+
+msgid "Sound now on: {}"
+msgstr "Dźwięk teraz na: {}"
+
+msgid "Network lost"
+msgstr "Utracono sieć"
+
+msgid "Settings saved"
+msgstr "Ustawienia zapisane"
+
+msgid "Battery {}%"
+msgstr "Bateria {}%"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "Back to game"
+msgstr "Wróć do gry"
+
+msgid "End stream"
+msgstr "Zakończ strumień"
+
+msgid "Quit game on the PC"
+msgstr "Zamknij grę na PC"
+
+msgid "Arrows: move · Enter: choose · Esc: back to game"
+msgstr "Strzałki: ruch · Enter: wybór · Esc: wróć do gry"
+
+msgid "System"
+msgstr "System"
+
+msgid "unknown"
+msgstr "nieznany"
+
+msgid "Arch Luna"
+msgstr "Arch Luna"
+
+msgid "Kernel"
+msgstr "Jądro"
+
+msgid "CPU"
+msgstr "CPU"
+
+msgid "Memory"
+msgstr "Pamięć"
+
+msgid "{} MiB total"
+msgstr "{} MiB łącznie"
+
+msgid "{} MiB free of {} MiB"
+msgstr "{} MiB wolne z {} MiB"
+
+msgid "GPU"
+msgstr "GPU"
+
+msgid "{} (driver unknown)"
+msgstr "{} (nieznany sterownik)"
+
+msgid "{} (driver {})"
+msgstr "{} (sterownik {})"
+
+msgid "Resolution"
+msgstr "Rozdzielczość"
+
+msgid "Boot mode"
+msgstr "Tryb rozruchu"
+
+msgid "Ventoy USB"
+msgstr "USB Ventoy"
+
+msgid "PXE (network)"
+msgstr "PXE (sieć)"
+
+msgid "Vault"
+msgstr "Sejf"
+
+msgid "None"
+msgstr "Brak"
+
+msgid "No hardware decoding: Moonlight will fall back to software decoding."
+msgstr "Brak dekodowania sprzętowego: Moonlight użyje dekodowania programowego."
+
+msgid "Save diagnostics"
+msgstr "Zapisz diagnostykę"
+
+msgid "Running..."
+msgstr "Trwa..."
+
+msgid "Saved on the boot stick as diag.txt"
+msgstr "Zapisano na nośniku startowym jako diag.txt"
+
+msgid "No boot stick to save to: nothing was saved"
+msgstr "Brak nośnika startowego do zapisu: nic nie zapisano"
+
+msgid "Could not save the diagnostics"
+msgstr "Nie udało się zapisać diagnostyki"
+
+msgid "Arrows: move · Enter: choose"
+msgstr "Strzałki: ruch · Enter: wybór"
+
+msgid "Arrows: move · Enter: choose · Left/Right: language"
+msgstr "Strzałki: ruch · Enter: wybór · Lewo/Prawo: język"
+
+msgid "B: back"
+msgstr "B: wstecz"
+
+msgid "Choose your language"
+msgstr "Wybierz język"
+
+msgid "Continue"
+msgstr "Kontynuuj"
+
+msgid "Continue without saved settings"
+msgstr "Kontynuuj bez zapisanych ustawień"
+
+msgid "Could not read the saved settings on this stick."
+msgstr "Nie udało się odczytać zapisanych ustawień z tego nośnika."
+
+msgid "Could not save. Nothing was changed on the stick."
+msgstr "Nie udało się zapisać. Na nośniku nic nie zmieniono."
+
+#. Critical (delete): removes the encrypted file from the stick, no password.
+msgid "Delete saved settings"
+msgstr "Usuń zapisane ustawienia"
+
+#. Critical (delete): the confirmation title.
+msgid "Delete saved settings?"
+msgstr "Usunąć zapisane ustawienia?"
+
+msgid "Enter"
+msgstr "Wpisz"
+
+msgid "Enter the password."
+msgstr "Wpisz hasło."
+
+#. Critical (vault): the password screen's title.
+msgid "Enter the password to open your saved settings"
+msgstr "Wpisz hasło, aby otworzyć zapisane ustawienia"
+
+msgid "Enter: choose · Back: close"
+msgstr "Enter: wybór · Wstecz: zamknij"
+
+msgid "It is written to: {}"
+msgstr "Zapisano na: {}"
+
+#. Critical (vault): first save, password typed twice.
+msgid "New password"
+msgstr "Nowe hasło"
+
+msgid "No partition on this stick"
+msgstr "Brak partycji do zapisu na tym nośniku"
+
+msgid "Not on a USB stick"
+msgstr "Nie na nośniku USB"
+
+msgid "Not saved"
+msgstr "Nie zapisano"
+
+msgid "Opening..."
+msgstr "Otwieranie..."
+
+#. Critical (vault): the password of the first save.
+msgid "Password to save with"
+msgstr "Hasło do zapisu"
+
+#. Critical (power off): the confirmation title.
+msgid "Power off?"
+msgstr "Wyłączyć?"
+
+#. Critical (vault): confirmation of the new password.
+msgid "Repeat the password"
+msgstr "Powtórz hasło"
+
+msgid "Save settings"
+msgstr "Zapisz ustawienia"
+
+msgid "Saved settings"
+msgstr "Zapisane ustawienia"
+
+msgid "Saved, locked"
+msgstr "Zapisano, zablokowano"
+
+msgid "Saved, open"
+msgstr "Zapisano, otwarto"
+
+msgid "Saves the Wi-Fi networks, the Moonlight and Bluetooth pairings and the Luna settings on this USB stick."
+msgstr "Zapisuje sieci Wi-Fi, parowania Moonlight i Bluetooth oraz ustawienia Luna na tym nośniku USB."
+
+msgid "Saving..."
+msgstr "Zapisywanie..."
+
+#. Critical (vault): wrong password.
+msgid "That password does not open the saved settings."
+msgstr "To hasło nie otwiera zapisanych ustawień."
+
+#. Critical (vault): wrong password, try again.
+msgid "That password does not open the saved settings. Try again."
+msgstr "To hasło nie otwiera zapisanych ustawień. Spróbuj ponownie."
+
+#. Critical (power off): what the confirmation does.
+msgid "The computer will shut down."
+msgstr "Komputer zostanie wyłączony."
+
+#. Critical (vault): losing the password loses the settings for good.
+msgid "The file is encrypted with a password. Without that password it cannot be recovered."
+msgstr "Plik jest zaszyfrowany hasłem. Bez tego hasła nie da się go odzyskać."
+
+#. Critical (vault): the empty password is refused.
+msgid "The password cannot be empty."
+msgstr "Hasło nie może być puste."
+
+#. Critical (delete): what the confirmation erases; irreversible.
+msgid "The saved Wi-Fi networks, the Moonlight and Bluetooth pairings and the Luna settings are erased from this stick. This cannot be undone, and no password is asked."
+msgstr "Zapisane sieci Wi-Fi, parowania Moonlight i Bluetooth oraz ustawienia Luna zostaną usunięte z tego nośnika. Tego nie można cofnąć i hasło nie jest wymagane."
+
+#. Critical (power off): the save failed, so the shutdown was stopped.
+msgid "The settings could not be saved, so the computer did not shut down."
+msgstr "Nie udało się zapisać ustawień, więc komputer nie został wyłączony."
+
+#. Critical (vault): the two typed passwords differ.
+msgid "The two passwords are not the same. Type the new one again."
+msgstr "Hasła nie są takie same. Wpisz nowe jeszcze raz."
+
+#. Critical (vault): what the password protects.
+msgid "They are on this USB stick, encrypted with that password."
+msgstr "Są na tym nośniku USB, zaszyfrowane tym hasłem."
+
+#. Critical (vault): keyboard title while opening.
+msgid "Type the password of your saved settings"
+msgstr "Wpisz hasło do zapisanych ustawień"
+
+msgid "Type the password the file was saved with"
+msgstr "Wpisz hasło, którym zapisano plik"
+
+#. Critical (vault): keyboard title of the confirmation.
+msgid "Type the same password again"
+msgstr "Wpisz ponownie to samo hasło"
+
+msgid "USB stick with LUNADATA"
+msgstr "Nośnik USB z LUNADATA"
+
+msgid "Without it the saved settings cannot be opened"
+msgstr "Bez niego nie da się otworzyć zapisanych ustawień"
+
+msgid "You will create the password next, and type it twice."
+msgstr "Następnie utworzysz hasło i wpiszesz je dwa razy."
+
+msgid "You will type the password of the saved settings first."
+msgstr "Najpierw wpiszesz hasło do zapisanych ustawień."
+
+#. Critical (power off): leaves without writing the settings.
+msgid "Power off without saving"
+msgstr "Wyłącz bez zapisu"
+
+msgid "Could not power off"
+msgstr "Nie udało się wyłączyć"
+
+msgid "Saved settings were not read: continuing without them"
+msgstr "Nie odczytano zapisanych ustawień: kontynuacja bez nich"
+
+msgid "Quit: Ctrl+Alt+Shift+Q · Select+Start+LB+RB — Menu: hold Select+Start"
+msgstr "Wyjście: Ctrl+Alt+Shift+Q · Select+Start+LB+RB — Menu: przytrzymaj Select+Start"
+

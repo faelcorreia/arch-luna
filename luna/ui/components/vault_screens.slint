@@ -11,8 +11,11 @@ export component VaultScreens inherits Rectangle {
     in property <BootInfo> boot;
     in property <SaveInfo> save;
     in property <ConfirmInfo> confirm;
-    // The language in use ("en" or "pt_BR"): the first screen's language row.
+    // The language in use (a code of `config::LANGS`): the first screen's language row.
     in property <string> lang;
+    // The selector's languages (native names) and the index of the one in use (the picker and the language row).
+    in property <[string]> lang-names;
+    in property <int> lang-index: 0;
 
     if root.boot.gate != 0: Boot {
         width: root.width;
@@ -22,6 +25,8 @@ export component VaultScreens inherits Rectangle {
         error: root.boot.error;
         busy: root.boot.busy;
         lang: root.lang;
+        lang-names: root.lang-names;
+        lang-index: root.lang-index;
     }
     if root.save.view != 0: SaveSettings {
         width: root.width;

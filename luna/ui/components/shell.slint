@@ -18,6 +18,9 @@ export component Shell inherits VerticalLayout {
     in property <bool> stream-failed: false;
     in property <bool> auto-pad-banner: false;
     in property <string> lang: "en";
+    // The selector's languages (native names) and the index of the one in use (Settings row 0).
+    in property <[string]> lang-names;
+    in property <int> lang-index: 0;
     in property <int> scale-pct: 100;
     in property <string> wifi-ssid;
     in property <string> net-summary;
@@ -52,6 +55,8 @@ export component Shell inherits VerticalLayout {
 
     if root.tab-index == 1: Settings {
         lang: root.lang;
+        lang-names: root.lang-names;
+        lang-index: root.lang-index;
         scale-pct: root.scale-pct;
         wifi-ssid: root.wifi-ssid;
         net-summary: root.net-summary;

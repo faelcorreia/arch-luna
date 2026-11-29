@@ -23,6 +23,9 @@ export component MainWindow inherits Window {
     in property <int> tab-index: 0;
     in property <int> focus-index: 0;
     in property <string> lang: "en";
+    // The selector's languages (native names) and the index of the one in use (`config::LANGS`, set by the bridge).
+    in property <[string]> lang-names;
+    in property <int> lang-index: 0;
     in property <int> scale-pct: 100;
     in property <[HostItem]> hosts;
     in property <[AppItem]> apps;
@@ -185,6 +188,8 @@ export component MainWindow inherits Window {
             stream-failed: root.stream-failed;
             auto-pad-banner: root.auto-pad-banner;
             lang: root.lang;
+            lang-names: root.lang-names;
+            lang-index: root.lang-index;
             scale-pct: root.scale-pct;
             wifi-ssid: root.wifi-ssid;
             net-summary: root.net-summary;
@@ -287,6 +292,8 @@ export component MainWindow inherits Window {
             save: root.save;
             confirm: root.confirm;
             lang: root.lang;
+            lang-names: root.lang-names;
+            lang-index: root.lang-index;
         }
 
         // The virtual keyboard covers the screen while it is open.

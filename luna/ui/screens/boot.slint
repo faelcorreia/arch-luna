@@ -5,13 +5,18 @@ import { ListRow } from "../components/list_row.slint";
 // stick: the keyboard is open at once, Enter on the first row types again), 2 language picker (no language saved), 3
 // blank (waiting for the stick's answer). `focus` is the row (password screen: 0 password, 1 language, 2 continue
 // without saved settings, 3 delete). `error`: 0 none, 1 the password is wrong, 2 the stick could not be read. `busy`:
-// the stick is being opened or the file deleted. `lang` is the language in use ("en" or "pt_BR"; the language row).
+// the stick is being opened or the file deleted. `lang` is the language in use (a code of `config::LANGS`; the
+// language row) and `lang-index` its place in that list (the picker shows `lang-names` in the same order).
 export component Boot inherits Rectangle {
     in property <int> gate: 0;
     in property <int> pick: 0;
     in property <int> error: 0;
     in property <bool> busy: false;
     in property <string> lang: "en";
+    // The selector's languages (native names) and the index of the one in use (the language row and the picker).
+    in property <[string]> lang-names;
+    in property <int> lang-index: 0;
+    property <string> lang-name: root.lang-names.length > root.lang-index ? root.lang-names[root.lang-index] : "";
 
     background: @linear-gradient(180deg, Theme.background-top 0%, Theme.background-base 100%);
 
@@ -53,7 +58,7 @@ export component Boot inherits Rectangle {
         }
         ListRow {
             label: @tr("Language");
-            value: root.lang == "pt_BR" ? "Português (Brasil)" : "English";
+            value: root.lang-name;
             focused: root.pick == 1;
         }
         ListRow {
@@ -87,15 +92,11 @@ export component Boot inherits Rectangle {
             font-family: Theme.font;
             horizontal-alignment: center;
         }
-        ListRow {
-            label: "English";
+        // One row per language of `config::LANGS`, in its order (English first).
+        for name[i] in root.lang-names: ListRow {
+            label: name;
             value: "";
-            focused: root.pick == 0;
-        }
-        ListRow {
-            label: "Português (Brasil)";
-            value: "";
-            focused: root.pick == 1;
+            focused: root.pick == i;
         }
         Rectangle { vertical-stretch: 1; }
         Text {

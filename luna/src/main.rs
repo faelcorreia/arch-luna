@@ -162,7 +162,8 @@ fn main() {
         | Request::Stream { .. }
         | Request::EndStream
         | Request::QuitGame { .. }
-        | Request::SetBitrate(_) => {
+        | Request::SetBitrate(_)
+        | Request::SetLanguage(_) => {
             let _ = moonlight_tx.send(req);
         }
     };
@@ -170,8 +171,10 @@ fn main() {
     let input_link = input::spawn(sys.overlay_hold_ms);
     // Test hook (ARCH.md, `LUNA_DEBUG_OVERLAY=<seconds>`): the overlay opens that long after a stream starts.
     let debug_overlay = std::env::var("LUNA_DEBUG_OVERLAY").ok().and_then(|s| s.parse::<u64>().ok()).map(std::time::Duration::from_secs);
-    // The bitrate key follows the preferences at start (Auto removes it); a restore sends it again (`apply_prefs`).
+    // The bitrate and the language follow the preferences at start (Auto removes the bitrate key); a restore sends
+    // them again (`apply_prefs`).
     sink(Request::SetBitrate(prefs.bitrate));
+    sink(Request::SetLanguage(prefs.lang.clone()));
     // The first refresh of the vault decides the first screen (password, language or the Home).
     for req in core.vault_start() {
         sink(req);
