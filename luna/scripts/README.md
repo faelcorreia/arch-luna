@@ -12,7 +12,14 @@
   Home shows them after `Down Return` on the host card. Runs inside the container:
   `luna/scripts/dev-container.sh 'scripts/shot.sh pt_BR /shots/pt_BR.png'`. Item 45 capture of the Home with apps:
   `LUNA_DISPLAY_NUM=98 luna/scripts/dev-container.sh 'SHOT_FAKE=1 SHOT_WAIT=8 scripts/shot.sh en /shots/home-apps.png Down Return'`
-  (Gaming PC is the first card; the apps of it are the row under the card).
+  (Gaming PC is the first card; the apps of it are the row under the card). `FAKE_HOST_ONLINE=1` (with `SHOT_FAKE=1`)
+  starts the stub `GET /serverinfo` of `fake-applist.sh` on 127.0.0.1:47989, so Gaming PC's card says **Online**
+  instead of Offline. Item 55 (the README screenshot `assets/luna-home.png`), run from the repo root:
+  `LUNA_DISPLAY_NUM=91 luna/scripts/dev-container.sh 'dbus-run-session -- bash -c "SHOT_FAKE=1 FAKE_HOST_ONLINE=1 SHOT_NET=fake FAKE_NM_ONLINE=1 SHOT_WAIT=8 scripts/shot.sh en /shots/luna-home.png"'`
+  (no keys: the first paired online host is chosen at start and its apps load alone, so the focus ring stays on
+  Gaming PC and no app tile gets one)
+  then, on the host, `magick "${MOON_ISO_DATA:-/mnt/Data/Apps/moonlight-iso}/luna-shots/luna-home.png" -strip -define png:compression-level=9 assets/luna-home.png`
+  (the file is already under 100 KB; `-strip` and compression level 9 keep every pixel).
 - `fake-applist.sh` (sourced by `shot.sh` and `flow-check.sh`): `fake_applist_start <conf> <dir>` runs
   `cargo test serve_applist_for_screenshots -- --ignored` in the background. That dev server (an ignored test in
   `luna/src/adapters/applist/tests.rs`, not a real test) listens on `127.0.0.1:47984`, the HTTPS port of the apps request,
@@ -22,7 +29,10 @@
   them. It stops when `FAKE_APPLIST_STOP` exists (`fake_applist_stop` touches it) or after `FAKE_APPLIST_SECONDS`
   (default 600). The certificates are made by rcgen on each start, so nothing of a real Sunshine is used, and the
   port must be free in the container (the start fails with the test's log otherwise). The apps of the fake come from
-  this server; the `list` command of `fake-moonlight` was removed (no caller since item 43).
+  this server; the `list` command of `fake-moonlight` was removed (no caller since item 43). `fake_serverinfo_start`
+  (used by `shot.sh` with `FAKE_HOST_ONLINE=1`) compiles a tiny C stub and listens on 127.0.0.1:47989, the online
+  check port: it answers `HTTP/1.0 200` to every request, so Gaming PC (127.0.0.1) is Online with no real Sunshine.
+  `fake_serverinfo_stop` kills it; the stub and its source stay in the shot's temporary folder.
   `SHOT_SCALE=150` sets the text size of the preferences (100, 125 or 150; default 100). System screen (Settings row 8,
   item 29): `Tab Down Down Down Down Down Down Down Down Down Return`; Up and Down scroll its facts, Return saves the report
   (`diag.txt` on the boot stick; the container has none, so the screen says "No boot stick to save to"). Without `vainfo` the decode is unknown; the warning shows

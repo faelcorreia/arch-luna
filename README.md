@@ -32,6 +32,15 @@ the stream, and gets out of the way. It runs from a USB stick or over the networ
   with Moonlight.
 - **Controller first.** Everything is operable with a gamepad. A keyboard works too.
 
+## Luna at a glance
+
+<p align="center">
+  <img src="assets/luna-home.png" alt="Luna's home screen: the Arch Luna logo at the top, a connected Wi-Fi icon, and the paired host Gaming PC online with its app tiles (Desktop, Steam Big Picture, Doom, Retro Arch, The Moonlit Kingdom Saga and Media), beside offline hosts." width="960">
+</p>
+
+Luna's Home with Wi-Fi connected, a paired host online, and its apps ready to stream. The host,
+the network, and the apps in this screenshot are made up.
+
 ## Download
 
 Every push to `main` publishes a Release with the final ISO and its `.sha256`:
