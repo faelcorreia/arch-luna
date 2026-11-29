@@ -324,6 +324,35 @@ run_hook() {
     udevadm settle --timeout=10
 }
 HK
+# Item 57: when the archiso hook gives up (archisosearchuuid not found, no device, ...) it drops to the emergency shell
+# through launch_interactive_shell. The Plymouth splash would hide that message, so the shell quits it first. The hook
+# runs before mount_root, which is where the archiso mount handler (and so the shell) is called; the boot without a
+# failure never reaches the shell, so the splash stays as it is.
+cat > $A/etc/initcpio/install/archiso_plymouth_quit <<'HK'
+build() { add_runscript; }
+help() { echo "Quits Plymouth before the emergency shell, so the archiso failure message shows (item 57)."; }
+HK
+cat > $A/etc/initcpio/hooks/archiso_plymouth_quit <<'HK'
+run_hook() {
+    # archiso's ERROR lines go through msg(), which the boot entries' quiet silences: the failure would show as a bare
+    # shell prompt. ERROR lines always print; everything else keeps msg()'s quiet rule.
+    msg() {
+        case "$1" in
+            ERROR*) echo "$@" ;;
+            *) [ "$(getarg quiet)" != "y" ] && echo "$@" ;;
+        esac
+    }
+    # Same body as init_functions' launch_interactive_shell, with the splash quit first.
+    launch_interactive_shell() {
+        plymouth quit >/dev/null 2>&1 || true
+        export PS1='[rootfs \W]\$ '
+        {
+            [ "$1" = "--exec" ] && exec sh -i
+            sh -i
+        } 0</dev/console 1>/dev/console 2>/dev/console
+    }
+}
+HK
 # Plymouth splash (item 34): the logo from luna/ui/theme.slint's colours, the bar while the copy to RAM runs.
 # The archiso hook calls pv for that copy; the initramfs pv is a dd copy that tells Plymouth the percentage.
 mkdir -p $A/etc/initcpio/luna $A/usr/share/plymouth/themes/luna $A/etc/plymouth $A/etc/systemd/system/plymouth-quit.service.d
@@ -365,7 +394,7 @@ printf '[Unit]\nAfter=\nAfter=systemd-user-sessions.service getty-pre.target\n' 
 # plymouth-quit-wait holds until the quit above, which never comes: it only waits for nothing now (no start job).
 mkdir -p $A/etc/systemd/system/plymouth-quit-wait.service.d
 printf '[Service]\nExecStart=\nExecStart=/usr/bin/true\n' > $A/etc/systemd/system/plymouth-quit-wait.service.d/luna.conf
-for f in $A/etc/mkinitcpio.conf.d/*.conf; do sed -i "s/^HOOKS=.*/HOOKS=(base udev plymouth modconf archiso archiso_progress archiso_wait_net archiso_pxe_common archiso_pxe_http block filesystems)/" $f; done
+for f in $A/etc/mkinitcpio.conf.d/*.conf; do sed -i "s/^HOOKS=.*/HOOKS=(base udev plymouth modconf archiso archiso_plymouth_quit archiso_progress archiso_wait_net archiso_pxe_common archiso_pxe_http block filesystems)/" $f; done
 # Plymouth's splash needs a DRM/framebuffer driver in the initramfs for the VM's -vga std (bochs) to draw the logo.
 for f in $A/etc/mkinitcpio.conf.d/*.conf; do printf 'MODULES+=(bochs)\n' >> $f; done
 grep -h HOOKS $A/etc/mkinitcpio.conf.d/*.conf
