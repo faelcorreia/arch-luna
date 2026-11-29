@@ -2,9 +2,40 @@
 # Checks the stream and pairing flow on Xvfb with fake-moonlight (inside the container):
 #   scripts/flow-check.sh
 # Stream: the Luna window is visible on Home, minimized while the stream runs, and active again when it ends with the
-# focus on the app played. Pairing: an unpaired host opens the PIN screen, the fake writes srvcert, and the host
-# shows as paired. Exits 1 on the first failed check.
+# focus on the app played; the stream hint (item 53) shows over the stream and leaves. Pairing: an unpaired host opens
+# the PIN screen, the fake writes srvcert, and the host shows as paired. Exits 1 on the first failed check.
+# It refuses to run outside dev-container.sh (item 64): on the host the windows would open on the real screen.
 set -euo pipefail
+
+# The environment check comes before the build, so a run outside the container fails at once (item 64). The marker is
+# exported by dev-container.sh; /.dockerenv alone does not do, as the ISO build is a container too, with no Xvfb.
+USE_DEV_CONTAINER="Use luna/scripts/dev-container.sh 'scripts/flow-check.sh'."
+if [ "${LUNA_DEV_CONTAINER:-}" != 1 ]; then
+  echo "flow-check: refusing to run outside the dev container (LUNA_DEV_CONTAINER is not set). $USE_DEV_CONTAINER" >&2
+  exit 1
+fi
+
+# True when the X server on $DISPLAY is Xvfb: the display's socket belongs to a process named Xvfb. A real Xorg would
+# put the windows on the host's screen. The display number is whatever dev-container.sh exported (:94 to :99, or any).
+x_is_xvfb() {
+  local num="${DISPLAY##*:}" sock inode pid fd
+  num="${num%%.*}"
+  sock="/tmp/.X11-unix/X$num"
+  { [ -n "$num" ] && [ -S "$sock" ]; } || return 1
+  inode="$(awk -v s="$sock" '$NF == s { print $(NF - 1) }' /proc/net/unix | head -n 1)"
+  [ -n "$inode" ] || return 1
+  for pid in $(pgrep -x Xvfb 2>/dev/null || true); do
+    for fd in /proc/"$pid"/fd/*; do
+      [ "$(readlink "$fd" 2>/dev/null)" = "socket:[$inode]" ] && return 0
+    done
+  done
+  return 1
+}
+if ! x_is_xvfb; then
+  echo "flow-check: refusing to run outside the dev container (no Xvfb on ${DISPLAY:-<DISPLAY unset>}). $USE_DEV_CONTAINER" >&2
+  exit 1
+fi
+
 HERE="$(cd "$(dirname "$0")" && pwd)"
 cd "$HERE/.."
 cargo build -q
@@ -29,6 +60,8 @@ sleep 5
 
 fail() { echo "FAIL: $1" >&2; cat "$TMP/luna.log" >&2; exit 1; }
 visible() { xdotool search --onlyvisible --name '^Arch Luna$' 2>/dev/null | head -n 1 || true; }
+hint() { xdotool search --onlyvisible --name '^Arch Luna stream hint$' 2>/dev/null | head -n 1 || true; }
+fake_window() { xdotool search --name '^Fake stream$' 2>/dev/null | head -n 1 || true; }
 
 WIN="$(visible)"
 [ -n "$WIN" ] || fail "Luna window is not visible on Home"
@@ -41,7 +74,18 @@ grep -q "^stream 127.0.0.1 Desktop$" "$TMP/calls.log" || fail "moonlight was not
 [ -z "$(visible)" ] || fail "window still visible during the stream"
 echo "ok: window hidden (minimized) during the stream"
 
+# Stream hint (item 53): the band is up over the stream, the stream keeps the focus and stays fullscreen.
+HINT="$(hint)"
+[ -n "$HINT" ] || fail "stream hint is not visible during the stream"
+FAKE="$(fake_window)"
+[ -n "$FAKE" ] || fail "the fake stream window is gone during the stream"
+[ "$(xdotool getactivewindow)" = "$FAKE" ] || fail "the stream hint took the focus from the stream"
+STATE="$(xprop -id "$FAKE" _NET_WM_STATE)"
+[[ "$STATE" == *_NET_WM_STATE_FULLSCREEN* ]] || fail "the stream left fullscreen while the hint was up"
+echo "ok: stream hint is up over the stream, which keeps the focus and stays fullscreen"
+
 sleep 6
+[ -z "$(hint)" ] || fail "stream hint is still up after the stream"
 WIN="$(visible)"
 [ -n "$WIN" ] || fail "window did not come back after the stream"
 [ "$(xdotool getactivewindow)" = "$WIN" ] || fail "window came back without focus"
@@ -68,7 +112,6 @@ echo "ok: pairing closed, Luna still running"
 kill "$PID" 2>/dev/null || true
 wait "$PID" 2>/dev/null || true
 top_window() { xprop -root _NET_CLIENT_LIST_STACKING | sed 's/.*# //' | tr -d ' ' | tr ',' '\n' | tail -n 1; }
-fake_window() { xdotool search --name '^Fake stream$' 2>/dev/null | head -n 1 || true; }
 hex() { printf '0x%x' "$1"; }
 
 # Starts Luna with fake-moonlight: the stream runs $1 seconds and the overlay opens $2 seconds into it. Sets LPID.
