@@ -7,7 +7,20 @@ Host-side helpers. They run on the PC that builds or flashes the image, never on
 | `flash.sh` | Writes the ISO to a USB stick and adds the LUNADATA partition for the vault. |
 | `flash-check.sh` | Tests `flash.sh` on a regular file (no root, no real disk). |
 | `prepare.sh` | Extracts the PXE files (kernel, initramfs, image) from the ISO. |
+| `ventoy.sh` | Copies the ISO to a Ventoy stick as `/arch-luna.iso` and sets `ventoy.json` to boot it at once, with no menu. |
 | `ipxe.sha256` | Pinned hashes of the iPXE binaries used by PXE. |
+
+## ventoy.sh
+
+```
+scripts/ventoy.sh <iso> <ventoy-mountpoint>    # e.g. scripts/ventoy.sh out/arch-luna-2026.11.26-x86_64.iso /media/you/Ventoy
+```
+
+Needs `jq`. It refuses a mount point that has no `ventoy/` folder and whose partition is not labelled `Ventoy`. Then it
+copies the ISO to `/arch-luna.iso` (through `arch-luna.iso.part`, renamed when complete) and merges `/ventoy/ventoy.json`:
+`control` gets `VTOY_DEFAULT_IMAGE=/arch-luna.iso`, `VTOY_MENU_TIMEOUT=0` and `VTOY_SECONDARY_BOOT_MENU=0`, replacing those
+three keys only. Other keys, plugins and control entries are kept; an invalid `ventoy.json` is refused and left as it is.
+No root beyond what the copy needs. The other ISOs on the stick are unreachable from the menu while these keys are set.
 
 ## flash.sh
 

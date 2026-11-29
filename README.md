@@ -36,13 +36,25 @@ the stream, and gets out of the way. It runs from a USB stick or over the networ
 
 Build the ISO first (see [Building](#building)). It lands in `out/` under the data folder
 (`$MOON_ISO_DATA/out`, default `/mnt/Data/Apps/moonlight-iso/out`). Then pick one of these two ways to
-put it on a stick. Both boot the same ISO and both keep the optional saved configuration.
+put it on a stick. Both boot the same ISO and both keep the optional saved configuration. Both go straight
+to Luna with no boot menu: choose the stick in the machine's boot menu and Luna starts.
 
 **1. Ventoy: the vault on the Ventoy data partition**
 
-Install [Ventoy](https://www.ventoy.net) on the stick and copy the ISO to it. Ventoy's data partition is
-then also where Luna keeps the encrypted configuration (`moonlight/conf.tar.enc`), and the stick can hold
-other ISOs too.
+Install [Ventoy](https://www.ventoy.net) on the stick, mount its data partition, then run:
+
+```
+scripts/ventoy.sh out/arch-luna-<date>-x86_64.iso /media/<you>/Ventoy
+```
+
+It copies the ISO to the stick as `/arch-luna.iso` and sets `/ventoy/ventoy.json` so Ventoy boots that file at once,
+with no Ventoy menu (`VTOY_DEFAULT_IMAGE`, `VTOY_MENU_TIMEOUT=0`, `VTOY_SECONDARY_BOOT_MENU=0`; other keys already in
+the file are kept). It refuses a folder that is not the Ventoy partition. Ventoy's data partition is then also where
+Luna keeps the encrypted configuration (`moonlight/conf.tar.enc`).
+
+With the menu gone, the other ISOs on the stick cannot be picked from Ventoy. To get the menu back, delete those three
+keys from the `control` list of `ventoy/ventoy.json`. A plain copy of the ISO, without the script, also works, but
+Ventoy then shows its own menu first.
 
 **2. `scripts/flash.sh`: the vault on a LUNADATA partition**
 

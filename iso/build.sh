@@ -281,11 +281,22 @@ fi
 BP
 # silent boot: the kernel and systemd messages stay off the screen (the session starts on tty1). Only the boot
 # entries that load the archiso kernel (grub, syslinux, systemd-boot) get the options; a line already having them is kept.
-# splash: Plymouth's logo (item 34); removing it in the boot menu gives the plain archiso messages back.
+# splash: Plymouth's logo (item 34); removing it from the boot entries gives the plain archiso messages back.
 for f in grub/*.cfg syslinux/*.cfg efiboot/loader/entries/*.conf; do
   [ -f "$f" ] || continue
   sed -i -E '/^[[:space:]]*(linux|linuxefi|APPEND|options)[[:space:]].*archisobasedir/{/loglevel=3/!s/$/ quiet splash loglevel=3/}' "$f"
 done
+# no boot menu (item 50): the stick boots Luna at once. UEFI (grub, also read by Ventoy's grub mode) gets timeout 0 and a
+# hidden menu; BIOS (syslinux) loses its menu UI and asks nothing (PROMPT 0; TIMEOUT 0 would wait forever with a menu).
+# The build fails if a file did not end up in that state, so a changed baseline cannot bring the menu back silently.
+for f in grub/grub.cfg grub/loopback.cfg; do
+  sed -i -E 's/^timeout=.*/timeout=0/; s/^timeout_style=.*/timeout_style=hidden/' "$f"
+  grep -qx 'timeout=0' "$f" && grep -qx 'timeout_style=hidden' "$f" || { echo "build: $f still shows the boot menu" >&2; exit 1; }
+done
+sed -i -E '/^[[:space:]]*(UI|MENU|TIMEOUT|PROMPT)[[:space:]]/d; s/^DEFAULT[[:space:]]+arch[[:space:]]*$/&\nPROMPT 0/' syslinux/syslinux.cfg
+grep -qx 'DEFAULT arch' syslinux/syslinux.cfg && grep -qx 'PROMPT 0' syslinux/syslinux.cfg \
+  && ! grep -qiE '^[[:space:]]*(UI|MENU|TIMEOUT)[[:space:]]' syslinux/syslinux.cfg \
+  || { echo "build: syslinux/syslinux.cfg still shows the boot menu" >&2; exit 1; }
 sed -i "s|^file_permissions=(|file_permissions=(\n  [\"/usr/local/bin/luna\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-session\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-display\"]=\"0:0:755\"\n  [\"/usr/local/bin/moon-usb\"]=\"0:0:755\"|" profiledef.sh
 [ "${FAST:-0}" = 1 ] && sed -i "s/^airootfs_image_tool_options=.*/airootfs_image_tool_options=('-zlz4')/" profiledef.sh
 sed -i 's|^iso_name=.*|iso_name="arch-luna"|; s|^iso_label=.*|iso_label="ARCHLUNA_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"|; s|^iso_application=.*|iso_application="Arch Luna - streaming gaming Linux (Moonlight live)"|' profiledef.sh
