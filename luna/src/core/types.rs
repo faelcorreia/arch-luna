@@ -354,6 +354,8 @@ pub struct Prefs {
     pub audio_sink: String,
     pub display_mode: String,
     pub display_output: String,
+    /// Mbps, 0 Auto (Settings > Bitrate).
+    pub bitrate: u32,
 }
 
 #[cfg(test)]

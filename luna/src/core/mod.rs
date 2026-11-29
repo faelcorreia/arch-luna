@@ -63,6 +63,8 @@ pub struct Core {
     pads: usize,
     /// Setting "Reconnect known controllers" (Settings row 5, on by default; `bluetooth/autopair.rs`).
     auto_pad: bool,
+    /// Settings > Bitrate in Mbps (0 Auto; `settings.rs`, `adapters/moonlight/bitrate.rs`).
+    bitrate: u32,
     /// The time since Luna started, set by the bridge (the clock of the vault's autosave).
     clock: std::time::Duration,
     hosts: Vec<Host>,
@@ -112,6 +114,7 @@ impl Core {
             overlay_focus: 0,
             pads: 0,
             auto_pad: true,
+            bitrate: 0,
             clock: std::time::Duration::ZERO,
             hosts: Vec::new(),
             selected: None,

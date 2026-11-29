@@ -155,9 +155,10 @@ Lower frame rates use less (30 fps is half of 60 fps):
 | 1440p (2560×1440) | 20 Mbps | 40 Mbps |
 | 4K (3840×2160) | 40 Mbps | 80 Mbps |
 
-The image ships **150 Mbps at 4K 60 fps with HEVC** (`bitrate=150000` in `iso/build.sh`), almost twice
-Moonlight's own 4K60 default. On Wi-Fi that can be more than the link carries reliably. Luna has no bitrate setting yet;
-changing it means changing the build.
+The image sets no bitrate, so Moonlight uses the default above. **Settings > Bitrate** in Luna chooses **Auto**
+(the default above, the start value), **20, 40, 80 or 150 Mbps**. Auto removes the key from `Moonlight.conf`; the other
+values write `bitrate=<kbps>` there. The choice is saved with the other settings and applies to the next stream.
+On Wi-Fi a lower value can be steadier than the default.
 
 ### Memory (RAM)
 
@@ -322,7 +323,7 @@ Some things work in the test setup but are only confirmed on real hardware:
 - **Hardware decoding:** whether a given GPU decodes HEVC is shown by `vainfo` on the real machine. Without it, Moonlight uses
   the software decoder.
 - **NVIDIA:** `nvidia-open` only supports Turing cards (GTX 16 and RTX) and newer.
-- **Bitrate:** the shipped 150 Mbps at 4K 60 fps is above what most Wi-Fi links carry. Luna does not choose a bitrate from the link yet.
+- **Bitrate:** Auto (Moonlight's default) is the start value. Luna does not pick a bitrate from the link; you choose it in Settings > Bitrate.
 - **RAM:** not measured per resolution (see [Memory](#memory-ram)).
 
 ## Security

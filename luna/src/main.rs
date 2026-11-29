@@ -35,6 +35,7 @@ fn main() {
     let prefs = prefs_file.as_deref().map(config::load_prefs).unwrap_or_default();
     let mut core = Core::new(&prefs.lang, prefs.text_scale);
     core.set_auto_pad(prefs.auto_pad);
+    core.set_bitrate(prefs.bitrate);
     core.set_stream_hint(std::time::Duration::from_millis(sys.stream_hint_ms));
     core.set_output_prefs(&prefs.audio_sink, &prefs.display_mode, &prefs.display_output);
     // Screenshot knob (scripts/shot.sh, SHOT_TOASTS=1): three toasts at start, for the capture.
@@ -83,9 +84,9 @@ fn main() {
 
     // Owner of prefs: writing goes through config.rs. Moonlight (hosts, pairing, apps, stream) goes to its owner thread.
     let sink = move |req: Request| match req {
-        Request::SavePrefs { lang, text_scale, auto_pad, audio_sink, display_mode, display_output } => {
+        Request::SavePrefs { lang, text_scale, auto_pad, audio_sink, display_mode, display_output, bitrate } => {
             if let Some(path) = &prefs_file {
-                let prefs = config::Prefs { lang, text_scale, auto_pad, audio_sink, display_mode, display_output };
+                let prefs = config::Prefs { lang, text_scale, auto_pad, audio_sink, display_mode, display_output, bitrate };
                 if let Err(e) = config::save_prefs(path, &prefs) {
                     eprintln!("luna: prefs: {e}");
                 }
@@ -101,6 +102,7 @@ fn main() {
                     audio_sink: p.audio_sink,
                     display_mode: p.display_mode,
                     display_output: p.display_output,
+                    bitrate: p.bitrate,
                 };
                 let _ = prefs_tx.send(Event::Prefs(prefs));
             }
@@ -159,7 +161,8 @@ fn main() {
         | Request::CancelPair
         | Request::Stream { .. }
         | Request::EndStream
-        | Request::QuitGame { .. } => {
+        | Request::QuitGame { .. }
+        | Request::SetBitrate(_) => {
             let _ = moonlight_tx.send(req);
         }
     };
@@ -167,6 +170,8 @@ fn main() {
     let input_link = input::spawn(sys.overlay_hold_ms);
     // Test hook (ARCH.md, `LUNA_DEBUG_OVERLAY=<seconds>`): the overlay opens that long after a stream starts.
     let debug_overlay = std::env::var("LUNA_DEBUG_OVERLAY").ok().and_then(|s| s.parse::<u64>().ok()).map(std::time::Duration::from_secs);
+    // The bitrate key follows the preferences at start (Auto removes it); a restore sends it again (`apply_prefs`).
+    sink(Request::SetBitrate(prefs.bitrate));
     // The first refresh of the vault decides the first screen (password, language or the Home).
     for req in core.vault_start() {
         sink(req);

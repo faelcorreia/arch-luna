@@ -144,7 +144,8 @@ fn settings_row_five_turns_the_setting_off_and_the_search_stops() {
                 audio_sink: String::new(),
                 display_mode: "auto".into(),
                 display_output: String::new(),
-            },
+                bitrate: 0,
+           },
             Request::BtAutoScan(false)
         ]
     );

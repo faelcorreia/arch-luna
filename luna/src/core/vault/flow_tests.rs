@@ -82,6 +82,7 @@ fn the_prefs_read_after_a_restore_are_applied() {
         audio_sink: String::new(),
         display_mode: "auto".into(),
         display_output: String::new(),
+        bitrate: 0,
     }));
     assert_eq!((c.lang(), c.text_scale(), c.auto_pad()), ("pt_BR", 125, false));
 }

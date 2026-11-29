@@ -4,6 +4,7 @@
 //! order, so only one `moonlight` process runs at a time (the queue; a stream holds it until it exits). Replies
 //! are `Event`s; the core applies them. Pure parsing is in `moonlight/parse.rs`.
 
+mod bitrate;
 mod pair_wait;
 pub(crate) mod parse;
 mod stream_wait;
@@ -90,6 +91,13 @@ fn run(settings: Settings, jobs: Receiver<Request>, out: Sender<Event>) {
             // Asked without a stream running (the overlay asks only while one runs): the quit alone.
             Ok(Request::QuitGame { address }) => {
                 quit_game(&settings.bin, &address);
+                true
+            }
+            // Settings > Bitrate (item 22): the key of `Moonlight.conf`, written between streams (the queue).
+            Ok(Request::SetBitrate(mbps)) => {
+                if let Err(e) = bitrate::apply(settings.conf.as_deref(), mbps) {
+                    eprintln!("luna: bitrate: {e}");
+                }
                 true
             }
             // Other requests belong to other owners.

@@ -15,6 +15,8 @@ export component Settings inherits Rectangle {
     // Bluetooth: 0 no adapter, 1 not connected, 2 connected (Core::BtState).
     in property <int> bt-state: 1;
     in property <bool> auto-pad: true;
+    // Bitrate in Mbps (0 Auto), Settings row 10 (item 22).
+    in property <int> bitrate: 0;
     in property <string> system-version;
     // Save settings (row 9): the vault's state (0 none, 1 locked, 2 open, 3 no boot device, 4 no partition).
     in property <int> vault-code: 0;
@@ -87,6 +89,11 @@ export component Settings inherits Rectangle {
             : vault-code == 3 ? @tr("Not on a USB stick") : @tr("No partition on this stick");
         enabled: vault-code < 3;
         focused: focus-index == 9;
+    }
+    ListRow {
+        label: @tr("Bitrate");
+        value: bitrate == 0 ? @tr("Auto") : "\{bitrate} Mbps";
+        focused: focus-index == 10;
     }
     }
     }

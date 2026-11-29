@@ -18,6 +18,7 @@ pub fn draw(w: &MainWindow, core: &Core) {
     w.set_lang(lang_code(core).into());
     w.set_scale_pct(core.text_scale() as i32);
     w.set_auto_pad(core.auto_pad());
+    w.set_bitrate(core.bitrate() as i32);
     w.global::<Theme>().set_scale(core.text_scale() as f32 / 100.0);
     let audio = core.audio().snapshot().default_sink().map_or(String::new(), |s| s.description.clone());
     w.set_audio_value(audio.into());

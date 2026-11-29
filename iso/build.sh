@@ -265,14 +265,14 @@ printf '%s\n' "" "Luna did not stay up: it exited 5 times in a row, each time wi
 exit 1
 EOF
 mkdir -p $A/root/.config/openbox
-# Moonlight: defaults (keys from moonlight-qt/app/settings/streamingpreferences.cpp). videocfg 2=HEVC, language 19=pt-BR
+# Moonlight: defaults (keys from moonlight-qt/app/settings/streamingpreferences.cpp). videocfg 2=HEVC, language 19=pt-BR.
+# No bitrate key: Moonlight computes it from the resolution and fps; Luna writes the Settings > Bitrate value (item 22).
 mkdir -p "$A/root/.config/Moonlight Game Streaming Project"
 cat > "$A/root/.config/Moonlight Game Streaming Project/Moonlight.conf" <<'EOF'
 [General]
 width=3840
 height=2160
 fps=60
-bitrate=150000
 videocfg=2
 framepacing=true
 vsync=true

@@ -44,7 +44,7 @@ impl Core {
     pub(in crate::core) fn item_count(&self) -> usize {
         match self.tab {
             Tab::Home => self.home_row() + self.apps.len(),
-            Tab::Settings => 10,
+            Tab::Settings => 11,
             Tab::Power => 1,
         }
     }

@@ -29,6 +29,9 @@ msgstr "Idioma"
 msgid "Text size"
 msgstr "Tamanho do texto"
 
+msgid "Bitrate"
+msgstr "Bitrate"
+
 msgid "Shut down the computer"
 msgstr "Desligar o computador"
 

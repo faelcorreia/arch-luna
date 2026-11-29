@@ -41,7 +41,7 @@ export component MainWindow inherits Window {
     in property <bool> stream-failed: false;
     // Known controllers (item 14, item 61): the "No controller" banner and Settings row 5 (on or off).
     in property <bool> auto-pad-banner: false;
-    in property <bool> auto-pad: true;
+    in property <bool> auto-pad: true; in property <int> bitrate: 0;
     // Toasts (item 30, Core::toasts): at most three, top right, drawn over the screen and never taking input.
     in property <[ToastItem]> toasts;
     // 0 no pairing screen, 1 waiting for the PIN on the PC, 2 paired, 3 failed (Core::PairState).
@@ -212,7 +212,7 @@ export component MainWindow inherits Window {
                 wifi-ssid: root.wifi-ssid;
                 net-summary: root.net-summary;
                 bt-state: root.bt-state;
-                auto-pad: root.auto-pad;
+                auto-pad: root.auto-pad; bitrate: root.bitrate;
                 audio-value: root.audio-value;
                 display-code: root.display-code;
                 display-name: root.display-name;

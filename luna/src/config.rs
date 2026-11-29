@@ -12,6 +12,8 @@ pub const LANGS: [&str; 2] = ["pt_BR", "en"];
 pub const SCALES: [u32; 3] = [100, 125, 150];
 /// Screen modes the preference may hold (`core::DisplayMode::from_pref` reads them).
 pub const DISPLAY_MODES: [&str; 4] = ["auto", "mirror", "extend", "only"];
+/// Settings > Bitrate in Mbps: Auto (0, Moonlight computes it), then the four values the Settings row offers.
+pub const BITRATES: [u32; 5] = [0, 20, 40, 80, 150];
 /// Language not set (no prefs yet): the UI shows English. Same value as `core::LANG_UNSET`.
 pub const LANG_UNSET: &str = "";
 
@@ -75,6 +77,8 @@ pub struct Prefs {
     /// Screen mode: auto, mirror, extend or only (with `display_output`). Auto when the file does not say.
     pub display_mode: String,
     pub display_output: String,
+    /// Settings > Bitrate in Mbps: 0 Auto (the key is removed from `Moonlight.conf`), else 20, 40, 80 or 150.
+    pub bitrate: u32,
 }
 
 impl Default for Prefs {
@@ -86,6 +90,7 @@ impl Default for Prefs {
             audio_sink: String::new(),
             display_mode: "auto".into(),
             display_output: String::new(),
+            bitrate: BITRATES[0],
         }
     }
 }
@@ -153,6 +158,7 @@ pub fn load_prefs(path: &Path) -> Prefs {
         audio_sink: parsed.audio_sink,
         display_mode: if DISPLAY_MODES.contains(&parsed.display_mode.as_str()) { parsed.display_mode } else { "auto".into() },
         display_output: parsed.display_output,
+        bitrate: if BITRATES.contains(&parsed.bitrate) { parsed.bitrate } else { BITRATES[0] },
     }
 }
 
@@ -290,6 +296,17 @@ mod tests {
     }
 
     #[test]
+    fn a_bitrate_outside_the_list_is_auto() {
+        let d = tmp_dir("prefs-bitrate");
+        let p = d.join("prefs.toml");
+        fs::write(&p, "bitrate = 60\n").unwrap();
+        assert_eq!(load_prefs(&p).bitrate, 0);
+        fs::write(&p, "bitrate = 40\n").unwrap();
+        assert_eq!(load_prefs(&p).bitrate, 40);
+        assert_eq!(load_prefs(&p).text_scale, 100, "the other keys keep their defaults");
+    }
+
+    #[test]
     fn prefs_save_atomically_and_round_trip() {
         let d = tmp_dir("prefs-roundtrip");
         let p = d.join("luna").join("prefs.toml");
@@ -300,6 +317,7 @@ mod tests {
             audio_sink: "alsa_output.hdmi".into(),
             display_mode: "only".into(),
             display_output: "HDMI-1".into(),
+            bitrate: 80,
         };
         save_prefs(&p, &prefs).unwrap();
         assert_eq!(load_prefs(&p), prefs);

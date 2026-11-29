@@ -9,7 +9,10 @@ use std::net::Ipv4Addr;
 pub enum Request {
     /// Preferences changed: `config.rs` writes them (atomic write). `audio_sink` is the chosen output ("" none);
     /// `display_mode` is auto, mirror, extend or only, with `display_output` for only.
-    SavePrefs { lang: String, text_scale: u32, auto_pad: bool, audio_sink: String, display_mode: String, display_output: String },
+    /// `bitrate` is the Settings > Bitrate value in Mbps (0 Auto, else 20, 40, 80 or 150).
+    SavePrefs { lang: String, text_scale: u32, auto_pad: bool, audio_sink: String, display_mode: String, display_output: String, bitrate: u32 },
+    /// The stream bitrate in Mbps (0 Auto) for `Moonlight.conf` (`adapters/moonlight/bitrate.rs`). No answer.
+    SetBitrate(u32),
     /// Power-off intent. No effect until the owner `adapters/power.rs` exists.
     PowerOff,
     /// Re-read the hosts (conf, mDNS, online check). Answer: `Event::Hosts`.
