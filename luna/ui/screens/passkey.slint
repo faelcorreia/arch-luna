@@ -11,21 +11,21 @@ export component Passkey inherits Rectangle {
     background: @linear-gradient(180deg, Theme.background-top 0%, Theme.background-base 100%);
 
     VerticalLayout {
-        padding: 48px * Theme.scale;
-        spacing: 24px * Theme.scale;
+        padding: Theme.space-12 * Theme.scale;
+        spacing: Theme.space-6 * Theme.scale;
         alignment: center;
 
         Text {
             text: @tr("Pair with this device");
             color: Theme.shadow;
-            font-size: 24px * Theme.scale;
+            font-size: Theme.text-lg * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }
         Text {
             text: name;
             color: Theme.moon;
-            font-size: 40px * Theme.scale;
+            font-size: Theme.text-3xl * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
             overflow: elide;
@@ -33,7 +33,7 @@ export component Passkey inherits Rectangle {
         Text {
             text: kind == 1 ? (code == "" ? @tr("Confirm the pairing on the device.") : @tr("Confirm this code on the device:")) : kind == 2 ? @tr("Type this code on the device, then press Enter:") : @tr("Type this code on the device:");
             color: Theme.moon;
-            font-size: 32px * Theme.scale;
+            font-size: Theme.text-2xl * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
             wrap: word-wrap;
@@ -41,14 +41,14 @@ export component Passkey inherits Rectangle {
         if code != "": Text {
             text: code;
             color: Theme.glow;
-            font-size: 96px * Theme.scale;
+            font-size: Theme.text-hero * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }
         Text {
             text: kind == 1 ? @tr("A: yes · B: no") : kind == 2 ? @tr("A: done · B: cancel") : @tr("B: cancel");
             color: Theme.shadow;
-            font-size: 22px * Theme.scale;
+            font-size: Theme.text-md * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }

@@ -20,57 +20,65 @@ export component Keyboard inherits Rectangle {
     in property <[KeyItem]> keys;
 
     background: @linear-gradient(180deg, Theme.background-top 0%, Theme.background-base 100%);
-    property <length> unit: (root.width - 64px * Theme.scale) / 20;
-    property <length> row-h: 60px * Theme.scale;
+    property <length> unit: (root.width - 2 * Theme.space-8 * Theme.scale) / 20;
+    property <length> row-h: Theme.key-row-height * Theme.scale;
 
     VerticalLayout {
-        padding: 32px * Theme.scale;
-        spacing: 16px * Theme.scale;
+        padding: Theme.space-8 * Theme.scale;
+        spacing: Theme.space-4 * Theme.scale;
 
-        Text {
-            text: purpose == 0 ? @tr("Add host") : purpose == 1 ? @tr("Wi-Fi network name") : purpose == 2 ? @tr("Wi-Fi password")
-                : purpose == 3 ? @tr("IP address") : purpose == 4 ? @tr("Prefix (bits)") : purpose == 5 ? @tr("Gateway")
-                : purpose == 6 ? @tr("DNS 1") : purpose == 7 ? @tr("DNS 2") : purpose == 8 ? @tr("Enter the password to open your saved settings")
-                : purpose == 9 ? @tr("New password") : purpose == 10 ? @tr("Repeat the password") : @tr("Password to save with");
-            color: Theme.moon;
-            font-size: 32px * Theme.scale;
-            font-family: Theme.font;
-            horizontal-alignment: center;
+        // The title, the field and the keys are one block: the two spacers split the spare height, so the block
+        // stays centred in the screen instead of leaving all of the empty space under the keys.
+        Rectangle { vertical-stretch: 1; }
+
+        // Title and subtitle are one block, so the field follows them closely.
+        VerticalLayout {
             vertical-stretch: 0;
+            spacing: Theme.space-1 * Theme.scale;
+            Text {
+                text: purpose == 0 ? @tr("Add host") : purpose == 1 ? @tr("Wi-Fi network name") : purpose == 2 ? @tr("Wi-Fi password")
+                    : purpose == 3 ? @tr("IP address") : purpose == 4 ? @tr("Prefix (bits)") : purpose == 5 ? @tr("Gateway")
+                    : purpose == 6 ? @tr("DNS 1") : purpose == 7 ? @tr("DNS 2") : purpose == 8 ? @tr("Enter the password to open your saved settings")
+                    : purpose == 9 ? @tr("New password") : purpose == 10 ? @tr("Repeat the password") : @tr("Password to save with");
+                color: Theme.moon;
+                font-size: Theme.text-2xl * Theme.scale;
+                font-family: Theme.font;
+                horizontal-alignment: center;
+            }
+            Text {
+                text: purpose == 1 ? @tr("Name of the hidden network, 1 to 32 characters")
+                    : purpose == 2 ? @tr("Password for {}", target)
+                    : purpose == 4 ? @tr("A number from 8 to 30, like 24")
+                    : purpose == 8 ? @tr("They are on this USB stick, encrypted with that password.")
+                    : purpose == 9 ? @tr("Without it the saved settings cannot be opened")
+                    : purpose == 10 ? @tr("Type the same password again")
+                    : purpose == 11 ? @tr("Type the password the file was saved with")
+                    : purpose >= 3 ? @tr("IPv4 address, like 192.168.0.20")
+                    : mode == 1 ? @tr("Password") : @tr("IP address or host name");
+                color: Theme.shadow;
+                font-size: Theme.text-md * Theme.scale;
+                font-family: Theme.font;
+                horizontal-alignment: center;
+            }
         }
-        Text {
-            text: purpose == 1 ? @tr("Name of the hidden network, 1 to 32 characters")
-                : purpose == 2 ? @tr("Password for {}", target)
-                : purpose == 4 ? @tr("A number from 8 to 30, like 24")
-                : purpose == 8 ? @tr("They are on this USB stick, encrypted with that password.")
-                : purpose == 9 ? @tr("Without it the saved settings cannot be opened")
-                : purpose == 10 ? @tr("Type the same password again")
-                : purpose == 11 ? @tr("Type the password the file was saved with")
-                : purpose >= 3 ? @tr("IPv4 address, like 192.168.0.20")
-                : mode == 1 ? @tr("Password") : @tr("IP address or host name");
-            color: Theme.shadow;
-            font-size: 22px * Theme.scale;
-            font-family: Theme.font;
-            horizontal-alignment: center;
-            vertical-stretch: 0;
-        }
+
         // The field: the text before the caret, a caret, the text after it. Spaces are drawn as no-break spaces: a
         // plain space at the end of a text is not counted in its width, so the caret would sit before it.
         Rectangle {
-            height: 68px * Theme.scale;
+            height: Theme.field-height * Theme.scale;
             vertical-stretch: 0;
-            border-radius: 12px;
+            border-radius: Theme.radius-md * Theme.scale;
             background: Theme.steel;
-            border-width: 3px;
+            border-width: Theme.border * Theme.scale;
             border-color: invalid ? Theme.alert : Theme.glow;
             // Both texts take the full height and centre their glyphs in it, so the caret, centred too, lines up with them.
             before-text := Text {
-                x: 16px * Theme.scale;
-                width: parent.width - 16px * Theme.scale;
+                x: Theme.space-4 * Theme.scale;
+                width: parent.width - 2 * Theme.space-4 * Theme.scale;
                 height: parent.height;
                 text: before.replace-all(" ", "\u{a0}");
                 color: Theme.moon;
-                font-size: 34px * Theme.scale;
+                font-size: Theme.text-2xl * Theme.scale;
                 font-family: Theme.font;
                 vertical-alignment: center;
                 wrap: no-wrap;
@@ -78,17 +86,17 @@ export component Keyboard inherits Rectangle {
             Rectangle {
                 x: before-text.x + before-text.preferred-width;
                 y: (parent.height - self.height) / 2;
-                width: 3px;
-                height: 42px * Theme.scale;
+                width: Theme.border * Theme.scale;
+                height: Theme.caret-height * Theme.scale;
                 background: Theme.glow;
             }
             Text {
-                x: before-text.x + before-text.preferred-width + 3px;
-                width: parent.width - self.x;
+                x: before-text.x + before-text.preferred-width + Theme.border * Theme.scale;
+                width: parent.width - self.x - Theme.space-4 * Theme.scale;
                 height: parent.height;
                 text: after.replace-all(" ", "\u{a0}");
                 color: Theme.moon;
-                font-size: 34px * Theme.scale;
+                font-size: Theme.text-2xl * Theme.scale;
                 font-family: Theme.font;
                 vertical-alignment: center;
                 wrap: no-wrap;
@@ -98,10 +106,11 @@ export component Keyboard inherits Rectangle {
             text: purpose == 0 ? @tr("Not a valid IPv4, IPv6 or host name.")
                 : purpose == 1 ? @tr("Use 1 to 32 characters.")
                 : purpose == 4 ? @tr("Use a number from 8 to 30.")
+                : purpose >= 8 ? @tr("Enter the password.")
                 : purpose >= 3 ? @tr("Not a valid IPv4 address.")
                 : @tr("Use 8 to 63 characters, or nothing for an open network.");
             color: Theme.alert;
-            font-size: 22px * Theme.scale;
+            font-size: Theme.text-md * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }
@@ -113,11 +122,11 @@ export component Keyboard inherits Rectangle {
             for key[i] in keys: Rectangle {
                 x: key.col * root.unit;
                 y: key.row * root.row-h;
-                width: key.span * root.unit - 8px * Theme.scale;
-                height: root.row-h - 8px * Theme.scale;
-                border-radius: 10px;
+                width: key.span * root.unit - Theme.space-2 * Theme.scale;
+                height: root.row-h - Theme.space-2 * Theme.scale;
+                border-radius: Theme.radius-sm * Theme.scale;
                 background: key.kind == 8 ? Theme.blue : Theme.steel;
-                border-width: 3px;
+                border-width: Theme.border * Theme.scale;
                 border-color: focus-key == i ? Theme.glow : Theme.steel;
                 Text {
                     text: key.kind == 0 ? key.label
@@ -130,7 +139,7 @@ export component Keyboard inherits Rectangle {
                         : key.kind == 7 ? @tr("Cancel")
                         : @tr("OK");
                     color: Theme.moon;
-                    font-size: key.kind == 0 ? 32px * Theme.scale : 22px * Theme.scale;
+                    font-size: key.kind == 0 ? Theme.text-2xl * Theme.scale : Theme.text-md * Theme.scale;
                     font-family: Theme.font;
                     horizontal-alignment: center;
                     vertical-alignment: center;
@@ -143,7 +152,7 @@ export component Keyboard inherits Rectangle {
         Text {
             text: @tr("D-pad: move · A: type · B: delete · X: space · Y: caps · LB/RB: cursor · Start: OK");
             color: Theme.shadow;
-            font-size: 18px * Theme.scale;
+            font-size: Theme.text-xs * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
             wrap: word-wrap;

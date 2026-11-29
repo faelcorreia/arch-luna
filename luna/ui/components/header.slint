@@ -1,7 +1,7 @@
 import { Theme } from "../theme.slint";
 
 // Top strip: the emblem, the network icon and the tabs, all centred on one vertical axis. The strip has the height of
-// a tab (56 px at scale 1); each item fills it, so the centre is the same for all of them.
+// a tab (Theme.header-height); each item fills it, so the centre is the same for all of them.
 // Tab order = Core::Tab (0 Home, 1 Settings, 2 Power off).
 // `focus-index` is the item of the screen, or -1 when the focus is on the tab bar (the glow on the current tab).
 export component Header inherits Rectangle {
@@ -11,9 +11,9 @@ export component Header inherits Rectangle {
     in property <bool> net-online: false;
     // The emblem, resized by the bridge to the physical size of its box (see ui_bridge/emblem.rs).
     in property <image> emblem;
-    height: 56px * Theme.scale;
+    height: Theme.header-height * Theme.scale;
     HorizontalLayout {
-        spacing: 24px * Theme.scale;
+        spacing: Theme.space-6 * Theme.scale;
         // The emblem is smaller than the strip (44 px of 56 at scale 1) and centred on the same axis as the tabs.
         // The bridge (ui_bridge/emblem.rs) gives the image already resized to its physical size, so Slint draws it 1:1.
         VerticalLayout {
@@ -29,27 +29,27 @@ export component Header inherits Rectangle {
         Rectangle { horizontal-stretch: 1; }
         VerticalLayout {
             alignment: center;
-            width: 40px * Theme.scale;
+            width: Theme.icon-size * Theme.scale;
             Image {
                 source: net-online ? @image-url("../icons/wifi.svg") : @image-url("../icons/wifi-off.svg");
                 colorize: net-online ? Theme.moon : Theme.alert;
-                width: 40px * Theme.scale;
-                height: 40px * Theme.scale;
+                width: Theme.icon-size * Theme.scale;
+                height: Theme.icon-size * Theme.scale;
                 image-fit: contain;
                 accessible-label: net-online ? @tr("Network connected") : @tr("No network");
             }
         }
         for label[i] in [@tr("Home"), @tr("Settings"), @tr("Power off")]: Rectangle {
-            width: 180px * Theme.scale;
-            height: 56px * Theme.scale;
-            border-radius: 12px;
-            border-width: 3px;
+            width: Theme.tab-width * Theme.scale;
+            height: Theme.header-height * Theme.scale;
+            border-radius: Theme.radius-md * Theme.scale;
+            border-width: Theme.border * Theme.scale;
             border-color: (focus-index == -1 && i == tab-index) ? Theme.glow : Theme.navy;
             background: i == tab-index ? Theme.steel : Theme.navy;
             Text {
                 text: label;
                 color: i == tab-index ? Theme.moon : Theme.shadow;
-                font-size: 22px * Theme.scale;
+                font-size: Theme.text-md * Theme.scale;
                 font-family: Theme.font;
                 horizontal-alignment: center;
                 vertical-alignment: center;

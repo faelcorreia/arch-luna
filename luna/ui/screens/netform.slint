@@ -1,32 +1,41 @@
 import { Theme } from "../theme.slint";
 
-// One field of the form: label on the left, the value (or "not set") on the right.
+// One field of the form: label on the left, the value (or "not set") on the right. An action row (Apply) is a
+// button: its label is centred in the row.
 component FieldRow inherits Rectangle {
     in property <string> label;
     in property <string> value;
     in property <bool> focused;
     // An action row (Apply) has no value.
     in property <bool> action: false;
-    height: 64px * Theme.scale;
-    border-radius: 14px;
+    height: Theme.space-16 * Theme.scale;
+    border-radius: Theme.radius-lg * Theme.scale;
     background: Theme.steel;
-    border-width: 3px;
+    border-width: Theme.border * Theme.scale;
     border-color: focused ? Theme.glow : Theme.steel;
-    HorizontalLayout {
-        padding-left: 24px * Theme.scale;
-        padding-right: 24px * Theme.scale;
+    if action: Text {
+        text: label;
+        color: Theme.moon;
+        font-size: Theme.text-lg * Theme.scale;
+        font-family: Theme.font;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    if !action: HorizontalLayout {
+        padding-left: Theme.space-6 * Theme.scale;
+        padding-right: Theme.space-6 * Theme.scale;
         Text {
             text: label;
             color: Theme.moon;
-            font-size: 24px * Theme.scale;
+            font-size: Theme.text-lg * Theme.scale;
             font-family: Theme.font;
             vertical-alignment: center;
         }
         Rectangle { horizontal-stretch: 1; }
-        if !action: Text {
+        Text {
             text: value == "" ? @tr("not set") : value;
             color: Theme.shadow;
-            font-size: 24px * Theme.scale;
+            font-size: Theme.text-lg * Theme.scale;
             font-family: Theme.font;
             vertical-alignment: center;
             overflow: elide;
@@ -36,7 +45,7 @@ component FieldRow inherits Rectangle {
 
 component ErrorText inherits Text {
     color: Theme.alert;
-    font-size: 22px * Theme.scale;
+    font-size: Theme.text-md * Theme.scale;
     font-family: Theme.font;
     horizontal-alignment: center;
     wrap: word-wrap;
@@ -55,13 +64,13 @@ export component NetForm inherits Rectangle {
     background: @linear-gradient(180deg, Theme.background-top 0%, Theme.background-base 100%);
 
     VerticalLayout {
-        padding: 36px * Theme.scale;
-        spacing: 10px * Theme.scale;
+        padding: Theme.space-8 * Theme.scale;
+        spacing: Theme.space-3 * Theme.scale;
 
         Text {
             text: kind == 0 ? @tr("Manual IP") : @tr("Manual DNS");
             color: Theme.moon;
-            font-size: 40px * Theme.scale;
+            font-size: Theme.text-3xl * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }
@@ -69,7 +78,7 @@ export component NetForm inherits Rectangle {
             text: kind == 0 ? @tr("The address is fixed. Enter it, the prefix (8 to 30) and the gateway.")
                 : @tr("The address stays on DHCP. Enter up to two DNS servers.");
             color: Theme.shadow;
-            font-size: 22px * Theme.scale;
+            font-size: Theme.text-md * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
             wrap: word-wrap;

@@ -1,22 +1,23 @@
 import { Theme } from "../theme.slint";
 
-// App tile of the grid. Focus is the glow, as in the host cards.
+// App tile of the grid. Focus is the glow, as in the host cards; the name is centred in the tile.
 export component AppTile inherits Rectangle {
     in property <string> name;
     in property <bool> focused;
-    width: 180px * Theme.scale;
-    height: 120px * Theme.scale;
-    border-radius: 14px;
+    width: Theme.app-tile-width * Theme.scale;
+    height: Theme.card-height * Theme.scale;
+    border-radius: Theme.radius-lg * Theme.scale;
     background: Theme.steel;
-    border-width: 3px;
+    border-width: Theme.border * Theme.scale;
     border-color: focused ? Theme.glow : Theme.steel;
     // The layout gives the text its width, so long names wrap inside the tile.
     VerticalLayout {
-        padding: 10px * Theme.scale;
+        padding: Theme.space-3 * Theme.scale;
+        alignment: center;
         Text {
             text: name;
             color: Theme.moon;
-            font-size: 20px * Theme.scale;
+            font-size: Theme.text-sm * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
             vertical-alignment: center;

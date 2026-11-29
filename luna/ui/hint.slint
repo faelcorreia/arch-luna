@@ -16,16 +16,20 @@ export component HintWindow inherits Window {
         height: parent.height;
         background: Theme.navy;
         border-color: Theme.glow;
-        border-width: 2px;
+        border-width: Theme.border-thin * Theme.scale;
 
-        Text {
-            text: @tr("Quit: Ctrl+Alt+Shift+Q · Select+Start+LB+RB — Menu: hold Select+Start");
-            color: Theme.moon;
-            font-size: 26px * Theme.scale;
-            font-family: Theme.font;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-            overflow: TextOverflow.elide;
+        HorizontalLayout {
+            padding-left: Theme.space-6 * Theme.scale;
+            padding-right: Theme.space-6 * Theme.scale;
+            Text {
+                text: @tr("Quit: Ctrl+Alt+Shift+Q · Select+Start+LB+RB — Menu: hold Select+Start");
+                color: Theme.moon;
+                font-size: Theme.text-xl * Theme.scale;
+                font-family: Theme.font;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                overflow: TextOverflow.elide;
+            }
         }
     }
 }

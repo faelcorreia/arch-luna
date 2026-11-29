@@ -28,13 +28,13 @@ export component Netconf inherits Rectangle {
     background: @linear-gradient(180deg, Theme.background-top 0%, Theme.background-base 100%);
 
     VerticalLayout {
-        padding: 40px * Theme.scale;
-        spacing: 14px * Theme.scale;
+        padding: Theme.space-10 * Theme.scale;
+        spacing: Theme.space-3 * Theme.scale;
 
         Text {
             text: view == 4 ? @tr("Test connection") : view == 1 ? @tr("Configure IP") : @tr("Network");
             color: Theme.moon;
-            font-size: 40px * Theme.scale;
+            font-size: Theme.text-3xl * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }
@@ -43,16 +43,16 @@ export component Netconf inherits Rectangle {
         if view == 0 && !link: Text {
             text: @tr("No connection in use.");
             color: Theme.alert;
-            font-size: 26px * Theme.scale;
+            font-size: Theme.text-xl * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }
         if view == 0 && link: Rectangle {
             background: Theme.steel;
-            border-radius: 14px;
+            border-radius: Theme.radius-lg * Theme.scale;
             VerticalLayout {
-                padding: 22px * Theme.scale;
-                spacing: 2px * Theme.scale;
+                padding: Theme.space-6 * Theme.scale;
+                spacing: Theme.space-1 * Theme.scale;
                 InfoLine { label: @tr("Type"); value: wifi ? @tr("Wi-Fi") : @tr("Wired"); }
                 InfoLine { label: wifi ? @tr("Wi-Fi network") : @tr("Connection"); value: link-name; }
                 if wifi && signal >= 0: InfoLine { label: @tr("Signal"); value: "\{signal} %"; }
@@ -75,20 +75,20 @@ export component Netconf inherits Rectangle {
         if view == 0 && apply == 2: Text {
             text: @tr("IP settings applied.");
             color: Theme.glow;
-            font-size: 24px * Theme.scale;
+            font-size: Theme.text-lg * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }
         if view == 0 && apply == 3: Text {
             text: @tr("Could not apply. The connection did not come back with these settings.");
             color: Theme.alert;
-            font-size: 24px * Theme.scale;
+            font-size: Theme.text-lg * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
             wrap: word-wrap;
         }
         if view == 0: HorizontalLayout {
-            spacing: 16px * Theme.scale;
+            spacing: Theme.space-4 * Theme.scale;
             ListRow { label: @tr("Configure IP"); value: ""; focused: focus-index == 0; }
             ListRow { label: @tr("Test connection"); value: ""; focused: focus-index == 1; }
         }
@@ -112,14 +112,14 @@ export component Netconf inherits Rectangle {
         if view == 1 && apply == 1: Text {
             text: @tr("Applying...");
             color: Theme.glow;
-            font-size: 24px * Theme.scale;
+            font-size: Theme.text-lg * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }
         if view == 1 && apply == 3: Text {
             text: @tr("Could not apply. The connection did not come back with these settings.");
             color: Theme.alert;
-            font-size: 24px * Theme.scale;
+            font-size: Theme.text-lg * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
             wrap: word-wrap;
@@ -128,18 +128,18 @@ export component Netconf inherits Rectangle {
         // Connection test: gateway, DNS, Internet (NetworkManager) and the PC on TCP 47989.
         if view == 4: Rectangle {
             background: Theme.steel;
-            border-radius: 14px;
+            border-radius: Theme.radius-lg * Theme.scale;
             VerticalLayout {
-                padding: 22px * Theme.scale;
-                spacing: 8px * Theme.scale;
+                padding: Theme.space-6 * Theme.scale;
+                spacing: Theme.space-2 * Theme.scale;
                 for line in lines: HorizontalLayout {
-                    spacing: 16px * Theme.scale;
-                    height: 44px * Theme.scale;
+                    spacing: Theme.space-4 * Theme.scale;
+                    height: (Theme.info-height + Theme.space-2) * Theme.scale;
                     Text {
                         text: line.kind == 0 ? @tr("Gateway (router)") : line.kind == 1 ? @tr("DNS") : line.kind == 2 ? @tr("Internet") : @tr("PC (Moonlight)");
-                        width: 360px * Theme.scale;
+                        width: Theme.test-label-width * Theme.scale;
                         color: Theme.moon;
-                        font-size: 26px * Theme.scale;
+                        font-size: Theme.text-xl * Theme.scale;
                         font-family: Theme.font;
                         vertical-alignment: center;
                     }
@@ -155,7 +155,7 @@ export component Netconf inherits Rectangle {
                                 : @tr("Failed: sign-in page in the way"))
                             : @tr("Nothing to test");
                         color: line.state == 1 ? Theme.glow : line.state == 2 ? Theme.alert : Theme.shadow;
-                        font-size: 26px * Theme.scale;
+                        font-size: Theme.text-xl * Theme.scale;
                         font-family: Theme.font;
                         vertical-alignment: center;
                         overflow: elide;

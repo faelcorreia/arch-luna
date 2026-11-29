@@ -118,6 +118,17 @@ Not applicable: Luna does not use tmux. The session is `moon-session` on openbox
 - Focus is never lost when switching screens.
 - Style is a function of state (`estilo(estado)`), not state stored in the widget.
 - Colors come from the tokens in `luna/ui/theme.slint`; Lucide icons (ISC) in `luna/ui/icons/`.
+- Alignment (item 39): every length in `luna/ui/` comes from `theme.slint`; a screen or a component has no loose px value.
+  Spacing is the 4 px grid (`Theme.space-1` to `Theme.space-24`), and the type scale, radii, borders, row height, card
+  sizes and the icon size are tokens too. An icon and the text beside it are centred on the same vertical axis of the
+  line (`vertical-alignment: center` on the text, the icon centred in its cell); the one exception is the Bluetooth
+  device row, whose icon marks the start of the row and sits at its top. The content of a box is centred in it
+  (titles, messages, cards, tiles and buttons); list text is the exception: it is left-aligned at the same inset in
+  every list (`Theme.space-7` in `ListRow` and the Wi-Fi and Bluetooth device rows). A list uses one pitch,
+  `Theme.row-height + Theme.row-gap`, and a whole number of rows is visible, so no row is cut at either edge.
+- The window's drawing is split: `ui/components/shell.slint` has the header, the tab screens and the key hint;
+  `ui/components/layers.slint` has the overlay, the toasts and the covering screens; `ui/app.slint` is the data
+  interface and the stack order. The virtual keyboard and the vault screens are drawn by the window over both.
 - Single app in fullscreen, with no window scheme. The wallpaper is the app's background.
 - Size brake: a `.rs` or `.slint` file under `luna/` with more than 400 lines fails, unless its first line is
   `// arch: size-exception <reason>`.

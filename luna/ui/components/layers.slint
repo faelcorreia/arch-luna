@@ -1,0 +1,240 @@
+import { Theme } from "../theme.slint";
+import { WifiItem, TestItem, BtItem, RowItem, DisplayItem, GpuItem, ToastItem } from "../types.slint";
+import { Toasts } from "toasts.slint";
+import { Overlay } from "../screens/overlay.slint";
+import { Pair } from "../screens/pair.slint";
+import { Wifi } from "../screens/wifi.slint";
+import { Netconf } from "../screens/netconf.slint";
+import { NetForm } from "../screens/netform.slint";
+import { Bluetooth } from "../screens/bluetooth.slint";
+import { Audio } from "../screens/audio.slint";
+import { Display } from "../screens/display.slint";
+import { System } from "../screens/system.slint";
+import { Passkey } from "../screens/passkey.slint";
+
+// The layers over the shell: the overlay menu during a stream, the toasts, and the screens that cover the window
+// (pairing, Wi-Fi, Network, Bluetooth, Audio, Display, System and the Bluetooth passkey). Later children draw on top.
+// The vault screens and the virtual keyboard are drawn by the window after this layer (they cover everything).
+export component Layers inherits Rectangle {
+    // Overlay during a stream (Core::overlay_menu_open, Core::overlay_focus): the menu covers the window while it is up.
+    in property <bool> overlay-open: false;
+    in property <int> overlay-focus: 0;
+    // Toasts (Core::toasts): at most three, top right, over the screen and never taking input.
+    in property <[ToastItem]> toasts;
+    // Pairing: 0 no screen, 1 waiting for the PIN, 2 paired, 3 failed (Core::PairState).
+    in property <int> pair-state: 0;
+    in property <string> pair-host;
+    in property <string> pair-pin;
+    // Network (Core::NetState): the Wi-Fi screen, 0 closed, 1 at boot, 2 from Settings.
+    in property <int> wifi-open: 0;
+    in property <bool> wifi-adapter: true;
+    in property <int> wifi-focus: 0;
+    in property <int> wifi-status: 0;
+    in property <string> wifi-attempt;
+    in property <[WifiItem]> wifi-networks;
+    // The Network screen (Core::NetconfState): open, its view and focus, the link details, the form and the test.
+    in property <bool> netconf-open: false;
+    in property <int> netconf-view: 0;
+    in property <int> netconf-focus: 0;
+    in property <bool> net-link: false;
+    in property <bool> net-wifi: false;
+    in property <string> net-name;
+    in property <int> net-signal: -1;
+    in property <int> net-frequency: -1;
+    in property <int> net-speed: -1;
+    in property <string> net-mac;
+    in property <string> net-ipv4;
+    in property <string> net-gateway;
+    in property <string> net-dns;
+    in property <string> net-ipv6;
+    in property <int> net-method: 0;
+    in property <int> net-apply: 0;
+    in property <[string]> net-values;
+    in property <int> net-error: 0;
+    in property <bool> net-testing: false;
+    in property <[TestItem]> net-lines;
+    // Bluetooth (Core::BtState): 0 closed, 1 list, 2 device, 3 Forget question; the fields are the one on screen.
+    in property <int> bt-open: 0;
+    in property <bool> bt-adapter: true;
+    in property <int> bt-focus: 0;
+    in property <[BtItem]> bt-rows;
+    in property <string> bt-name;
+    in property <string> bt-address;
+    in property <int> bt-kind: 3;
+    in property <int> bt-battery: -1;
+    in property <int> bt-device-state: 0;
+    in property <[int]> bt-actions;
+    in property <int> bt-busy: 0;
+    in property <int> bt-failed: 0;
+    // The passkey or the confirmation of a pairing (Core::PromptKind: 0 show, 1 confirm, 2 typed).
+    in property <bool> bt-prompt-open: false;
+    in property <string> bt-prompt-name;
+    in property <string> bt-prompt-code;
+    in property <int> bt-prompt-kind: 0;
+    // Audio (Core::AudioState): open, focus, the last failure and the rows.
+    in property <bool> audio-open: false;
+    in property <int> audio-focus: 0;
+    in property <bool> audio-failed: false;
+    in property <[RowItem]> audio-rows;
+    // Display (Core::DisplayState): open, focus, the last failure, the screens and the rows.
+    in property <bool> display-open: false;
+    in property <int> display-focus: 0;
+    in property <bool> display-failed: false;
+    in property <[DisplayItem]> display-outputs;
+    in property <[RowItem]> display-rows;
+    // System (Core::SystemState): open, the facts, the decode per codec, the scroll and the diagnostics line.
+    in property <bool> system-open: false;
+    in property <string> system-version;
+    in property <string> system-kernel;
+    in property <string> system-cpu;
+    in property <int> system-ram-total: -1;
+    in property <int> system-ram-free: -1;
+    in property <[GpuItem]> system-gpus;
+    in property <int> decode-h264: 0;
+    in property <int> decode-hevc: 0;
+    in property <int> decode-av1: 0;
+    in property <bool> system-no-decode: false;
+    in property <string> system-resolution;
+    in property <string> system-ip;
+    in property <int> system-boot: 0;
+    in property <int> system-scroll: 0;
+    in property <int> system-diag: 0;
+    in property <int> vault-code: 0;
+
+    // The overlay menu (item 16) covers the window during a stream. Toasts come after it, so they show over it.
+    if root.overlay-open: Overlay {
+        width: root.width;
+        height: root.height;
+        focus-index: root.overlay-focus;
+    }
+
+    // Toasts sit under the header, at the top right. They come before the screens, so a screen drawn over the tabs
+    // covers them; they have no input and do not take the focus.
+    Toasts {
+        width: root.width;
+        height: root.height;
+        items: root.toasts;
+    }
+
+    // The pairing screen covers the tabs while it is open.
+    if root.pair-state != 0: Pair {
+        width: root.width;
+        height: root.height;
+        phase: root.pair-state;
+        host: root.pair-host;
+        pin: root.pair-pin;
+    }
+
+    // The Wi-Fi screen covers the window (at boot, or from Settings) until B.
+    if root.wifi-open != 0: Wifi {
+        width: root.width;
+        height: root.height;
+        open: root.wifi-open;
+        adapter: root.wifi-adapter;
+        focus-index: root.wifi-focus;
+        status: root.wifi-status;
+        attempt: root.wifi-attempt;
+        networks: root.wifi-networks;
+    }
+
+    // The Network screen covers the window until B: details, Configure IP and the test (views 0, 1, 4).
+    if root.netconf-open && root.netconf-view != 2 && root.netconf-view != 3: Netconf {
+        width: root.width;
+        height: root.height;
+        view: root.netconf-view;
+        focus-index: root.netconf-focus;
+        link: root.net-link;
+        wifi: root.net-wifi;
+        link-name: root.net-name;
+        signal: root.net-signal;
+        frequency: root.net-frequency;
+        speed: root.net-speed;
+        mac: root.net-mac;
+        ipv4: root.net-ipv4;
+        gateway: root.net-gateway;
+        dns: root.net-dns;
+        ipv6: root.net-ipv6;
+        method: root.net-method;
+        apply: root.net-apply;
+        testing: root.net-testing;
+        lines: root.net-lines;
+    }
+
+    // The manual IP and manual DNS forms (views 2 and 3), with the values and the checks of the core.
+    if root.netconf-open && (root.netconf-view == 2 || root.netconf-view == 3): NetForm {
+        width: root.width;
+        height: root.height;
+        kind: root.netconf-view == 2 ? 0 : 1;
+        values: root.net-values;
+        focus-index: root.netconf-focus;
+        error: root.net-error;
+        apply: root.net-apply;
+    }
+
+    // The Bluetooth screen covers the window until B (the list, a device, or the Forget question).
+    if root.bt-open != 0: Bluetooth {
+        width: root.width;
+        height: root.height;
+        open: root.bt-open;
+        adapter: root.bt-adapter;
+        focus-index: root.bt-focus;
+        rows: root.bt-rows;
+        name: root.bt-name;
+        address: root.bt-address;
+        kind: root.bt-kind;
+        battery: root.bt-battery;
+        device-state: root.bt-device-state;
+        actions: root.bt-actions;
+        busy: root.bt-busy;
+        failed: root.bt-failed;
+    }
+
+    // The Audio and Display screens cover the window until B (Settings rows 6 and 7).
+    if root.audio-open: Audio {
+        width: root.width;
+        height: root.height;
+        failed: root.audio-failed;
+        focus-index: root.audio-focus;
+        rows: root.audio-rows;
+    }
+
+    if root.display-open: Display {
+        width: root.width;
+        height: root.height;
+        failed: root.display-failed;
+        focus-index: root.display-focus;
+        outputs: root.display-outputs;
+        rows: root.display-rows;
+    }
+
+    // The System screen covers the window until B (Settings row 8).
+    if root.system-open: System {
+        width: root.width;
+        height: root.height;
+        version: root.system-version;
+        kernel: root.system-kernel;
+        cpu: root.system-cpu;
+        ram-total: root.system-ram-total;
+        ram-free: root.system-ram-free;
+        gpus: root.system-gpus;
+        decode-h264: root.decode-h264;
+        decode-hevc: root.decode-hevc;
+        decode-av1: root.decode-av1;
+        no-decode: root.system-no-decode;
+        resolution: root.system-resolution;
+        ip: root.system-ip;
+        boot: root.system-boot;
+        vault: root.vault-code;
+        scroll: root.system-scroll;
+        diag: root.system-diag;
+    }
+
+    // The passkey or the confirmation of a pairing covers the screen while BlueZ waits for it.
+    if root.bt-prompt-open: Passkey {
+        width: root.width;
+        height: root.height;
+        name: root.bt-prompt-name;
+        code: root.bt-prompt-code;
+        kind: root.bt-prompt-kind;
+    }
+}

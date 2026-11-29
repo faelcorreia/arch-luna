@@ -1,35 +1,36 @@
 import { Theme } from "../theme.slint";
 
-// "Add host": the last card of the host row on Home. Accept opens the virtual keyboard.
+// "Add host": the last card of the host row on Home. Accept opens the virtual keyboard. Its title shares the first
+// line of the host cards (same padding, same line height); the "+" sits on that line, before the title.
 export component AddHostCard inherits Rectangle {
     in property <bool> focused;
-    width: 260px * Theme.scale;
-    height: 120px * Theme.scale;
-    border-radius: 14px;
+    width: Theme.card-width * Theme.scale;
+    height: Theme.card-height * Theme.scale;
+    border-radius: Theme.radius-lg * Theme.scale;
     background: Theme.navy;
-    border-width: 3px;
+    border-width: Theme.border * Theme.scale;
     border-color: focused ? Theme.glow : Theme.steel;
     VerticalLayout {
-        padding: 16px * Theme.scale;
-        spacing: 2px * Theme.scale;
+        padding: Theme.space-4 * Theme.scale;
+        spacing: Theme.space-2 * Theme.scale;
+        // The block starts at the padding, as the host cards' does; centring it would push the two lines down in
+        // this shorter card.
+        alignment: start;
         Text {
-            text: "+";
+            text: "+ " + @tr("Add host");
             color: Theme.moon;
-            font-size: 32px * Theme.scale;
+            font-size: Theme.text-lg * Theme.scale;
             font-family: Theme.font;
-        }
-        Text {
-            text: @tr("Add host");
-            color: Theme.moon;
-            font-size: 20px * Theme.scale;
-            font-family: Theme.font;
+            horizontal-alignment: center;
+            vertical-alignment: center;
             overflow: elide;
         }
         Text {
             text: @tr("IP or name");
             color: Theme.shadow;
-            font-size: 16px * Theme.scale;
+            font-size: Theme.text-xs * Theme.scale;
             font-family: Theme.font;
+            horizontal-alignment: center;
         }
     }
 }

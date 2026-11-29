@@ -10,21 +10,21 @@ export component Pair inherits Rectangle {
     background: Theme.background-top;
 
     VerticalLayout {
-        padding: 48px * Theme.scale;
-        spacing: 24px * Theme.scale;
+        padding: Theme.space-12 * Theme.scale;
+        spacing: Theme.space-6 * Theme.scale;
         alignment: center;
 
         Text {
             text: @tr("Pair this host");
             color: Theme.shadow;
-            font-size: 24px * Theme.scale;
+            font-size: Theme.text-lg * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }
         Text {
             text: host;
             color: Theme.moon;
-            font-size: 40px * Theme.scale;
+            font-size: Theme.text-3xl * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
             overflow: elide;
@@ -32,49 +32,49 @@ export component Pair inherits Rectangle {
         if phase == 1: Text {
             text: @tr("Type this PIN on the PC:");
             color: Theme.moon;
-            font-size: 32px * Theme.scale;
+            font-size: Theme.text-2xl * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }
         if phase == 1: Text {
             text: pin == "" ? @tr("Preparing the PIN…") : pin;
             color: Theme.glow;
-            font-size: 96px * Theme.scale;
+            font-size: Theme.text-hero * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }
         if phase == 1: Text {
             text: @tr("Confirm in the Moonlight window.");
             color: Theme.shadow;
-            font-size: 24px * Theme.scale;
+            font-size: Theme.text-lg * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }
         if phase == 1: Text {
             text: @tr("B: cancel");
             color: Theme.shadow;
-            font-size: 22px * Theme.scale;
+            font-size: Theme.text-md * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }
         if phase == 5: Text {
             text: @tr("Cancel pairing?");
             color: Theme.moon;
-            font-size: 32px * Theme.scale;
+            font-size: Theme.text-2xl * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }
         if phase == 5: Text {
             text: @tr("A: yes, B: no");
             color: Theme.glow;
-            font-size: 32px * Theme.scale;
+            font-size: Theme.text-2xl * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }
         if phase == 4: Text {
             text: @tr("The PC did not respond.");
             color: Theme.moon;
-            font-size: 32px * Theme.scale;
+            font-size: Theme.text-2xl * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
             wrap: word-wrap;
@@ -82,14 +82,14 @@ export component Pair inherits Rectangle {
         if phase == 2: Text {
             text: @tr("Paired successfully.");
             color: Theme.moon;
-            font-size: 32px * Theme.scale;
+            font-size: Theme.text-2xl * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }
         if phase == 3: Text {
             text: @tr("Pairing failed. Check the PIN on the PC and try again.");
             color: Theme.moon;
-            font-size: 32px * Theme.scale;
+            font-size: Theme.text-2xl * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
             wrap: word-wrap;
@@ -97,7 +97,7 @@ export component Pair inherits Rectangle {
         if phase == 2 || phase == 3 || phase == 4: Text {
             text: @tr("Enter: continue");
             color: Theme.shadow;
-            font-size: 22px * Theme.scale;
+            font-size: Theme.text-md * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }

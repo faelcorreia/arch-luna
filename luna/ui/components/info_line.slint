@@ -1,16 +1,17 @@
 import { Theme } from "../theme.slint";
 
-// One label and value of the connection details (the Network screen).
+// One label and value of the connection details (the Network, Bluetooth and System screens). The label column has a
+// fixed width, so values line up in every card.
 export component InfoLine inherits HorizontalLayout {
     in property <string> label;
     in property <string> value;
-    height: 36px * Theme.scale;
-    spacing: 16px * Theme.scale;
+    height: Theme.info-height * Theme.scale;
+    spacing: Theme.space-4 * Theme.scale;
     Text {
         text: label;
-        width: 300px * Theme.scale;
+        width: Theme.info-label-width * Theme.scale;
         color: Theme.shadow;
-        font-size: 24px * Theme.scale;
+        font-size: Theme.text-lg * Theme.scale;
         font-family: Theme.font;
         vertical-alignment: center;
         overflow: elide;
@@ -18,7 +19,7 @@ export component InfoLine inherits HorizontalLayout {
     Text {
         text: value;
         color: Theme.moon;
-        font-size: 24px * Theme.scale;
+        font-size: Theme.text-lg * Theme.scale;
         font-family: Theme.font;
         vertical-alignment: center;
         overflow: elide;

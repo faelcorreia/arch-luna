@@ -25,76 +25,76 @@ export component Settings inherits Rectangle {
     in property <int> display-code: 0;
     in property <string> display-name;
     in property <int> focus-index: 0;
-    // A row is 84 px with 16 px between rows (scaled): the pitch is 100 px. The list is a whole number of rows high and
+    // A row is Theme.row-height high with Theme.row-gap between rows: the list is a whole number of rows high and
     // scrolls by whole rows, so no row is cut at either edge; the focused row is the last one shown when it is below.
-    property <length> pitch: 100px * Theme.scale;
+    property <length> pitch: (Theme.row-height + Theme.row-gap) * Theme.scale;
     vertical-stretch: 1;
     list := Flickable {
-    width: parent.width;
-    height: max(0px, floor(parent.height / root.pitch) * root.pitch);
-    content-height: rows.preferred-height;
-    content-y: -max(0px, (focus-index + 1 - floor(self.height / root.pitch)) * root.pitch);
-    rows := VerticalLayout {
-    width: parent.width;
-    spacing: 16px * Theme.scale;
-    ListRow {
-        label: @tr("Language");
-        value: lang == "en" ? "English" : "Português (Brasil)";
-        focused: focus-index == 0;
-    }
-    ListRow {
-        label: @tr("Text size");
-        value: "\{scale-pct}%";
-        focused: focus-index == 1;
-    }
-    ListRow {
-        label: @tr("Wi-Fi");
-        value: wifi-ssid == "" ? @tr("Not connected") : wifi-ssid;
-        focused: focus-index == 2;
-    }
-    ListRow {
-        label: @tr("Network");
-        value: net-summary == "" ? @tr("Not connected") : net-summary;
-        focused: focus-index == 3;
-    }
-    ListRow {
-        label: @tr("Bluetooth");
-        value: bt-state == 0 ? @tr("No adapter") : bt-state == 1 ? @tr("Not connected") : @tr("Connected");
-        focused: focus-index == 4;
-    }
-    ListRow {
-        label: @tr("Reconnect known controllers");
-        value: auto-pad ? @tr("On") : @tr("Off");
-        focused: focus-index == 5;
-    }
-    ListRow {
-        label: @tr("Audio");
-        value: audio-value == "" ? @tr("No output") : audio-value;
-        focused: focus-index == 6;
-    }
-    ListRow {
-        label: @tr("Display");
-        value: display-code == 0 ? @tr("Auto") : display-code == 1 ? @tr("Mirror") : display-code == 2 ? @tr("Extend") : display-name;
-        focused: focus-index == 7;
-    }
-    ListRow {
-        label: @tr("System");
-        value: system-version == "" ? @tr("unknown") : system-version;
-        focused: focus-index == 8;
-    }
-    ListRow {
-        label: @tr("Save settings");
-        // Without storage the row is disabled and the value says why.
-        value: vault-code == 0 ? @tr("Not saved") : vault-code == 1 ? @tr("Saved, locked") : vault-code == 2 ? @tr("Saved")
-            : vault-code == 3 ? @tr("Not on a USB stick") : @tr("No partition on this stick");
-        enabled: vault-code < 3;
-        focused: focus-index == 9;
-    }
-    ListRow {
-        label: @tr("Bitrate");
-        value: bitrate == 0 ? @tr("Auto") : "\{bitrate} Mbps";
-        focused: focus-index == 10;
-    }
-    }
+        width: parent.width;
+        height: max(0px, floor(parent.height / root.pitch) * root.pitch);
+        content-height: rows.preferred-height;
+        content-y: -max(0px, (focus-index + 1 - floor(self.height / root.pitch)) * root.pitch);
+        rows := VerticalLayout {
+            width: parent.width;
+            spacing: Theme.row-gap * Theme.scale;
+            ListRow {
+                label: @tr("Language");
+                value: lang == "en" ? "English" : "Português (Brasil)";
+                focused: focus-index == 0;
+            }
+            ListRow {
+                label: @tr("Text size");
+                value: "\{scale-pct}%";
+                focused: focus-index == 1;
+            }
+            ListRow {
+                label: @tr("Wi-Fi");
+                value: wifi-ssid == "" ? @tr("Not connected") : wifi-ssid;
+                focused: focus-index == 2;
+            }
+            ListRow {
+                label: @tr("Network");
+                value: net-summary == "" ? @tr("Not connected") : net-summary;
+                focused: focus-index == 3;
+            }
+            ListRow {
+                label: @tr("Bluetooth");
+                value: bt-state == 0 ? @tr("No adapter") : bt-state == 1 ? @tr("Not connected") : @tr("Connected");
+                focused: focus-index == 4;
+            }
+            ListRow {
+                label: @tr("Reconnect known controllers");
+                value: auto-pad ? @tr("On") : @tr("Off");
+                focused: focus-index == 5;
+            }
+            ListRow {
+                label: @tr("Audio");
+                value: audio-value == "" ? @tr("No output") : audio-value;
+                focused: focus-index == 6;
+            }
+            ListRow {
+                label: @tr("Display");
+                value: display-code == 0 ? @tr("Auto") : display-code == 1 ? @tr("Mirror") : display-code == 2 ? @tr("Extend") : display-name;
+                focused: focus-index == 7;
+            }
+            ListRow {
+                label: @tr("System");
+                value: system-version == "" ? @tr("unknown") : system-version;
+                focused: focus-index == 8;
+            }
+            ListRow {
+                label: @tr("Save settings");
+                // Without storage the row is disabled and the value says why.
+                value: vault-code == 0 ? @tr("Not saved") : vault-code == 1 ? @tr("Saved, locked") : vault-code == 2 ? @tr("Saved")
+                    : vault-code == 3 ? @tr("Not on a USB stick") : @tr("No partition on this stick");
+                enabled: vault-code < 3;
+                focused: focus-index == 9;
+            }
+            ListRow {
+                label: @tr("Bitrate");
+                value: bitrate == 0 ? @tr("Auto") : "\{bitrate} Mbps";
+                focused: focus-index == 10;
+            }
+        }
     }
 }

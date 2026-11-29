@@ -6,7 +6,7 @@ export component Power inherits VerticalLayout {
     in property <int> focus-index: 0;
     // The last power off did not happen because the settings could not be saved (Core::VaultView::power_failed).
     in property <bool> failed: false;
-    spacing: 16px * Theme.scale;
+    spacing: Theme.space-4 * Theme.scale;
     ListRow {
         label: @tr("Shut down the computer");
         value: "";
@@ -15,7 +15,7 @@ export component Power inherits VerticalLayout {
     if root.failed: Text {
         text: @tr("The settings could not be saved, so the computer did not shut down.");
         color: Theme.alert;
-        font-size: 24px * Theme.scale;
+        font-size: Theme.text-lg * Theme.scale;
         font-family: Theme.font;
         wrap: word-wrap;
     }

@@ -17,34 +17,37 @@ export component SaveSettings inherits Rectangle {
     background: @linear-gradient(180deg, Theme.background-top 0%, Theme.background-base 100%);
 
     VerticalLayout {
-        padding: 48px * Theme.scale;
-        spacing: 20px * Theme.scale;
+        padding: Theme.space-12 * Theme.scale;
+        spacing: Theme.space-5 * Theme.scale;
         Text {
             text: @tr("Save settings");
             color: Theme.moon;
-            font-size: 40px * Theme.scale;
+            font-size: Theme.text-3xl * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }
         Text {
             text: @tr("Saves the Wi-Fi networks, the Moonlight and Bluetooth pairings and the Luna settings on this USB stick.");
             color: Theme.moon;
-            font-size: 26px * Theme.scale;
+            font-size: Theme.text-xl * Theme.scale;
             font-family: Theme.font;
+            horizontal-alignment: center;
             wrap: word-wrap;
         }
         Text {
             text: @tr("The file is encrypted with a password. Without that password it cannot be recovered.");
             color: Theme.moon;
-            font-size: 26px * Theme.scale;
+            font-size: Theme.text-xl * Theme.scale;
             font-family: Theme.font;
+            horizontal-alignment: center;
             wrap: word-wrap;
         }
         Text {
             text: place == "" ? "" : @tr("It is written to: {}", place);
             color: Theme.glow;
-            font-size: 26px * Theme.scale;
+            font-size: Theme.text-xl * Theme.scale;
             font-family: Theme.font;
+            horizontal-alignment: center;
             wrap: word-wrap;
         }
         Text {
@@ -52,8 +55,9 @@ export component SaveSettings inherits Rectangle {
                 : root.vault == 1 ? @tr("You will type the password of the saved settings first.")
                 : "";
             color: Theme.shadow;
-            font-size: 24px * Theme.scale;
+            font-size: Theme.text-lg * Theme.scale;
             font-family: Theme.font;
+            horizontal-alignment: center;
             wrap: word-wrap;
         }
         Text {
@@ -64,8 +68,9 @@ export component SaveSettings inherits Rectangle {
                 : root.error == 4 ? @tr("Could not save. Nothing was changed on the stick.")
                 : "";
             color: root.view == 2 ? Theme.shadow : Theme.alert;
-            font-size: 24px * Theme.scale;
+            font-size: Theme.text-lg * Theme.scale;
             font-family: Theme.font;
+            horizontal-alignment: center;
             wrap: word-wrap;
         }
         if root.view == 1: ListRow {
@@ -82,7 +87,7 @@ export component SaveSettings inherits Rectangle {
         Text {
             text: root.view == 1 ? @tr("Enter: choose · Back: close") : "";
             color: Theme.shadow;
-            font-size: 18px * Theme.scale;
+            font-size: Theme.text-xs * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }

@@ -1,0 +1,81 @@
+import { Theme } from "../theme.slint";
+import { HostItem, AppItem } from "../types.slint";
+import { Header } from "header.slint";
+import { Home } from "../screens/home.slint";
+import { Settings } from "../screens/settings.slint";
+import { Power } from "../screens/power.slint";
+
+// The window's content: the header, the screen of the current tab and the key hint. Tab order = Core::Tab
+// (0 Home, 1 Settings, 2 Power off); `focus-index` is the item of the screen, or -1 for the tab bar.
+export component Shell inherits VerticalLayout {
+    in property <int> tab-index: 0;
+    in property <int> focus-index: 0;
+    in property <bool> net-online: false;
+    in property <image> emblem;
+    in property <[HostItem]> hosts;
+    in property <[AppItem]> apps;
+    in property <int> apps-state: 0;
+    in property <bool> stream-failed: false;
+    in property <bool> auto-pad-banner: false;
+    in property <string> lang: "en";
+    in property <int> scale-pct: 100;
+    in property <string> wifi-ssid;
+    in property <string> net-summary;
+    in property <int> bt-state: 1;
+    in property <bool> auto-pad: true;
+    in property <int> bitrate: 0;
+    in property <string> audio-value;
+    in property <int> display-code: 0;
+    in property <string> display-name;
+    in property <string> system-version;
+    in property <int> vault-code: 0;
+    in property <bool> power-failed: false;
+
+    padding: Theme.space-8 * Theme.scale;
+    spacing: Theme.space-6 * Theme.scale;
+
+    Header {
+        tab-index: root.tab-index;
+        focus-index: root.focus-index;
+        net-online: root.net-online;
+        emblem: root.emblem;
+    }
+
+    if root.tab-index == 0: Home {
+        hosts: root.hosts;
+        apps: root.apps;
+        apps-state: root.apps-state;
+        stream-failed: root.stream-failed;
+        auto-pad-banner: root.auto-pad-banner;
+        focus-index: root.focus-index;
+    }
+
+    if root.tab-index == 1: Settings {
+        lang: root.lang;
+        scale-pct: root.scale-pct;
+        wifi-ssid: root.wifi-ssid;
+        net-summary: root.net-summary;
+        bt-state: root.bt-state;
+        auto-pad: root.auto-pad;
+        bitrate: root.bitrate;
+        audio-value: root.audio-value;
+        display-code: root.display-code;
+        display-name: root.display-name;
+        system-version: root.system-version;
+        vault-code: root.vault-code;
+        focus-index: root.focus-index;
+    }
+
+    if root.tab-index == 2: Power {
+        focus-index: root.focus-index;
+        failed: root.power-failed;
+    }
+
+    Text {
+        text: @tr("Arrows: move · Enter: choose · Esc: back · Tab: tabs");
+        color: Theme.shadow;
+        font-size: Theme.text-xs * Theme.scale;
+        font-family: Theme.font;
+        horizontal-alignment: center;
+    }
+}

@@ -7,33 +7,37 @@ export component HostCard inherits Rectangle {
     in property <bool> paired;
     in property <bool> chosen;
     in property <bool> focused;
-    width: 260px * Theme.scale;
-    height: 120px * Theme.scale;
-    border-radius: 14px;
+    width: Theme.card-width * Theme.scale;
+    height: Theme.card-height * Theme.scale;
+    border-radius: Theme.radius-lg * Theme.scale;
     background: chosen ? Theme.blue : Theme.steel;
-    border-width: 3px;
+    border-width: Theme.border * Theme.scale;
     border-color: focused ? Theme.glow : Theme.steel;
+    // The content is centred in the card; the first line is the same one as the add card's title.
     VerticalLayout {
-        padding: 16px * Theme.scale;
-        spacing: 6px * Theme.scale;
+        padding: Theme.space-4 * Theme.scale;
+        spacing: Theme.space-2 * Theme.scale;
         Text {
             text: name;
             color: Theme.moon;
-            font-size: 24px * Theme.scale;
+            font-size: Theme.text-lg * Theme.scale;
             font-family: Theme.font;
+            horizontal-alignment: center;
             overflow: elide;
         }
         Text {
             text: online ? @tr("Online") : @tr("Offline");
             color: Theme.shadow;
-            font-size: 18px * Theme.scale;
+            font-size: Theme.text-xs * Theme.scale;
             font-family: Theme.font;
+            horizontal-alignment: center;
         }
         Text {
             text: paired ? @tr("Paired") : @tr("Not paired");
             color: Theme.shadow;
-            font-size: 18px * Theme.scale;
+            font-size: Theme.text-xs * Theme.scale;
             font-family: Theme.font;
+            horizontal-alignment: center;
         }
     }
 }

@@ -2,6 +2,7 @@ import { Theme } from "../theme.slint";
 import { WifiItem } from "../types.slint";
 import { ListRow } from "../components/list_row.slint";
 import { RowsView } from "../components/rows_view.slint";
+import { SignalBars } from "../components/signal_bars.slint";
 
 // Wi-Fi screen: opened at boot (no link after `network_timeout_s`; B skips to Home) or from Settings (B goes back).
 // `open` 1 boot, 2 Settings. `status` 0 idle, 1 connecting, 2 connected, 3 failed (Core::WifiStatus). Items: the
@@ -16,25 +17,25 @@ export component Wifi inherits Rectangle {
 
     background: @linear-gradient(180deg, Theme.background-top 0%, Theme.background-base 100%);
 
-    // Row geometry: 84 px rows with 10 px between them (the ListRow height).
-    property <length> row-h: 84px * Theme.scale;
-    property <length> pitch: 94px * Theme.scale;
+    // Row geometry: Theme.row-height rows with Theme.row-gap between them (the same pitch as the other lists).
+    property <length> row-h: Theme.row-height * Theme.scale;
+    property <length> pitch: (Theme.row-height + Theme.row-gap) * Theme.scale;
 
     VerticalLayout {
-        padding: 48px * Theme.scale;
-        spacing: 18px * Theme.scale;
+        padding: Theme.space-12 * Theme.scale;
+        spacing: Theme.space-4 * Theme.scale;
 
         Text {
             text: @tr("Wi-Fi");
             color: Theme.moon;
-            font-size: 40px * Theme.scale;
+            font-size: Theme.text-3xl * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }
         if open == 1: Text {
             text: @tr("No network connection. Choose a Wi-Fi network, or skip.");
             color: Theme.shadow;
-            font-size: 24px * Theme.scale;
+            font-size: Theme.text-lg * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
             wrap: word-wrap;
@@ -42,28 +43,28 @@ export component Wifi inherits Rectangle {
         if !adapter: Text {
             text: @tr("No Wi-Fi adapter found.");
             color: Theme.alert;
-            font-size: 26px * Theme.scale;
+            font-size: Theme.text-xl * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }
         if status == 1: Text {
             text: @tr("Connecting to the network:");
             color: Theme.glow;
-            font-size: 26px * Theme.scale;
+            font-size: Theme.text-xl * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }
         if status == 2: Text {
             text: @tr("Connected. Network in use:");
             color: Theme.moon;
-            font-size: 26px * Theme.scale;
+            font-size: Theme.text-xl * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }
         if status == 1 || status == 2: Text {
             text: attempt;
             color: Theme.moon;
-            font-size: 30px * Theme.scale;
+            font-size: Theme.text-2xl * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
             overflow: elide;
@@ -71,7 +72,7 @@ export component Wifi inherits Rectangle {
         if status == 3: Text {
             text: @tr("Could not connect. Check the password and try again.");
             color: Theme.alert;
-            font-size: 26px * Theme.scale;
+            font-size: Theme.text-xl * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
             wrap: word-wrap;
@@ -79,7 +80,7 @@ export component Wifi inherits Rectangle {
         if networks.length == 0 && adapter: Text {
             text: @tr("No networks found yet. Scan again.");
             color: Theme.shadow;
-            font-size: 24px * Theme.scale;
+            font-size: Theme.text-lg * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }
@@ -94,18 +95,18 @@ export component Wifi inherits Rectangle {
                 y: i * root.pitch - list.scroll;
                 width: parent.width;
                 height: root.row-h;
-                border-radius: 14px;
+                border-radius: Theme.radius-lg * Theme.scale;
                 background: Theme.steel;
-                border-width: 3px;
+                border-width: Theme.border * Theme.scale;
                 border-color: focus-index == i ? Theme.glow : Theme.steel;
                 HorizontalLayout {
-                    padding-left: 28px * Theme.scale;
-                    padding-right: 28px * Theme.scale;
-                    spacing: 20px * Theme.scale;
+                    padding-left: Theme.space-7 * Theme.scale;
+                    padding-right: Theme.space-7 * Theme.scale;
+                    spacing: Theme.space-5 * Theme.scale;
                     Text {
                         text: net.ssid;
                         color: Theme.moon;
-                        font-size: 26px * Theme.scale;
+                        font-size: Theme.text-xl * Theme.scale;
                         font-family: Theme.font;
                         horizontal-alignment: left;
                         vertical-alignment: center;
@@ -115,27 +116,16 @@ export component Wifi inherits Rectangle {
                     Text {
                         text: net.connected ? @tr("Connected") : net.saved ? @tr("Saved") : net.secured ? @tr("Secured") : @tr("Open");
                         color: Theme.shadow;
-                        font-size: 22px * Theme.scale;
+                        font-size: Theme.text-md * Theme.scale;
                         font-family: Theme.font;
                         vertical-alignment: center;
                         horizontal-stretch: 0;
                     }
-                    // Signal: four bars bottom-aligned, the ones in reach lit.
                     VerticalLayout {
                         alignment: center;
+                        vertical-stretch: 1;
                         horizontal-stretch: 0;
-                        Rectangle {
-                            width: 36px * Theme.scale;
-                            height: 30px * Theme.scale;
-                            for bar[b] in [1, 2, 3, 4]: Rectangle {
-                                x: b * 9px * Theme.scale;
-                                width: 6px * Theme.scale;
-                                height: (8px + 6px * b) * Theme.scale;
-                                y: parent.height - self.height;
-                                border-radius: 2px;
-                                background: net.bars > b ? Theme.moon : Theme.blue;
-                            }
-                        }
+                        SignalBars { bars: net.bars; }
                     }
                 }
             }
@@ -158,14 +148,14 @@ export component Wifi inherits Rectangle {
         if open == 1: Text {
             text: @tr("A: choose · B: skip");
             color: Theme.shadow;
-            font-size: 22px * Theme.scale;
+            font-size: Theme.text-md * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }
         if open == 2: Text {
             text: @tr("A: choose · B: back · X: forget the saved network");
             color: Theme.shadow;
-            font-size: 22px * Theme.scale;
+            font-size: Theme.text-md * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }

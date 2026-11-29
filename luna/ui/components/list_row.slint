@@ -1,24 +1,25 @@
 import { Theme } from "../theme.slint";
 
-// Focusable row: focus and glow (#3C96FF) are state, not widget.
+// Focusable row: focus and glow (#3C96FF) are state, not widget. Every list starts at the same left inset
+// (Theme.space-7), so rows of different lists line up.
 export component ListRow inherits Rectangle {
     in property <string> label;
     in property <string> value;
     in property <bool> focused;
     // A row with no action (its reason is in the value) is drawn with its label dimmed.
     in property <bool> enabled: true;
-    height: 84px * Theme.scale;
-    border-radius: 14px;
+    height: Theme.row-height * Theme.scale;
+    border-radius: Theme.radius-lg * Theme.scale;
     background: Theme.steel;
-    border-width: 3px;
+    border-width: Theme.border * Theme.scale;
     border-color: focused ? Theme.glow : Theme.steel;
     HorizontalLayout {
-        padding-left: 28px * Theme.scale;
-        padding-right: 28px * Theme.scale;
+        padding-left: Theme.space-7 * Theme.scale;
+        padding-right: Theme.space-7 * Theme.scale;
         Text {
             text: label;
             color: root.enabled ? Theme.moon : Theme.shadow;
-            font-size: 26px * Theme.scale;
+            font-size: Theme.text-xl * Theme.scale;
             font-family: Theme.font;
             vertical-alignment: center;
         }
@@ -26,7 +27,7 @@ export component ListRow inherits Rectangle {
         Text {
             text: value;
             color: Theme.shadow;
-            font-size: 26px * Theme.scale;
+            font-size: Theme.text-xl * Theme.scale;
             font-family: Theme.font;
             vertical-alignment: center;
         }

@@ -15,17 +15,17 @@ export component Display inherits Rectangle {
 
     background: @linear-gradient(180deg, Theme.background-top 0%, Theme.background-base 100%);
 
-    property <length> row-h: 84px * Theme.scale;
-    property <length> pitch: 94px * Theme.scale;
+    property <length> row-h: Theme.row-height * Theme.scale;
+    property <length> pitch: (Theme.row-height + Theme.row-gap) * Theme.scale;
 
     VerticalLayout {
-        padding: 48px * Theme.scale;
-        spacing: 16px * Theme.scale;
+        padding: Theme.space-12 * Theme.scale;
+        spacing: Theme.space-4 * Theme.scale;
 
         Text {
             text: @tr("Display");
             color: Theme.moon;
-            font-size: 40px * Theme.scale;
+            font-size: Theme.text-3xl * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }
@@ -38,7 +38,7 @@ export component Display inherits Rectangle {
         if failed: Text {
             text: @tr("Could not change the screens");
             color: Theme.alert;
-            font-size: 24px * Theme.scale;
+            font-size: Theme.text-lg * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }
@@ -58,6 +58,14 @@ export component Display inherits Rectangle {
                     focused: i == root.focus-index;
                 }
             }
+        }
+
+        Text {
+            text: @tr("A: choose · B: back");
+            color: Theme.shadow;
+            font-size: Theme.text-md * Theme.scale;
+            font-family: Theme.font;
+            horizontal-alignment: center;
         }
     }
 }

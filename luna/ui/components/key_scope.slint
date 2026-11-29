@@ -1,0 +1,21 @@
+// The physical keyboard: arrows, Enter (Submit), Esc, Tab and the printable text. The gamepad and the virtual
+// keyboard come through the same core actions (Core::Action), so this only translates the keys.
+export component KeyScope inherits FocusScope {
+    callback action(int);
+    callback typed(string);
+    key-pressed(event) => {
+        if (event.text == Key.UpArrow) { root.action(0); return accept; }
+        if (event.text == Key.DownArrow) { root.action(1); return accept; }
+        if (event.text == Key.LeftArrow) { root.action(2); return accept; }
+        if (event.text == Key.RightArrow) { root.action(3); return accept; }
+        // Enter (and the keypad's, which Slint reports as Return too) is Submit: Start on the virtual keyboard.
+        if (event.text == Key.Return) { root.action(9); return accept; }
+        if (event.text == Key.Escape) { root.action(5); return accept; }
+        if (event.text == Key.Tab) { root.action(7); return accept; }
+        if (event.text == Key.Backtab) { root.action(6); return accept; }
+        if (event.text == Key.Backspace) { root.action(5); return accept; }
+        // Printable text from a physical keyboard types into the open keyboard (ignored otherwise).
+        if (event.text != "") { root.typed(event.text); return accept; }
+        reject
+    }
+}

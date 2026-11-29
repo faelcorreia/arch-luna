@@ -6,8 +6,8 @@ component ToastCard inherits Rectangle {
     in property <string> name;
     in property <int> battery;
     property <bool> shown: false;
-    width: 480px * Theme.scale;
-    height: 84px * Theme.scale;
+    width: Theme.toast-width * Theme.scale;
+    height: Theme.row-height * Theme.scale;
     background: transparent;
     init => {
         shown = true;
@@ -18,39 +18,46 @@ component ToastCard inherits Rectangle {
         height: parent.height;
         background: Theme.navy;
         border-color: Theme.blue;
-        border-width: 2px;
-        border-radius: 14px * Theme.scale;
-        x: shown ? 0px : 40px * Theme.scale;
+        border-width: Theme.border-thin * Theme.scale;
+        border-radius: Theme.radius-lg * Theme.scale;
+        x: shown ? 0px : Theme.space-10 * Theme.scale;
         opacity: shown ? 1 : 0;
         animate x { duration: 200ms; easing: ease-out; }
         animate opacity { duration: 200ms; }
 
         HorizontalLayout {
-            padding: 14px * Theme.scale;
-            spacing: 16px * Theme.scale;
-            Image {
-                source: kind == 0 || kind == 1
-                    ? @image-url("../icons/gamepad-2.svg")
-                    : kind == 2 || kind == 3
-                        ? @image-url("../icons/bluetooth.svg")
-                        : kind == 4
-                            ? @image-url("../icons/headphones.svg")
-                            : kind == 5
-                                ? @image-url("../icons/wifi.svg")
-                                : kind == 6
-                                    ? @image-url("../icons/wifi-off.svg")
-                                    : kind == 8
-                                        ? @image-url("../icons/power.svg")
-                                        : @image-url("../icons/check.svg");
-                colorize: kind == 6 || kind == 8 ? Theme.alert : Theme.glow;
-                width: 40px * Theme.scale;
-                height: 40px * Theme.scale;
-                image-fit: contain;
-                vertical-alignment: center;
+            padding: Theme.space-4 * Theme.scale;
+            spacing: Theme.space-4 * Theme.scale;
+            // The icon and the text share the vertical centre of the line.
+            VerticalLayout {
+                alignment: center;
+                vertical-stretch: 1;
+                width: Theme.icon-size * Theme.scale;
+                Image {
+                    source: kind == 0 || kind == 1
+                        ? @image-url("../icons/gamepad-2.svg")
+                        : kind == 2 || kind == 3
+                            ? @image-url("../icons/bluetooth.svg")
+                            : kind == 4
+                                ? @image-url("../icons/headphones.svg")
+                                : kind == 5
+                                    ? @image-url("../icons/wifi.svg")
+                                    : kind == 6
+                                        ? @image-url("../icons/wifi-off.svg")
+                                        : kind == 8
+                                            ? @image-url("../icons/power.svg")
+                                            : @image-url("../icons/check.svg");
+                    colorize: kind == 6 || kind == 8 ? Theme.alert : Theme.glow;
+                    width: Theme.icon-size * Theme.scale;
+                    height: Theme.icon-size * Theme.scale;
+                    image-fit: contain;
+                    vertical-alignment: center;
+                }
             }
             VerticalLayout {
                 alignment: center;
-                spacing: 4px * Theme.scale;
+                vertical-stretch: 1;
+                spacing: Theme.space-1 * Theme.scale;
                 Text {
                     text: kind == 0 ? @tr("Controller connected")
                         : kind == 1 ? @tr("Controller disconnected")
@@ -63,14 +70,14 @@ component ToastCard inherits Rectangle {
                         : kind == 8 ? @tr("Could not power off")
                         : @tr("Saved settings were not read: continuing without them");
                     color: Theme.moon;
-                    font-size: 24px * Theme.scale;
+                    font-size: Theme.text-lg * Theme.scale;
                     font-family: Theme.font;
                     overflow: TextOverflow.elide;
                 }
                 if kind != 4 && kind != 7 && name != "": Text {
                     text: kind == 0 && battery >= 0 ? name + " · " + @tr("Battery {}%", battery) : name;
                     color: Theme.shadow;
-                    font-size: 20px * Theme.scale;
+                    font-size: Theme.text-sm * Theme.scale;
                     font-family: Theme.font;
                     overflow: TextOverflow.elide;
                 }
@@ -89,8 +96,8 @@ export component Toasts inherits Rectangle {
     background: transparent;
 
     for item[i] in items: ToastCard {
-        x: root.width - self.width - 32px * Theme.scale;
-        y: 116px * Theme.scale + i * (84px * Theme.scale + 12px * Theme.scale);
+        x: root.width - self.width - Theme.space-8 * Theme.scale;
+        y: Theme.toast-top * Theme.scale + i * ((Theme.row-height + Theme.row-gap) * Theme.scale);
         kind: item.kind;
         name: item.name;
         battery: item.battery;

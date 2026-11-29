@@ -17,12 +17,12 @@ export component Boot inherits Rectangle {
 
     // Password screen.
     if root.gate == 1: VerticalLayout {
-        padding: 48px * Theme.scale;
-        spacing: 24px * Theme.scale;
+        padding: Theme.space-12 * Theme.scale;
+        spacing: Theme.space-6 * Theme.scale;
         Text {
             text: @tr("Enter the password to open your saved settings");
             color: Theme.moon;
-            font-size: 34px * Theme.scale;
+            font-size: Theme.text-2xl * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
             wrap: word-wrap;
@@ -30,7 +30,7 @@ export component Boot inherits Rectangle {
         Text {
             text: @tr("They are on this USB stick, encrypted with that password.");
             color: Theme.shadow;
-            font-size: 24px * Theme.scale;
+            font-size: Theme.text-lg * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
             wrap: word-wrap;
@@ -41,7 +41,7 @@ export component Boot inherits Rectangle {
                 : root.error == 2 ? @tr("Could not read the saved settings on this stick.")
                 : "";
             color: root.error == 0 ? Theme.shadow : Theme.alert;
-            font-size: 24px * Theme.scale;
+            font-size: Theme.text-lg * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
             wrap: word-wrap;
@@ -70,7 +70,7 @@ export component Boot inherits Rectangle {
         Text {
             text: @tr("Arrows: move · Enter: choose · Left/Right: language");
             color: Theme.shadow;
-            font-size: 18px * Theme.scale;
+            font-size: Theme.text-xs * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }
@@ -78,12 +78,12 @@ export component Boot inherits Rectangle {
 
     // Language picker: no language is saved yet.
     if root.gate == 2: VerticalLayout {
-        padding: 48px * Theme.scale;
-        spacing: 24px * Theme.scale;
+        padding: Theme.space-12 * Theme.scale;
+        spacing: Theme.space-6 * Theme.scale;
         Text {
             text: @tr("Choose your language");
             color: Theme.moon;
-            font-size: 40px * Theme.scale;
+            font-size: Theme.text-3xl * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }
@@ -101,7 +101,7 @@ export component Boot inherits Rectangle {
         Text {
             text: @tr("Arrows: move · Enter: choose");
             color: Theme.shadow;
-            font-size: 18px * Theme.scale;
+            font-size: Theme.text-xs * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }

@@ -1,21 +1,9 @@
 import { Theme } from "theme.slint";
 import { HostItem, AppItem, KeyItem, WifiItem, TestItem, BtItem, RowItem, DisplayItem, GpuItem, ToastItem, VaultInfo, BootInfo, SaveInfo, ConfirmInfo } from "types.slint";
-import { Header } from "components/header.slint";
+import { KeyScope } from "components/key_scope.slint";
+import { Shell } from "components/shell.slint";
+import { Layers } from "components/layers.slint";
 import { Keyboard } from "components/keyboard.slint";
-import { Home } from "screens/home.slint";
-import { Settings } from "screens/settings.slint";
-import { Power } from "screens/power.slint";
-import { Pair } from "screens/pair.slint";
-import { Wifi } from "screens/wifi.slint";
-import { Netconf } from "screens/netconf.slint";
-import { NetForm } from "screens/netform.slint";
-import { Bluetooth } from "screens/bluetooth.slint";
-import { Passkey } from "screens/passkey.slint";
-import { Audio } from "screens/audio.slint";
-import { Display } from "screens/display.slint";
-import { System } from "screens/system.slint";
-import { Overlay } from "screens/overlay.slint";
-import { Toasts } from "components/toasts.slint";
 import { VaultScreens } from "components/vault_screens.slint";
 
 export { Theme }
@@ -23,12 +11,14 @@ export { HostItem, AppItem, KeyItem, WifiItem, TestItem, BtItem, RowItem, Displa
 
 // Tab order = Core::Tab (0 Home, 1 Settings, 2 Power off). Actions = Core::Action (fixed order).
 // `focus-index` is the item of the screen, or -1 when the focus is on the tab bar.
+// The drawing is split: `components/shell.slint` has the header, the tab screens and the key hint; `components/layers.slint`
+// has the overlay, the toasts and the screens that cover the window. This file is the data interface and the stack order.
 export component MainWindow inherits Window {
     title: "Arch Luna";
     no-frame: true;
     background: @linear-gradient(180deg, Theme.background-top 0%, Theme.background-base 100%);
-    min-width: 640px;
-    min-height: 400px;
+    min-width: Theme.window-min-width * Theme.scale;
+    min-height: Theme.window-min-height * Theme.scale;
 
     in property <int> tab-index: 0;
     in property <int> focus-index: 0;
@@ -41,7 +31,8 @@ export component MainWindow inherits Window {
     in property <bool> stream-failed: false;
     // Known controllers (item 14, item 61): the "No controller" banner and Settings row 5 (on or off).
     in property <bool> auto-pad-banner: false;
-    in property <bool> auto-pad: true; in property <int> bitrate: 0;
+    in property <bool> auto-pad: true;
+    in property <int> bitrate: 0;
     // Toasts (item 30, Core::toasts): at most three, top right, drawn over the screen and never taking input.
     in property <[ToastItem]> toasts;
     // 0 no pairing screen, 1 waiting for the PIN on the PC, 2 paired, 3 failed (Core::PairState).
@@ -163,213 +154,128 @@ export component MainWindow inherits Window {
     callback typed(string);
 
     forward-focus: keys;
-    changed kb-open => { if (!root.kb-open) { keys.focus(); } } // on close the keyboard's focus goes: the keys take it back
+    // On close the keyboard's focus goes: the keys take it back.
+    changed kb-open => {
+        if (!root.kb-open) {
+            keys.focus();
+        }
+    }
 
     Rectangle {
         width: root.width;
         height: root.height;
-        keys := FocusScope {
-            key-pressed(event) => {
-                if (event.text == Key.UpArrow) { root.action(0); return accept; }
-                if (event.text == Key.DownArrow) { root.action(1); return accept; }
-                if (event.text == Key.LeftArrow) { root.action(2); return accept; }
-                if (event.text == Key.RightArrow) { root.action(3); return accept; }
-                // Enter (and the keypad's, which Slint reports as Return too) is Submit: Start on the virtual keyboard.
-                if (event.text == Key.Return) { root.action(9); return accept; }
-                if (event.text == Key.Escape) { root.action(5); return accept; }
-                if (event.text == Key.Tab) { root.action(7); return accept; }
-                if (event.text == Key.Backtab) { root.action(6); return accept; }
-                if (event.text == Key.Backspace) { root.action(5); return accept; }
-                // Printable text from a physical keyboard types into the open keyboard (ignored otherwise).
-                if (event.text != "") { root.typed(event.text); return accept; }
-                reject
+
+        keys := KeyScope {
+            action(code) => {
+                root.action(code);
+            }
+            typed(text) => {
+                root.typed(text);
             }
         }
 
-        VerticalLayout {
-            padding: 32px * Theme.scale;
-            spacing: 24px * Theme.scale;
-
-            Header {
-                tab-index: root.tab-index;
-                focus-index: root.focus-index;
-                net-online: root.net-online;
-                emblem: root.emblem;
-            }
-
-            if root.tab-index == 0: Home {
-                hosts: root.hosts;
-                apps: root.apps;
-                apps-state: root.apps-state;
-                stream-failed: root.stream-failed;
-                auto-pad-banner: root.auto-pad-banner;
-                focus-index: root.focus-index;
-            }
-
-            if root.tab-index == 1: Settings {
-                lang: root.lang;
-                scale-pct: root.scale-pct;
-                wifi-ssid: root.wifi-ssid;
-                net-summary: root.net-summary;
-                bt-state: root.bt-state;
-                auto-pad: root.auto-pad; bitrate: root.bitrate;
-                audio-value: root.audio-value;
-                display-code: root.display-code;
-                display-name: root.display-name;
-                system-version: root.system-version;
-                vault-code: root.vault.code;
-                focus-index: root.focus-index;
-            }
-
-            if root.tab-index == 2: Power {
-                focus-index: root.focus-index;
-                failed: root.power-failed;
-            }
-
-            Text {
-                text: @tr("Arrows: move · Enter: choose · Esc: back · Tab: tabs");
-                color: Theme.shadow;
-                font-size: 18px * Theme.scale;
-                font-family: Theme.font;
-                horizontal-alignment: center;
-            }
+        Shell {
+            tab-index: root.tab-index;
+            focus-index: root.focus-index;
+            net-online: root.net-online;
+            emblem: root.emblem;
+            hosts: root.hosts;
+            apps: root.apps;
+            apps-state: root.apps-state;
+            stream-failed: root.stream-failed;
+            auto-pad-banner: root.auto-pad-banner;
+            lang: root.lang;
+            scale-pct: root.scale-pct;
+            wifi-ssid: root.wifi-ssid;
+            net-summary: root.net-summary;
+            bt-state: root.bt-state;
+            auto-pad: root.auto-pad;
+            bitrate: root.bitrate;
+            audio-value: root.audio-value;
+            display-code: root.display-code;
+            display-name: root.display-name;
+            system-version: root.system-version;
+            vault-code: root.vault.code;
+            power-failed: root.power-failed;
         }
 
-        // The overlay menu (item 16) covers the window during a stream. Toasts come after it, so they show over it.
-        if root.overlay-open: Overlay {
+        Layers {
             width: root.width;
             height: root.height;
-            focus-index: root.overlay-focus;
-        }
-
-        // Toasts sit under the header, at the top right. They come before the screens, so a screen drawn over the tabs
-        // covers them; they have no input and do not take the focus.
-        Toasts {
-            width: root.width;
-            height: root.height;
-            items: root.toasts;
-        }
-
-        // The pairing screen covers the tabs while it is open.
-        if root.pair-state != 0: Pair {
-            width: root.width;
-            height: root.height;
-            phase: root.pair-state;
-            host: root.pair-host;
-            pin: root.pair-pin;
-        }
-
-        // The Wi-Fi screen covers the window (at boot, or from Settings) until B.
-        if root.wifi-open != 0: Wifi {
-            width: root.width;
-            height: root.height;
-            open: root.wifi-open;
-            adapter: root.wifi-adapter;
-            focus-index: root.wifi-focus;
-            status: root.wifi-status;
-            attempt: root.wifi-attempt;
-            networks: root.wifi-networks;
-        }
-
-        // The Network screen covers the window until B: details, Configure IP and the test (views 0, 1, 4).
-        if root.netconf-open && root.netconf-view != 2 && root.netconf-view != 3: Netconf {
-            width: root.width;
-            height: root.height;
-            view: root.netconf-view;
-            focus-index: root.netconf-focus;
-            link: root.net-link;
-            wifi: root.net-wifi;
-            link-name: root.net-name;
-            signal: root.net-signal;
-            frequency: root.net-frequency;
-            speed: root.net-speed;
-            mac: root.net-mac;
-            ipv4: root.net-ipv4;
-            gateway: root.net-gateway;
-            dns: root.net-dns;
-            ipv6: root.net-ipv6;
-            method: root.net-method;
-            apply: root.net-apply;
-            testing: root.net-testing;
-            lines: root.net-lines;
-        }
-
-        // The manual IP and manual DNS forms (views 2 and 3), with the values and the checks of the core.
-        if root.netconf-open && (root.netconf-view == 2 || root.netconf-view == 3): NetForm {
-            width: root.width;
-            height: root.height;
-            kind: root.netconf-view == 2 ? 0 : 1;
-            values: root.net-values;
-            focus-index: root.netconf-focus;
-            error: root.net-error;
-            apply: root.net-apply;
-        }
-
-        // The Bluetooth screen covers the window until B (the list, a device, or the Forget question).
-        if root.bt-open != 0: Bluetooth {
-            width: root.width;
-            height: root.height;
-            open: root.bt-open;
-            adapter: root.bt-adapter;
-            focus-index: root.bt-focus;
-            rows: root.bt-rows;
-            name: root.bt-name;
-            address: root.bt-address;
-            kind: root.bt-kind;
-            battery: root.bt-battery;
-            device-state: root.bt-device-state;
-            actions: root.bt-actions;
-            busy: root.bt-busy;
-            failed: root.bt-failed;
-        }
-
-        // The Audio and Display screens cover the window until B (Settings rows 6 and 7).
-        if root.audio-open: Audio {
-            width: root.width;
-            height: root.height;
-            failed: root.audio-failed;
-            focus-index: root.audio-focus;
-            rows: root.audio-rows;
-        }
-
-        if root.display-open: Display {
-            width: root.width;
-            height: root.height;
-            failed: root.display-failed;
-            focus-index: root.display-focus;
-            outputs: root.display-outputs;
-            rows: root.display-rows;
-        }
-
-        // The System screen covers the window until B (Settings row 8).
-        if root.system-open: System {
-            width: root.width;
-            height: root.height;
-            version: root.system-version;
-            kernel: root.system-kernel;
-            cpu: root.system-cpu;
-            ram-total: root.system-ram-total;
-            ram-free: root.system-ram-free;
-            gpus: root.system-gpus;
+            overlay-open: root.overlay-open;
+            overlay-focus: root.overlay-focus;
+            toasts: root.toasts;
+            pair-state: root.pair-state;
+            pair-host: root.pair-host;
+            pair-pin: root.pair-pin;
+            wifi-open: root.wifi-open;
+            wifi-adapter: root.wifi-adapter;
+            wifi-focus: root.wifi-focus;
+            wifi-status: root.wifi-status;
+            wifi-attempt: root.wifi-attempt;
+            wifi-networks: root.wifi-networks;
+            netconf-open: root.netconf-open;
+            netconf-view: root.netconf-view;
+            netconf-focus: root.netconf-focus;
+            net-link: root.net-link;
+            net-wifi: root.net-wifi;
+            net-name: root.net-name;
+            net-signal: root.net-signal;
+            net-frequency: root.net-frequency;
+            net-speed: root.net-speed;
+            net-mac: root.net-mac;
+            net-ipv4: root.net-ipv4;
+            net-gateway: root.net-gateway;
+            net-dns: root.net-dns;
+            net-ipv6: root.net-ipv6;
+            net-method: root.net-method;
+            net-apply: root.net-apply;
+            net-values: root.net-values;
+            net-error: root.net-error;
+            net-testing: root.net-testing;
+            net-lines: root.net-lines;
+            bt-open: root.bt-open;
+            bt-adapter: root.bt-adapter;
+            bt-focus: root.bt-focus;
+            bt-rows: root.bt-rows;
+            bt-name: root.bt-name;
+            bt-address: root.bt-address;
+            bt-kind: root.bt-kind;
+            bt-battery: root.bt-battery;
+            bt-device-state: root.bt-device-state;
+            bt-actions: root.bt-actions;
+            bt-busy: root.bt-busy;
+            bt-failed: root.bt-failed;
+            bt-prompt-open: root.bt-prompt-open;
+            bt-prompt-name: root.bt-prompt-name;
+            bt-prompt-code: root.bt-prompt-code;
+            bt-prompt-kind: root.bt-prompt-kind;
+            audio-open: root.audio-open;
+            audio-focus: root.audio-focus;
+            audio-failed: root.audio-failed;
+            audio-rows: root.audio-rows;
+            display-open: root.display-open;
+            display-focus: root.display-focus;
+            display-failed: root.display-failed;
+            display-outputs: root.display-outputs;
+            display-rows: root.display-rows;
+            system-open: root.system-open;
+            system-version: root.system-version;
+            system-kernel: root.system-kernel;
+            system-cpu: root.system-cpu;
+            system-ram-total: root.system-ram-total;
+            system-ram-free: root.system-ram-free;
+            system-gpus: root.system-gpus;
             decode-h264: root.decode-h264;
             decode-hevc: root.decode-hevc;
             decode-av1: root.decode-av1;
-            no-decode: root.system-no-decode;
-            resolution: root.system-resolution;
-            ip: root.system-ip;
-            boot: root.system-boot;
-            vault: root.vault.code;
-            scroll: root.system-scroll;
-            diag: root.system-diag;
-        }
-
-        // The passkey or the confirmation of a pairing covers the screen while BlueZ waits for it.
-        if root.bt-prompt-open: Passkey {
-            width: root.width;
-            height: root.height;
-            name: root.bt-prompt-name;
-            code: root.bt-prompt-code;
-            kind: root.bt-prompt-kind;
+            system-no-decode: root.system-no-decode;
+            system-resolution: root.system-resolution;
+            system-ip: root.system-ip;
+            system-boot: root.system-boot;
+            system-scroll: root.system-scroll;
+            system-diag: root.system-diag;
+            vault-code: root.vault.code;
         }
 
         // The vault's screens: the first screen, Save settings and the popup.
@@ -382,6 +288,7 @@ export component MainWindow inherits Window {
             confirm: root.confirm;
             lang: root.lang;
         }
+
         // The virtual keyboard covers the screen while it is open.
         if root.kb-open: Keyboard {
             width: root.width;

@@ -27,8 +27,8 @@ export component System inherits Rectangle {
     in property <int> scroll: 0;
     in property <int> diag: 0;
 
-    // A fact line is 36 px with 16 px between lines (scaled): the scroll moves one line at a time.
-    property <length> pitch: 52px * Theme.scale;
+    // A fact line is Theme.info-height high with Theme.space-4 between lines (scaled): the scroll moves one line at a time.
+    property <length> pitch: (Theme.info-height + Theme.space-4) * Theme.scale;
 
     background: @linear-gradient(180deg, Theme.background-top 0%, Theme.background-base 100%);
 
@@ -37,13 +37,13 @@ export component System inherits Rectangle {
     }
 
     VerticalLayout {
-        padding: 48px * Theme.scale;
-        spacing: 16px * Theme.scale;
+        padding: Theme.space-12 * Theme.scale;
+        spacing: Theme.space-4 * Theme.scale;
 
         Text {
             text: @tr("System");
             color: Theme.moon;
-            font-size: 40px * Theme.scale;
+            font-size: Theme.text-3xl * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }
@@ -54,7 +54,7 @@ export component System inherits Rectangle {
             content-y: -min(root.scroll * root.pitch, max(0px, self.content-height - self.height));
             lines := VerticalLayout {
                 width: parent.width;
-                spacing: 16px * Theme.scale;
+                spacing: Theme.space-4 * Theme.scale;
 
                 InfoLine { label: @tr("Arch Luna"); value: root.version == "" ? @tr("unknown") : root.version; }
                 InfoLine { label: @tr("Kernel"); value: root.kernel == "" ? @tr("unknown") : root.kernel; }
@@ -68,12 +68,12 @@ export component System inherits Rectangle {
                 if root.gpus.length == 0: InfoLine { label: @tr("GPU"); value: @tr("unknown"); }
                 // A GPU name is long: this line wraps instead of eliding the driver.
                 for g in root.gpus: HorizontalLayout {
-                    spacing: 16px * Theme.scale;
+                    spacing: Theme.space-4 * Theme.scale;
                     Text {
                         text: @tr("GPU");
-                        width: 300px * Theme.scale;
+                        width: Theme.info-label-width * Theme.scale;
                         color: Theme.shadow;
-                        font-size: 24px * Theme.scale;
+                        font-size: Theme.text-lg * Theme.scale;
                         font-family: Theme.font;
                         vertical-alignment: top;
                     }
@@ -81,7 +81,7 @@ export component System inherits Rectangle {
                         text: g.driver == "" ? @tr("{} (driver unknown)", g.name) : @tr("{} (driver {})", g.name, g.driver);
                         horizontal-stretch: 1;
                         color: Theme.moon;
-                        font-size: 24px * Theme.scale;
+                        font-size: Theme.text-lg * Theme.scale;
                         font-family: Theme.font;
                         wrap: word-wrap;
                     }
@@ -108,7 +108,7 @@ export component System inherits Rectangle {
         if root.no-decode: Text {
             text: @tr("No hardware decoding: Moonlight will fall back to software decoding.");
             color: Theme.alert;
-            font-size: 24px * Theme.scale;
+            font-size: Theme.text-lg * Theme.scale;
             font-family: Theme.font;
             wrap: word-wrap;
         }
@@ -125,7 +125,7 @@ export component System inherits Rectangle {
                 : root.diag == 3 ? @tr("No boot stick to save to: nothing was saved")
                 : @tr("Could not save the diagnostics");
             color: root.diag >= 3 ? Theme.alert : Theme.shadow;
-            font-size: 24px * Theme.scale;
+            font-size: Theme.text-lg * Theme.scale;
             font-family: Theme.font;
             wrap: word-wrap;
         }

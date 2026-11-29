@@ -10,18 +10,18 @@ export component Overlay inherits Rectangle {
 
     background: @linear-gradient(180deg, Theme.background-top 0%, Theme.background-base 100%);
 
-    // Row geometry: 84 px rows at a 94 px pitch (the same as the other lists).
-    property <length> row-h: 84px * Theme.scale;
-    property <length> pitch: 94px * Theme.scale;
+    // Row geometry: Theme.row-height rows at the same pitch as the other lists.
+    property <length> row-h: Theme.row-height * Theme.scale;
+    property <length> pitch: (Theme.row-height + Theme.row-gap) * Theme.scale;
 
     VerticalLayout {
-        padding: 48px * Theme.scale;
-        spacing: 16px * Theme.scale;
+        padding: Theme.space-12 * Theme.scale;
+        spacing: Theme.space-4 * Theme.scale;
 
         Text {
             text: @tr("Menu");
             color: Theme.moon;
-            font-size: 40px * Theme.scale;
+            font-size: Theme.text-3xl * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }
@@ -54,7 +54,7 @@ export component Overlay inherits Rectangle {
         Text {
             text: @tr("Arrows: move · Enter: choose · Esc: back to game");
             color: Theme.shadow;
-            font-size: 18px * Theme.scale;
+            font-size: Theme.text-xs * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
         }

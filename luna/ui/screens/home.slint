@@ -16,15 +16,15 @@ export component Home inherits VerticalLayout {
     // No controller (Core::autopad_banner): the banner while the search for known controllers is on (item 61).
     in property <bool> auto-pad-banner: false;
     in property <int> focus-index: 0;
-    spacing: 20px * Theme.scale;
+    spacing: Theme.space-5 * Theme.scale;
     if auto-pad-banner: Rectangle {
         background: Theme.steel;
-        border-radius: 14px * Theme.scale;
-        height: 64px * Theme.scale;
+        border-radius: Theme.radius-lg * Theme.scale;
+        height: Theme.banner-height * Theme.scale;
         Text {
             text: @tr("No controller — connect one by cable or pair it in Settings > Bluetooth");
             color: Theme.moon;
-            font-size: 24px * Theme.scale;
+            font-size: Theme.text-lg * Theme.scale;
             font-family: Theme.font;
             horizontal-alignment: center;
             vertical-alignment: center;
@@ -33,19 +33,19 @@ export component Home inherits VerticalLayout {
     if stream-failed: Text {
         text: @tr("Could not start the stream.");
         color: Theme.moon;
-        font-size: 24px * Theme.scale;
+        font-size: Theme.text-lg * Theme.scale;
         font-family: Theme.font;
     }
     if hosts.length == 0: Text {
         text: @tr("No host yet.");
         color: Theme.moon;
-        font-size: 32px * Theme.scale;
+        font-size: Theme.text-2xl * Theme.scale;
         font-family: Theme.font;
         horizontal-alignment: center;
         vertical-alignment: center;
     }
     HorizontalLayout {
-        spacing: 16px * Theme.scale;
+        spacing: Theme.space-4 * Theme.scale;
         for host[i] in hosts: HostCard {
             name: host.name;
             online: host.online;
@@ -66,11 +66,11 @@ export component Home inherits VerticalLayout {
             : apps-state == 5 ? @tr("The host did not answer. Press Enter to try again.")
             : @tr("Could not list the apps.");
         color: Theme.shadow;
-        font-size: 24px * Theme.scale;
+        font-size: Theme.text-lg * Theme.scale;
         font-family: Theme.font;
     }
     if apps.length > 0: GridLayout {
-        spacing: 16px * Theme.scale;
+        spacing: Theme.space-4 * Theme.scale;
         for app[j] in apps: AppTile {
             row: app.row;
             col: app.col;

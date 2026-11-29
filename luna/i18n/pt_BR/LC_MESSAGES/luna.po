@@ -705,6 +705,9 @@ msgstr "Excluir as configurações salvas?"
 msgid "Enter"
 msgstr "Digitar"
 
+msgid "Enter the password."
+msgstr "Digite a senha."
+
 msgid "Enter the password to open your saved settings"
 msgstr "Digite a senha para abrir as configurações salvas"
 
@@ -772,8 +775,8 @@ msgstr "O arquivo é criptografado com uma senha. Sem ela, não há como recuper
 msgid "The password cannot be empty."
 msgstr "A senha não pode ficar vazia."
 
-msgid "The saved Wi-Fi, Moonlight and Bluetooth pairings and the Luna settings are erased from this stick. This cannot be undone, and no password is asked."
-msgstr "Os pareamentos salvos de Wi-Fi, Moonlight e Bluetooth e as configurações do Luna serão apagados deste pendrive. Não dá para desfazer, e nenhuma senha é pedida."
+msgid "The saved Wi-Fi networks, the Moonlight and Bluetooth pairings and the Luna settings are erased from this stick. This cannot be undone, and no password is asked."
+msgstr "As redes Wi-Fi, os pareamentos do Moonlight e do Bluetooth e as configurações do Luna serão apagados deste pendrive. Não dá para desfazer, e nenhuma senha é pedida."
 
 msgid "The settings could not be saved, so the computer did not shut down."
 msgstr "Não foi possível salvar as configurações, então o computador não foi desligado."

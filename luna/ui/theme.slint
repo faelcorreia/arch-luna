@@ -1,4 +1,5 @@
-// Luna color and scale tokens. Colors come from the logo (arch-luna-logo.png).
+// Luna design tokens: colors (from the logo), the 4 px spacing grid, the type scale and the geometry shared by the
+// screens. The alignment rule (ARCH.md, UI) is that every length in `luna/ui/` comes from here.
 export global Theme {
     out property <color> navy: #10304b;
     out property <color> steel: #254863;
@@ -9,10 +10,77 @@ export global Theme {
     out property <color> alert: #ff8a7a;
     out property <color> background-top: #010408;
     out property <color> background-base: #061b31;
+    // The dim layer behind a popup.
+    out property <color> scrim: #010408e6;
     // Text scale (100 = 1.0), set by the bridge from the preferences.
     in-out property <float> scale: 1.0;
     // Top-strip emblem, at scale 1.0 (the strip itself is 56 px). Multiply by Theme.scale.
     out property <length> emblem-size: 44px;
     // Inter comes from the system package; without it, Slint falls back to the default font (DejaVu).
     out property <string> font: "Inter";
+
+    // Spacing: a 4 px grid. Every padding, spacing and gap in the screens uses one of these.
+    out property <length> space-1: 4px;
+    out property <length> space-2: 8px;
+    out property <length> space-3: 12px;
+    out property <length> space-4: 16px;
+    out property <length> space-5: 20px;
+    out property <length> space-6: 24px;
+    out property <length> space-7: 28px;
+    out property <length> space-8: 32px;
+    out property <length> space-10: 40px;
+    out property <length> space-12: 48px;
+    out property <length> space-14: 56px;
+    out property <length> space-16: 64px;
+    out property <length> space-20: 80px;
+    out property <length> space-24: 96px;
+
+    // Type scale.
+    out property <length> text-xs: 18px;
+    out property <length> text-sm: 20px;
+    out property <length> text-md: 22px;
+    out property <length> text-lg: 24px;
+    out property <length> text-xl: 26px;
+    out property <length> text-2xl: 32px;
+    out property <length> text-3xl: 40px;
+    out property <length> text-hero: 96px;
+
+    // Borders and radii.
+    out property <length> border-thin: 2px;
+    out property <length> border: 3px;
+    out property <length> radius-xs: 2px;
+    out property <length> radius-sm: 10px;
+    out property <length> radius-md: 12px;
+    out property <length> radius-lg: 14px;
+    out property <length> radius-xl: 18px;
+
+    // Geometry shared by the screens.
+    out property <length> window-min-width: 640px;
+    out property <length> window-min-height: 400px;
+    out property <length> header-height: 56px;
+    out property <length> tab-width: 180px;
+    out property <length> row-height: 84px;
+    out property <length> row-gap: 12px;
+    out property <length> card-width: 260px;
+    out property <length> card-height: 120px;
+    out property <length> app-tile-width: 180px;
+    out property <length> icon-size: 40px;
+    out property <length> signal-width: 36px;
+    out property <length> signal-height: 30px;
+    out property <length> signal-bar: 6px;
+    out property <length> signal-step: 9px;
+    out property <length> signal-base: 8px;
+    out property <length> signal-rise: 6px;
+    out property <length> field-height: 68px;
+    out property <length> key-row-height: 60px;
+    out property <length> caret-height: 42px;
+    out property <length> button-height: 80px;
+    out property <length> banner-height: 64px;
+    out property <length> info-height: 36px;
+    out property <length> info-label-width: 300px;
+    out property <length> test-label-width: 360px;
+    out property <length> toast-width: 480px;
+    out property <length> toast-top: 116px;
+    out property <length> confirm-width: 1000px;
+    out property <length> confirm-height: 470px;
 }

@@ -1,0 +1,16 @@
+import { Theme } from "../theme.slint";
+
+// Signal of a Wi-Fi network or Bluetooth device: four bars, bottom-aligned, `bars` of them lit.
+export component SignalBars inherits Rectangle {
+    in property <int> bars: 0;
+    width: Theme.signal-width * Theme.scale;
+    height: Theme.signal-height * Theme.scale;
+    for bar[b] in [1, 2, 3, 4]: Rectangle {
+        x: b * Theme.signal-step * Theme.scale;
+        width: Theme.signal-bar * Theme.scale;
+        height: (Theme.signal-base + Theme.signal-rise * b) * Theme.scale;
+        y: parent.height - self.height;
+        border-radius: Theme.radius-xs * Theme.scale;
+        background: bars > b ? Theme.moon : Theme.blue;
+    }
+}
