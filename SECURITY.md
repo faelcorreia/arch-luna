@@ -201,5 +201,10 @@ Also not protected: the password typed on the on-screen keyboard can leave copie
 
 ## Reporting a problem
 
-- "To define": the reporting channel (email, issue tracker or private contact) and how to report a vulnerability
-  without publishing it. The code and the repo do not set one.
+- Report a vulnerability privately through GitHub: the repository's **Security** tab, **Report a vulnerability**
+  (GitHub's private vulnerability reporting). Only the maintainer sees the report until a fix is out.
+- Do not open a public issue or pull request for a vulnerability, and do not post it elsewhere first.
+- Include what is affected (ISO version from `/etc/luna/version` or the release, boot mode: stick, Ventoy or PXE),
+  how to reproduce it, and what an attacker gains. A support log (`luna-logs/`) helps; check it before you attach it,
+  since it shows local IP addresses.
+- Bugs that are not security problems go to the public issue tracker.
