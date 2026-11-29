@@ -10,7 +10,7 @@ use rustls::server::{ServerConfig, ServerConnection};
 use rustls::{DigitallySignedStruct, DistinguishedName, Error, SignatureScheme, StreamOwned};
 use std::fs;
 use std::io::{Read, Write};
-use std::net::TcpListener;
+use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -18,6 +18,8 @@ use std::sync::mpsc;
 use std::thread;
 
 const APPLIST_XML: &str = include_str!("fixtures/applist.xml");
+/// The apps of the dev server (`serve_applist_for_screenshots`): "Desktop" first, as flow-check.sh streams it.
+const SCREENSHOT_APPS_XML: &str = include_str!("fixtures/screenshot_applist.xml");
 const NOT_AUTHORIZED_XML: &str = include_str!("fixtures/not_authorized.xml");
 const UNIQUEID: &str = "e71259f38987a2ea";
 const HOST: &str = "127.0.0.1";
@@ -129,9 +131,8 @@ fn conf(dir: &Path, identity: Option<&(Vec<u8>, Vec<u8>)>, srvcert: Option<&[u8]
     path
 }
 
-/// Starts a TLS server on 127.0.0.1 that takes one connection: it wants the client certificate `client`, answers
-/// `reply`, and sends the request line it got on the channel. Returns the port and the channel.
-fn serve(server: &(Vec<u8>, Vec<u8>), client: &[u8], reply: Reply) -> (u16, mpsc::Receiver<String>) {
+/// The TLS server config: `server` is its certificate and key, and it asks for the client certificate `client`.
+fn server_config(server: &(Vec<u8>, Vec<u8>), client: &[u8]) -> Arc<ServerConfig> {
     let provider = Arc::new(default_provider());
     let algorithms = provider.signature_verification_algorithms;
     let chain = CertificateDer::pem_slice_iter(&server.0).collect::<Result<Vec<_>, _>>().unwrap();
@@ -143,38 +144,98 @@ fn serve(server: &(Vec<u8>, Vec<u8>), client: &[u8], reply: Reply) -> (u16, mpsc
         .with_client_cert_verifier(Arc::new(verifier))
         .with_single_cert(chain, key)
         .unwrap();
+    Arc::new(config)
+}
+
+/// One connection: the handshake, the request head, then `reply`. Returns the request line, or `None` when the
+/// handshake is refused or the request does not come.
+fn answer(sock: TcpStream, config: Arc<ServerConfig>, reply: Reply) -> Option<String> {
+    let _ = sock.set_read_timeout(Some(Duration::from_secs(10)));
+    let conn = ServerConnection::new(config).ok()?;
+    let mut tls = StreamOwned::new(conn, sock);
+    let mut head = Vec::new();
+    let mut byte = [0u8; 1];
+    while !head.ends_with(b"\r\n\r\n") {
+        match tls.read(&mut byte) {
+            Ok(1) => head.push(byte[0]),
+            _ => return None,
+        }
+    }
+    let line = String::from_utf8_lossy(&head).lines().next().unwrap_or_default().to_string();
+    match reply {
+        Reply::Body(status, body) => {
+            let head = format!(
+                "HTTP/1.1 {status} X\r\nContent-Type: application/xml\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                body.len()
+            );
+            let _ = tls.write_all(head.as_bytes());
+            let _ = tls.write_all(body.as_bytes());
+            let _ = tls.flush();
+        }
+        Reply::Stall(d) => thread::sleep(d),
+    }
+    Some(line)
+}
+
+/// Starts a TLS server on 127.0.0.1 that takes one connection: it wants the client certificate `client`, answers
+/// `reply`, and sends the request line it got on the channel. Returns the port and the channel.
+fn serve(server: &(Vec<u8>, Vec<u8>), client: &[u8], reply: Reply) -> (u16, mpsc::Receiver<String>) {
+    let config = server_config(server, client);
     let listener = TcpListener::bind((HOST, 0)).unwrap();
     let port = listener.local_addr().unwrap().port();
     let (seen_tx, seen_rx) = mpsc::channel();
     thread::spawn(move || {
         let Ok((sock, _)) = listener.accept() else { return };
-        let _ = sock.set_read_timeout(Some(Duration::from_secs(10)));
-        let Ok(conn) = ServerConnection::new(Arc::new(config)) else { return };
-        let mut tls = StreamOwned::new(conn, sock);
-        let mut head = Vec::new();
-        let mut byte = [0u8; 1];
-        while !head.ends_with(b"\r\n\r\n") {
-            match tls.read(&mut byte) {
-                Ok(1) => head.push(byte[0]),
-                _ => return, // the handshake was refused, or the request did not come
-            }
-        }
-        let line = String::from_utf8_lossy(&head).lines().next().unwrap_or_default().to_string();
-        let _ = seen_tx.send(line);
-        match reply {
-            Reply::Body(status, body) => {
-                let head = format!(
-                    "HTTP/1.1 {status} X\r\nContent-Type: application/xml\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-                    body.len()
-                );
-                let _ = tls.write_all(head.as_bytes());
-                let _ = tls.write_all(body.as_bytes());
-                let _ = tls.flush();
-            }
-            Reply::Stall(d) => thread::sleep(d),
+        if let Some(line) = answer(sock, config, reply) {
+            let _ = seen_tx.send(line);
         }
     });
     (port, seen_rx)
+}
+
+/// The `Moonlight.conf` of the dev server: the identity, and the three hosts of `fake-moonlight write-conf`, with the
+/// pinned certificate of "Gaming PC" at 127.0.0.1 (paired). The other two are not reachable.
+fn screenshot_conf(identity: &(Vec<u8>, Vec<u8>), srvcert: &[u8]) -> String {
+    format!(
+        "[General]\nwidth=1920\nuniqueid={UNIQUEID}\ncertificate={}\nkey={}\n\n[hosts]\nsize=3\n\
+         1\\hostname=Gaming PC\n1\\localaddress={HOST}\n1\\uuid=00000000-0000-0000-0000-000000000001\n1\\srvcert={}\n\
+         2\\hostname=Living room\n2\\localaddress=192.0.2.1\n2\\srvcert=@ByteArray(fake-certificate)\n\
+         3\\hostname=Unpaired box\n3\\localaddress=192.0.2.2\n",
+        qt_bytes(&identity.0),
+        qt_bytes(&identity.1),
+        qt_bytes(srvcert)
+    )
+}
+
+/// The dev server of `shot.sh` and `flow-check.sh` (`SHOT_FAKE=1`), run with `cargo test serve_applist_for_screenshots
+/// -- --ignored` (`luna/scripts/fake-applist.sh`). It takes the HTTPS port of the apps request on 127.0.0.1 (47984),
+/// wants the client certificate of its identity, and answers `SCREENSHOT_APPS_XML`. Once it listens it writes the test
+/// `Moonlight.conf` to `FAKE_APPLIST_CONF` (through a `.tmp` file, so a file that exists is whole). It serves until
+/// `FAKE_APPLIST_STOP` exists or `FAKE_APPLIST_SECONDS` (default 600) have passed. Not a test: nothing is asserted.
+#[test]
+#[ignore = "dev server for shot.sh and flow-check.sh: cargo test serve_applist_for_screenshots -- --ignored"]
+fn serve_applist_for_screenshots() {
+    let conf = PathBuf::from(std::env::var_os("FAKE_APPLIST_CONF").expect("FAKE_APPLIST_CONF names the conf to write"));
+    let stop = std::env::var_os("FAKE_APPLIST_STOP").map(PathBuf::from);
+    let secs: u64 = std::env::var("FAKE_APPLIST_SECONDS").ok().and_then(|v| v.parse().ok()).unwrap_or(600);
+    let server = make_cert("server");
+    let identity = make_cert("identity");
+    let listener = TcpListener::bind((HOST, HTTPS_PORT)).expect("127.0.0.1:47984 is free for the fake apps server");
+    listener.set_nonblocking(true).unwrap();
+    let tmp = conf.with_extension("tmp");
+    fs::write(&tmp, screenshot_conf(&identity, &server.0)).unwrap();
+    fs::rename(&tmp, &conf).unwrap();
+    let config = server_config(&server, &identity.0);
+    let deadline = Instant::now() + Duration::from_secs(secs);
+    while Instant::now() < deadline && !stop.as_ref().is_some_and(|p| p.exists()) {
+        match listener.accept() {
+            Ok((sock, _)) => {
+                let _ = sock.set_nonblocking(false);
+                let _ = answer(sock, config.clone(), Reply::Body(200, SCREENSHOT_APPS_XML));
+            }
+            Err(_) => thread::sleep(Duration::from_millis(20)),
+        }
+    }
 }
 
 #[test]

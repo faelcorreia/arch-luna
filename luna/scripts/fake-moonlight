@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # Stand-in for the moonlight CLI, for tests and screenshots. It is not Moonlight: it prints fixed answers.
-#   fake-moonlight list <address> --csv   apps for 127.0.0.1; any other address exits 255 (not paired/unreachable)
 #   fake-moonlight pair <host> --pin N   waits FAKE_PAIR_SECONDS (default 0); with FAKE_PAIR_FAIL set exits 1
 #                                        and writes nothing; otherwise exits 0 and, if FAKE_MOONLIGHT_CONF names a
 #                                        conf that has the host, adds its srvcert (the paired state)
@@ -18,14 +17,6 @@ fi
 
 cmd="${1:-}"
 case "$cmd" in
-  list)
-    addr="${2:?usage: fake-moonlight list <address> --csv}"
-    if [ "$addr" != "127.0.0.1" ]; then
-      echo "fake-moonlight: $addr: not paired or unreachable" >&2
-      exit 255
-    fi
-    printf '%s\n' 'Desktop,1' '"Steam, Big Picture",2' '"Doom ""Eternal""",3' 'Retro Arch,4' 'Long name of a game that does not fit the tile,5' 'Media,6'
-    ;;
   pair)
     host="${2:?usage: fake-moonlight pair <host> --pin N}"
     echo "fake-moonlight: pairing ${host} with PIN ${4:-?}"
@@ -79,7 +70,7 @@ size=3
 CONF
     ;;
   *)
-    echo "usage: fake-moonlight {list|pair|stream|quit|write-conf} ..." >&2
+    echo "usage: fake-moonlight {pair|stream|quit|write-conf} ..." >&2
     exit 2
     ;;
 esac

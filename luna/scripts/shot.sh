@@ -3,8 +3,9 @@
 # screen as PNG. Usage (inside the container):
 #   scripts/shot.sh <pt_BR|en> <file.png> [key ...]
 # Keys are xdotool key names (Down, Right, Return, Escape, Tab), sent in order. With SHOT_FAKE=1 Luna runs
-# fake-moonlight and a test Moonlight.conf (two paired hosts, one unpaired); the FAKE_* variables are read by the
-# fake (see fake-moonlight). SHOT_WAIT (seconds, default 1) is the pause after the keys, before the capture.
+# fake-moonlight and a test Moonlight.conf (Gaming PC paired with apps, one more paired host, one unpaired); the apps
+# come from the dev server on 127.0.0.1:47984 (fake-applist.sh), which writes that conf. The FAKE_* variables are read
+# by the fake (see fake-moonlight). SHOT_WAIT (seconds, default 1) is the pause after the keys, before the capture.
 # SHOT_NET_TIMEOUT (seconds, default 0 = no boot Wi-Fi screen) is network_timeout_s. SHOT_NET=fake runs the fake
 # NetworkManager (`cargo test serve_for_screenshots`) on the session bus and points Luna's system bus at it; it needs
 # the whole call under `dbus-run-session`. FAKE_NM_ONLINE=1 starts the fake connected to "Casa 5G".
@@ -35,8 +36,9 @@ if [ -n "${SHOT_TOASTS:-}" ]; then
   START=1
 fi
 
+. "$HERE/fake-applist.sh"
 TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
+trap 'fake_applist_stop; rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/home/.config/luna"
 if [ -n "${SHOT_LANG_UNSET:-}" ]; then
   # No language saved: the language picker comes first when there is no vault (item 18).
@@ -46,7 +48,8 @@ else
 fi
 if [ -n "${SHOT_FAKE:-}" ]; then
   CONF="$TMP/Moonlight.conf"
-  "$HERE/fake-moonlight" write-conf "$CONF"
+  # The apps of Gaming PC come from the dev server, which writes the conf (identity and pinned srvcert) when it listens.
+  fake_applist_start "$CONF" "$TMP"
   printf 'renderer = "software"\nmoonlight_bin = "%s"\nmoonlight_conf = "%s"\n' "$HERE/fake-moonlight" "$CONF" \
     > "$TMP/config.toml"
   export FAKE_MOONLIGHT_CONF="$CONF"

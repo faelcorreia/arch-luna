@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root status_code="200">
+  <App>
+    <IsHdrSupported>0</IsHdrSupported>
+    <AppTitle>Desktop</AppTitle>
+    <ID>881448767</ID>
+  </App>
+  <App>
+    <IsHdrSupported>0</IsHdrSupported>
+    <AppTitle>Steam, Big Picture</AppTitle>
+    <ID>2</ID>
+  </App>
+  <App>
+    <IsHdrSupported>0</IsHdrSupported>
+    <AppTitle>Doom &quot;Eternal&quot;</AppTitle>
+    <ID>3</ID>
+  </App>
+  <App>
+    <IsHdrSupported>0</IsHdrSupported>
+    <AppTitle>Retro Arch</AppTitle>
+    <ID>4</ID>
+  </App>
+  <App>
+    <IsHdrSupported>1</IsHdrSupported>
+    <AppTitle>Long name of a game that does not fit the tile</AppTitle>
+    <ID>5</ID>
+  </App>
+  <App>
+    <IsHdrSupported>0</IsHdrSupported>
+    <AppTitle>Media</AppTitle>
+    <ID>6</ID>
+  </App>
+</root>
