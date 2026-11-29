@@ -29,7 +29,7 @@ FAKE_PART="$TEST_DIR/flashtestfake1p1"    # regular file named like a partition 
 cleanup() {
   if [ "${FLASH_CHECK_KEEP:-0}" != 1 ]; then
     rm -f "$ISO" "$TARGET" "$TINY" "$TEST_DIR"/part.img "$TEST_DIR/last.out" "$TEST_DIR/flashtestfake0" \
-      "$TEST_DIR/flashtestfake1p1" "$TARGET.swap"
+      "$TEST_DIR/flashtestfake1p1" "$TARGET.swap" "$TEST_DIR/vault.src" "$TEST_DIR/vault.back" "$TEST_DIR/novault.img"
     rm -rf "$FAKE_SYS"
   fi
 }
@@ -145,6 +145,53 @@ if [ "$iso_hash" = "$target_hash" ]; then ok "ISO region hash equals the ISO's, 
 # The only bytes of the ISO region that changed are the MBR entry of LUNADATA (sector 0, bytes 446-509).
 changed=$(cmp -l "$ISO" "$TARGET" 2>/dev/null | awk -v n="$ISO_BYTES" '$1 <= n {print $1 - 1}' | awk '$1 < 446 || $1 > 509' | wc -l || true)
 if [ "$changed" -eq 0 ]; then ok "no byte of the ISO region changed outside the MBR partition table"; else bad "$changed byte(s) of the ISO region changed outside the MBR table"; fi
+
+echo "Saved configuration (vault), needs mtools:"
+if ! command -v mcopy >/dev/null 2>&1 || ! command -v mmd >/dev/null 2>&1 || ! command -v mdir >/dev/null 2>&1; then
+  bad "mtools missing (mcopy, mmd, mdir): the vault cases cannot run"
+else
+  # Stands for moonlight/conf.tar.enc: flash.sh copies the bytes and never looks inside, so random bytes do.
+  VAULT_SRC="$TEST_DIR/vault.src"
+  VAULT_BACK="$TEST_DIR/vault.back"
+  head -c 5000 /dev/urandom > "$VAULT_SRC"
+  vault_sha=$(sha256sum "$VAULT_SRC" | cut -d' ' -f1)
+  # LUNADATA is the partition of $TARGET at sector $data_start (set by the positive run above; flash.sh writes it there again).
+  plant_vault() {
+    mmd -i "$TARGET@@$((data_start * SECTOR))" ::moonlight 2>/dev/null || true
+    mcopy -o -i "$TARGET@@$((data_start * SECTOR))" "$VAULT_SRC" ::moonlight/conf.tar.enc
+  }
+
+  # Case 1: the vault is kept (answers: Y, then the device name). The new LUNADATA holds the same bytes.
+  plant_vault
+  expect_ok "vault present, answer Y: flash.sh keeps it" \
+    bash -c 'printf "%s\n%s\n" "$2" "$3" | timeout "$4" env FLASH_TARGET_FILE=1 "$1" "$5" "$6"' _ "$FLASH" "Y" "$TARGET_NAME" "$TIMEOUT" "$ISO" "$TARGET"
+  if grep -qF "Keep the saved configuration (vault)? [Y/n]" "$TEST_DIR/last.out"; then ok "the vault question is asked"; else bad "the vault question is missing"; fi
+  rm -f "$VAULT_BACK"
+  if mcopy -i "$TARGET@@$((data_start * SECTOR))" ::moonlight/conf.tar.enc "$VAULT_BACK" 2>/dev/null \
+     && [ "$(sha256sum "$VAULT_BACK" | cut -d' ' -f1)" = "$vault_sha" ]; then
+    ok "the new LUNADATA holds moonlight/conf.tar.enc with the same sha256"
+  else
+    bad "the new LUNADATA does not hold the same moonlight/conf.tar.enc"
+  fi
+
+  # Case 2: the vault is discarded (answers: n, then the device name). The new LUNADATA has no vault.
+  plant_vault
+  expect_ok "vault present, answer n: flash.sh discards it" \
+    bash -c 'printf "%s\n%s\n" "$2" "$3" | timeout "$4" env FLASH_TARGET_FILE=1 "$1" "$5" "$6"' _ "$FLASH" "n" "$TARGET_NAME" "$TIMEOUT" "$ISO" "$TARGET"
+  if mdir -i "$TARGET@@$((data_start * SECTOR))" ::moonlight/conf.tar.enc >/dev/null 2>&1; then
+    bad "the vault is still on the new LUNADATA after answer n"
+  else
+    ok "answer n: the new LUNADATA has no moonlight/conf.tar.enc"
+  fi
+
+  # Case 3: no LUNADATA on the target: no vault question, the flash runs as before.
+  NOVAULT="$TEST_DIR/novault.img"
+  truncate -s $((ISO_BYTES + 128 * 1024 * 1024)) "$NOVAULT"
+  expect_ok "target without LUNADATA: flash.sh runs" \
+    bash -c 'printf "%s\n" "$2" | timeout "$3" env FLASH_TARGET_FILE=1 "$1" "$4" "$5"' _ "$FLASH" "$(basename "$NOVAULT")" "$TIMEOUT" "$ISO" "$NOVAULT"
+  if grep -qF "Keep the saved configuration" "$TEST_DIR/last.out"; then bad "a vault question was asked on a target without vault"; else ok "no vault question on a target without LUNADATA"; fi
+  rm -f "$NOVAULT"
+fi
 
 echo
 echo "Result: $pass passed, $fail failed"

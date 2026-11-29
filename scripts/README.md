@@ -32,7 +32,13 @@ sudo scripts/flash.sh <iso> <device>        # e.g. sudo scripts/flash.sh out/arc
    it is not an NVMe disk; it is removable (`/sys/block/<name>/removable` is 1) or on the USB transport (`lsblk` TRAN);
    no partition of it is mounted (this covers the disk that holds `/` and swap); it is big enough for the ISO and the
    64 MiB partition.
-2. Shows the model, serial and size of the disk, and asks you to type the device name (for example `sdb`) to confirm.
+2. Saved configuration: if the disk has a `LUNADATA` partition with `moonlight/conf.tar.enc`, its size and date are shown
+   and you are asked `Keep the saved configuration (vault)? [Y/n]` (default yes). Keeping copies `conf.tar.enc` (and
+   `conf.tar.enc.bak`) with mtools at the partition's byte offset: never mounted, never decrypted. The copy goes to a 0700
+   temp dir, is written into the new `LUNADATA`, and is checked by SHA-256 before the ISO is written and again on the
+   device after the write. Needs `mtools` (`mcopy`, `mmd`, `mdir`) only when such a partition exists; without it the script
+   refuses before writing. A failure after the ISO is written keeps the copy and prints its path.
+3. Shows the model, serial and size of the disk, and asks you to type the device name (for example `sdb`) to confirm.
    Anything else aborts with nothing written. After the answer, every check of step 1 runs again, and the disk's identity
    (sysfs path, device number, model, serial, size) must equal the one shown before the prompt. If another disk took the
    name while the prompt was open, nothing is written.

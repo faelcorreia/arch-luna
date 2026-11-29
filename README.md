@@ -67,7 +67,9 @@ It writes the ISO with `dd`, then adds a 64 MiB FAT32 partition labelled `LUNADA
 writing it refuses NVMe disks, disks that are neither removable nor on USB (external USB hard disks are accepted), and the
 disk that holds `/` or any mounted partition. It then shows the disk's model, serial and size and asks you to type the device
 name (`sdX`) to confirm; the typed name with that model and serial is the guard against the wrong disk. If the disk changes
-while the prompt is open, nothing is written. The whole disk is erased.
+while the prompt is open, nothing is written. The whole disk is erased, except the saved configuration: if the stick already
+has a vault (`moonlight/conf.tar.enc`), the script asks whether to keep it (default yes) and copies it to the new `LUNADATA`
+unchanged, still encrypted.
 Check the device name, model and serial with `lsblk` first. The details are in [`scripts/README.md`](scripts/README.md).
 
 **Plain `dd` boots, but saves nothing**

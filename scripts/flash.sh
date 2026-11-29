@@ -9,6 +9,11 @@
 # number, model, serial, size) is recorded before the prompt and must be the same after it, so a different disk that
 # took the same name while the prompt was open is refused.
 #
+# Saved configuration: when the target's LUNADATA partition holds moonlight/conf.tar.enc (and .bak), the script asks
+# whether to keep it (default yes), before the confirmation. The files are copied with mtools at the partition's byte
+# offset (never mounted, never decrypted), written into the new LUNADATA, and checked by sha256 before and after the
+# write. A failure after the ISO is written keeps the copy and prints its path.
+#
 # Test mode: FLASH_TARGET_FILE=1 takes <device> as a regular file (never under /dev), needs no root, and skips the
 # mount and transport checks. FLASH_SYSFS replaces /sys for the sysfs checks, and is honoured only in test mode; in test
 # mode the sysfs checks run only when FLASH_SYSFS is set, against the file's name. FLASH_TEST_SWAP=1 (test mode only)
@@ -30,6 +35,24 @@ else
 fi
 
 die() { echo "flash.sh: $*" >&2; exit 1; }
+
+TMP=""                      # temp dir for the image and the read-backs (removed on exit)
+VAULT_DIR=""                # 0700 temp dir with the copied vault files (removed on exit, kept after a failed write)
+VAULT_OFF=""                # byte offset of the LUNADATA partition that holds the vault, when there is one
+VAULT_KEEP=0                # 1 from the start of the ISO write on: a failure from then on keeps VAULT_DIR
+cleanup() {
+  local status=$?
+  if [ -n "$TMP" ]; then rm -rf -- "$TMP"; fi
+  if [ -n "$VAULT_DIR" ]; then
+    if [ "$VAULT_KEEP" = 1 ] && [ "$status" -ne 0 ]; then
+      echo "flash.sh: the write failed after the ISO was written; the saved configuration copy is kept at $VAULT_DIR" >&2
+      echo "flash.sh: when the stick works again, copy moonlight/conf.tar.enc back into LUNADATA (checked by sha256), then delete it" >&2
+    else
+      rm -rf -- "$VAULT_DIR"
+    fi
+  fi
+}
+trap cleanup EXIT
 
 for tool in dd sha256sum head stat sfdisk mkfs.fat blkid file mktemp; do
   command -v "$tool" >/dev/null 2>&1 || die "missing tool: $tool"
@@ -129,6 +152,57 @@ if [ "$FILE_MODE" != 1 ]; then
   echo "Serial: $(disk_field SERIAL)"
   echo "Size:   $(disk_field SIZE)"
 fi
+# Saved configuration (vault). A LUNADATA partition of the target with moonlight/conf.tar.enc is found by its label and its
+# byte offset; mtools reads it in place. The tools are required only when a LUNADATA partition is there, and are checked
+# here, before anything is written.
+sha_of() { sha256sum "$1" | cut -d' ' -f1; }
+
+find_vault() {
+  local start off label type
+  while read -r start; do
+    off=$((start * SECTOR))
+    label=$(blkid -p -O "$off" -o value -s LABEL -- "$DEV" 2>/dev/null || true)
+    [ "$label" = LUNADATA ] || continue
+    for tool in mdir mcopy mmd; do
+      command -v "$tool" >/dev/null 2>&1 || die "missing tool: $tool (needed to check the saved configuration on $DEV; install mtools)"
+    done
+    type=$(blkid -p -O "$off" -o value -s TYPE -- "$DEV" 2>/dev/null || true)
+    [ "$type" = vfat ] || die "LUNADATA on $DEV is not FAT: nothing was written"
+    if mdir -i "$DEV@@$off" ::moonlight/conf.tar.enc >/dev/null 2>&1; then
+      VAULT_OFF=$off
+      return 0
+    fi
+  done < <(sfdisk -d "$DEV" 2>/dev/null | sed -n 's/.*: *start= *\([0-9]*\),.*/\1/p' || true)
+  return 0
+}
+
+# Copies the vault files at $VAULT_OFF into a new 0700 temp dir ($VAULT_DIR). Nothing is written to the target.
+copy_vault() {
+  local name
+  VAULT_DIR=$(mktemp -d "${TMPDIR:-/tmp}/flash-vault.XXXXXX")
+  for name in conf.tar.enc conf.tar.enc.bak; do
+    if mdir -i "$DEV@@$VAULT_OFF" "::moonlight/$name" >/dev/null 2>&1; then
+      mcopy -m -i "$DEV@@$VAULT_OFF" "::moonlight/$name" "$VAULT_DIR/$name" \
+        || die "cannot read moonlight/$name on $DEV: nothing was written"
+    fi
+  done
+  [ -f "$VAULT_DIR/conf.tar.enc" ] || die "cannot read moonlight/conf.tar.enc on $DEV: nothing was written"
+}
+
+find_vault
+if [ -n "$VAULT_OFF" ]; then
+  copy_vault
+  echo "Saved configuration: moonlight/conf.tar.enc on $DEV, $(stat -c %s "$VAULT_DIR/conf.tar.enc") bytes, dated $(date -r "$VAULT_DIR/conf.tar.enc" '+%Y-%m-%d %H:%M')"
+  printf 'Keep the saved configuration (vault)? [Y/n] ' >&2
+  keep=""
+  read -r keep || true
+  case "$keep" in
+    ""|y|Y|yes|YES) echo "The saved configuration will be kept." ;;
+    n|N|no|NO) rm -rf -- "$VAULT_DIR"; VAULT_DIR=""; echo "The saved configuration will be discarded." ;;
+    *) die "answer y or n: nothing was written" ;;
+  esac
+fi
+
 echo "WARNING: everything on $DEV will be erased."
 printf 'Type the device name (%s) to confirm: ' "$NAME" >&2
 answer=""
@@ -144,6 +218,7 @@ fi
 check_target
 [ "$(device_identity)" = "$IDENT_BEFORE" ] || die "$DEV changed while the prompt was open (another disk now has this name?): nothing was written"
 
+VAULT_KEEP=1
 echo "Writing the ISO with dd..."
 dd if="$ISO" of="$DEV" bs=4M conv=fsync,notrunc status=progress
 sync
@@ -186,8 +261,18 @@ printf '%s\n' "$dev_table" | normalize | grep -qxF "start=$DATA_START,size=$DATA
 
 # Formats the 64 MiB in a temporary file and copies it into the device at the partition's offset (no root, no loop).
 TMP=$(mktemp -d "${TMPDIR:-/tmp}/flash.XXXXXX")
-trap 'rm -rf "$TMP"' EXIT
 mkfs.fat -F 32 -S 512 -n LUNADATA -C "$TMP/luna.img" $((DATA_MIB * 1024)) >/dev/null
+if [ -n "$VAULT_DIR" ]; then
+  # The vault files go into the image first, and each one is read back from the image and must match its copy.
+  mmd -i "$TMP/luna.img" ::moonlight
+  mkdir "$TMP/check"
+  for name in conf.tar.enc conf.tar.enc.bak; do
+    [ -f "$VAULT_DIR/$name" ] || continue
+    mcopy -i "$TMP/luna.img" "$VAULT_DIR/$name" "::moonlight/$name"
+    mcopy -i "$TMP/luna.img" "::moonlight/$name" "$TMP/check/$name"
+    [ "$(sha_of "$TMP/check/$name")" = "$(sha_of "$VAULT_DIR/$name")" ] || die "moonlight/$name in the new image does not match its copy: LUNADATA was not written"
+  done
+fi
 dd if="$TMP/luna.img" of="$DEV" bs=1M seek=$((DATA_START * SECTOR / 1048576)) conv=notrunc status=none
 sync
 
@@ -208,4 +293,19 @@ label=$(blkid -p -o value -s LABEL "$TMP/part.img" 2>/dev/null || true)
 [ "$label" = LUNADATA ] || die "LUNADATA label not found on the new partition (got '${label:-none}')"
 file -s "$TMP/part.img" | grep -q 'FAT (32 bit)' || die "the new partition is not FAT32"
 echo "LUNADATA ok: FAT32, label LUNADATA, sector $DATA_START, $DATA_MIB MiB"
+
+if [ -n "$VAULT_DIR" ]; then
+  # Read back from the device: each vault file must match its copy.
+  flush_device
+  mkdir "$TMP/devcheck"
+  for name in conf.tar.enc conf.tar.enc.bak; do
+    [ -f "$VAULT_DIR/$name" ] || continue
+    mcopy -i "$DEV@@$((DATA_START * SECTOR))" "::moonlight/$name" "$TMP/devcheck/$name" \
+      || die "cannot read moonlight/$name back from $DEV"
+    [ "$(sha_of "$TMP/devcheck/$name")" = "$(sha_of "$VAULT_DIR/$name")" ] || die "moonlight/$name on $DEV does not match its copy"
+  done
+  echo "Saved configuration kept: moonlight/conf.tar.enc and its copy match (sha256 checked on the device)"
+  rm -rf -- "$VAULT_DIR"
+  VAULT_DIR=""
+fi
 echo "Done. Boot the stick; Luna keeps the vault in LUNADATA."
