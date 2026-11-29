@@ -137,6 +137,12 @@ Not applicable: Luna does not use tmux. The session is `moon-session` on openbox
   list needs them and the crate has no feature to turn them off. Its `127.0.0.1` UDP socket is the crate's signal
   socket (ephemeral port). The VM's `ss -lunp` (`captures/item48/`) shows no other Luna socket; `zbus`, `gilrs`, `rustls`
   and `slint` open no TCP or UDP listener there.
+- Firewall (item 58): `nftables.service` loads `/etc/nftables.conf` at boot. Input policy `drop`; it accepts loopback,
+  `established,related`, the ICMP/ICMPv6 IP needs (echo, errors, neighbour discovery, router advertisement, MLD
+  query), DHCPv4/v6 replies, and mDNS UDP 5353 only from private and link-local sources (`10/8`, `172.16/12`,
+  `192.168/16`, `169.254/16`; `fe80::/10`, `fc00::/7`). Output open; no forward chain. The Moonlight stream passes as
+  `established,related`, since the client opens every flow. `avahi` stays as a dependency of `libcups` and
+  `pipewire-pulse`, with no unit enabled. Details and measures in SECURITY.md ("Closed by item 58", Known gaps 3).
 - Boot: `moon-session` starts openbox, runs `moon-display auto` and enters `while :; do luna; sleep 1; done`.
   The tty1 autologin (`iso/build.sh`) runs `startx /usr/local/bin/moon-session -- vt1 -keeptty -nolisten tcp` from
   `/root/.bash_profile` with `exec`: no prompt on the TTY, and when the session ends the login ends too. `DontVTSwitch`
