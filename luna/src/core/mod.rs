@@ -32,7 +32,7 @@ pub use bluetooth::{DeviceAction, Row as BtRow, View as BtView};
 pub use display::Row as DisplayRow;
 pub use system::DiagState;
 pub use hosts::{AppsState, APP_COLUMNS};
-pub use keyboard::{Key, KeyKind, Mode, Purpose};
+pub use keyboard::{Key, Keyboard, KeyKind, Mode, Purpose};
 pub use netconf::{FormError, FormKind, NetconfState, View as NetconfView};
 pub use network::{Opened, Status as WifiStatus};
 pub use pairing::PairState;

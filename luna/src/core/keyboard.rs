@@ -120,7 +120,8 @@ impl Core {
 }
 
 impl Keyboard {
-    fn new(purpose: Purpose, mode: Mode, max_len: usize) -> Keyboard {
+    /// A closed-by-default keyboard for a field; the drawing bridge's tests build one this way.
+    pub fn new(purpose: Purpose, mode: Mode, max_len: usize) -> Keyboard {
         let layer = if mode == Mode::Ip { Layer::Symbols } else { Layer::Letters };
         Keyboard {
             purpose,
@@ -179,7 +180,7 @@ impl Keyboard {
         (show(&self.text[..self.cursor]), show(&self.text[self.cursor..]))
     }
 
-    fn apply(&mut self, action: Action) -> Option<Done> {
+    pub fn apply(&mut self, action: Action) -> Option<Done> {
         match action {
             Action::Up => self.move_row(-1),
             Action::Down => self.move_row(1),

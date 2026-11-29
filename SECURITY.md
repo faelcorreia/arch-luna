@@ -39,9 +39,9 @@ text says "to define". Where a fact was not confirmed, it says "to confirm". Des
   read-only at runtime), and the diagnostic logs on the stick (no secret, see "Logs").
 - **Writes:** `.tmp`, `sync`, copy to `.bak`, `rename`, `sync` of the folder (`ARCH.md`, "Implemented (item 17)"). A
   restore writes nothing until every entry has passed its check, and the archive refuses symlinks and hard links.
-- **Not protected:** a weak password (PBKDF2 slows guessing, it does not stop a short one); the copies of the
-  password typed on the keyboard that Slint keeps for drawing (`ARCH.md`, "Known debts"); and the data at rest after
-  the stick is copied elsewhere.
+- **Not protected:** a weak password (PBKDF2 slows guessing, it does not stop a short one); the copies that Slint
+  keeps for drawing while the password is shown with the show key (hidden, the password reaches Slint as bullets
+  only; `ARCH.md`, "Known debts"); and the data at rest after the stick is copied elsewhere.
 
 ## Finding the pendrive: ID, not scan
 
@@ -65,8 +65,27 @@ text says "to define". Where a fact was not confirmed, it says "to confirm". Des
   on the PC. After `pair_timeout_s` (default 120 s) the child is killed.
 - The paired host's certificate (`srvcert`) is what identifies the host from then on. The `srvcert` is stored in
   `Moonlight.conf` (`ARCH.md`, "Config and state").
-- Pairing logs and the support log never carry the PIN, the password or a certificate (`ARCH.md`, "Config and
-  state", `luna-logs/`).
+- Moonlight's own pairing log, read in moonlight-qt master `a85f933` (2026-11-29): the PIN is not printed. It is made
+  in `app/cli/pair.cpp:61-62` and handed to the PIN screen by the `pairing` signal (`pair.cpp:88`), and neither
+  `pair.cpp` nor `app/backend/nvpairingmanager.cpp` logs it. The salted PIN and the AES key derived from it
+  (`nvpairingmanager.cpp:259-262`) are not logged either. The private key and the server certificate are not logged
+  (`qCritical` texts at `nvpairingmanager.cpp:272-396` name the stage, not the bytes). What Moonlight does print:
+  - `app/backend/nvhttp.cpp:551-553`: `qInfo() << "Executing request:" << url` at the verbose level, which is the
+    default of `openConnectionToString` (`app/backend/nvhttp.h:142`). `pair` does not lower it (`app/main.cpp:822-825`
+    only silences the `list` command). So the pairing URLs reach stderr with their queries: `clientcert=` (the hex of
+    the client certificate, `nvpairingmanager.cpp:264-267`), `clientchallenge=` (`:298-299`),
+    `serverchallengeresp=` (`:329-330`), `clientpairingsecret=` (`:376-377`).
+  - `nvhttp.cpp:537-541` and `:559-561`: `qWarning` with the full URL of a timed-out request, so the same queries
+    appear in a timeout (at the default level too, `:539`).
+  - `app/main.cpp:132-133` redacts `&rikey=` and `&rikeyid=` (stream keys) from every log line; the pairing values
+    have no such redaction.
+  - On Linux Moonlight writes its log to stderr (`app/main.cpp:58-66`: `LOG_TO_FILE` is only for Windows and macOS
+    release builds), and Luna sends stderr to `/tmp/moonlight.log` (`luna/src/adapters/moonlight.rs:244-245`).
+  - Decided (pela sessão, por padrão): the support log and `diag.txt` filter those lines, see "Support logs without secrets".
+    The pairing values are not the PIN and not a key, but they are the material an attacker would need to try PINs
+    offline against a captured log, so they stay out of the stick.
+- Pairing logs and the support log never carry the PIN, the password, a certificate or a pairing value
+  (`ARCH.md`, "Config and state", `luna-logs/`).
 
 ## Host certificate pinning for the app list
 
@@ -83,9 +102,13 @@ text says "to define". Where a fact was not confirmed, it says "to confirm". Des
 - `luna-logs/<stamp>.txt` on the stick (`luna/src/adapters/diag/support.rs`) holds the time, the reason, the version,
   the system facts, the network block (`ip -br addr`, `ip route`, the probes of each host), and the tail of Luna's
   and Moonlight's logs (300 lines, 96 KiB each). At most 20 files and 256 KiB each.
-- The file must not carry a password, a PIN or a certificate. The code does not filter the log tails, so this rests
-  on what the programs print. "To confirm" on the Moonlight log tail: whether Moonlight ever prints the PIN or the
-  key (not checked in this file).
+- The file must not carry a password, a PIN, a certificate or a pairing value. The filter is `scrub` in
+  `luna/src/adapters/diag/redact.rs` (tests in the same file), applied to each log tail by `net::log_tail`, so the
+  support log and `diag.txt` ("Save diagnostics") both get it. It drops every line with `clientcert=`,
+  `clientchallenge=`, `serverchallengeresp=` or `clientpairingsecret=` (the pairing requests Moonlight prints, see
+  "Moonlight identity and PIN pairing"), every line with the word PIN in any case, and a PEM block from its
+  `-----BEGIN` line to its `-----END` line. The rest of the text is kept byte for byte. Moonlight does not print the
+  PIN, so the PIN rule is a guard, not a fix (read at moonlight-qt `a85f933`).
 - The support log contains IP addresses of the local network. It is not a secret, but it is personal data about the
   house network; that is why it is written only to the stick and never sent anywhere.
 - When Luna gives up, `iso/build.sh` calls `luna --save-log` (item 41). With no stick nothing is written.
@@ -212,8 +235,8 @@ hardware round (item 4 of the backlog).
 8. **Vault password loss.** A forgotten password means the saved configuration is lost. There is no recovery by
    design (`README.md`).
 
-Also not protected: the password typed on the on-screen keyboard can leave copies in Slint's drawing strings
-(`ARCH.md`, "Known debts"); and the support log's network block shows local IP addresses.
+Also not protected: a password shown with the on-screen keyboard's show key can leave copies in Slint's drawing
+strings (`ARCH.md`, "Known debts"); and the support log's network block shows local IP addresses.
 
 ## Reporting a problem
 

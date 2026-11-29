@@ -22,8 +22,10 @@ mod settings;
 mod system;
 mod toast;
 mod x11;
+#[cfg(test)]
+mod keyboard_tests;
 
-use crate::core::{Action, Core, Event, Focus, Key, KeyKind, Mode, NetField, Purpose, Request};
+use crate::core::{Action, Core, Event, Focus, Key, KeyKind, Keyboard, Mode, NetField, Purpose, Request};
 use crate::input::{InputEvent, Link};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -327,13 +329,23 @@ fn draw(w: &MainWindow, core: &Core, applied_lang: &RefCell<String>) {
     }
 }
 
+/// The text of the open keyboard as the drawing side hands it to Slint: before and after the caret. A closed keyboard
+/// gives two empty texts. A password is bullets (its length only) until the show key reveals it, and the text is
+/// bullets again once it is hidden (item 62). Pure; tests in `keyboard_tests.rs`.
+fn keyboard_text(kb: Option<&Keyboard>) -> (String, String) {
+    kb.map(Keyboard::display).unwrap_or_default()
+}
+
 // Virtual keyboard: the open keyboard, its text around the caret, its keys and the key in focus.
 fn draw_keyboard(w: &MainWindow, core: &Core) {
     let Some(kb) = core.keyboard() else {
+        // Closed (confirmed, cancelled, or left the screen): the copies Slint keeps for the text are emptied too.
         w.set_kb_open(false);
+        w.set_kb_before("".into());
+        w.set_kb_after("".into());
         return;
     };
-    let (before, after) = kb.display();
+    let (before, after) = keyboard_text(Some(kb));
     let keys = kb.keys();
     w.set_kb_open(true);
     // The numbers are read by the .slint (`Keyboard.purpose`, `Keyboard.mode`).

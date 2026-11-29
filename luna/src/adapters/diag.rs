@@ -8,6 +8,7 @@
 
 mod net;
 mod parse;
+mod redact;
 mod report;
 mod support;
 #[cfg(test)]

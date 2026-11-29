@@ -4,6 +4,7 @@
 //! read from the conf: no password, PIN or certificate. The text is `report.rs`'s job.
 
 use crate::adapters::moonlight::{parse::parse_conf, MOONLIGHT_LOG, SERVER_PORT};
+use super::redact::scrub;
 use crate::adapters::timed::{self, RunError};
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom, Write};
@@ -99,7 +100,8 @@ fn serverinfo_code(address: &str) -> Option<u16> {
     line.split_whitespace().nth(1)?.parse().ok()
 }
 
-/// The last `LOG_LINES` lines of a log, read from at most its last `LOG_BYTES`. A missing file says so.
+/// The last `LOG_LINES` lines of a log, read from at most its last `LOG_BYTES`, without the lines that carry a secret
+/// (`redact::scrub`, item 62; the report and the support log both take their tails from here). A missing file says so.
 pub fn log_tail(path: &str) -> String {
     let Ok(mut file) = File::open(path) else {
         return format!("({path} not found)");
@@ -112,7 +114,7 @@ pub fn log_tail(path: &str) -> String {
     }
     let text = String::from_utf8_lossy(&bytes);
     let lines: Vec<&str> = text.lines().collect();
-    lines[lines.len().saturating_sub(LOG_LINES)..].join("\n")
+    scrub(&lines[lines.len().saturating_sub(LOG_LINES)..].join("\n"))
 }
 
 /// The two logs of a report, with their names: Moonlight's (`adapters/moonlight.rs`) and Luna's.

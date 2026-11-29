@@ -1,7 +1,8 @@
 //! The support logs on the boot stick (item 41): `luna-logs/<AAAAMMDD-HHMMSS>.txt`, written when a Moonlight failure
 //! asks for it (`Request::SupportLog`, at most one every `MIN_GAP`) or when the Luna loop gives up (`luna --save-log`).
 //! The folder keeps `MAX_FILES` files (the oldest go first) and each file is at most `MAX_BYTES`. The rules here are
-//! pure (`due`, `to_delete`, `cap`, `file_name`); the write goes through `vault::owner::with_stick` (the same mount
+//! pure (`due`, `to_delete`, `cap`, `file_name`); the log tails it writes are scrubbed at the source (`net::log_tail`,
+//! `diag/redact.rs`). The write goes through `vault::owner::with_stick` (the same mount
 //! and locator as the vault and the report). Tests in `diag/support/tests.rs`.
 
 use crate::adapters::vault::{owner, locate::Roots};
