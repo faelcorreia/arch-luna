@@ -64,12 +64,9 @@ pub enum Request {
     BtReply { accept: bool },
     /// B during a pairing that shows a passkey: the owner cancels it on the device. Answer: `Event::BtOpResult`.
     BtCancelPair { address: String },
-    /// Keep (true) or stop (false) the search of the auto-pairing of controllers (item 14). It stays on until asked
-    /// off; the owner reads the devices on each tick. Answer: `Event::Bluetooth`.
+    /// Keep (true) or stop (false) the search that reconnects known controllers (item 14). It stays on until asked
+    /// off; the owner reads the devices on each tick. It pairs nothing (item 61). Answer: `Event::Bluetooth`.
     BtAutoScan(bool),
-    /// Pair a controller the auto search found. The owner's agent accepts its Just Works or confirmation only (a typed
-    /// code still goes to the screen). Answer: `Event::BtOpResult`, then `Event::ConfigDirty` on success, then `Event::Bluetooth`.
-    BtAutoPair { address: String },
     /// A device of the audio kind connected: it should become the audio output. PLACEHOLDER: nothing handles it
     /// yet; `adapters/audio.rs` (item 15) takes it.
     PreferAudioSink { address: String },

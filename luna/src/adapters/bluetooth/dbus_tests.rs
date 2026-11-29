@@ -204,7 +204,7 @@ fn a_legacy_controller_is_answered_with_passkey_zero_without_a_prompt() {
     assert!(!events.try_iter().any(|e| matches!(e, Event::BtPrompt { .. })), "no prompt for a gamepad");
 }
 
-/// A gamepad that asks for a PIN gets `0000` at once, with no prompt (manual pairing and auto-pairing alike).
+/// A gamepad that asks for a PIN gets `0000` at once, with no prompt, for a pairing the user started.
 #[test]
 fn a_gamepad_asked_for_a_pin_gets_0000_without_a_prompt() {
     let state = fake::seeded();
@@ -235,13 +235,12 @@ fn a_keyboard_asked_for_a_pin_still_shows_the_on_screen_code() {
     assert!(state.lock().unwrap().log.contains(&format!("pin {code}")));
 }
 
-/// The policy and the owner together: while the search is on, a controller that comes into range is paired,
-/// trusted and connected by the core's request, with no user step; a headset in range is not paired. The core gets
-/// the owner's reads and its requests go back to the owner, as `main.rs` wires them. Bounded by a deadline.
+/// The policy and the owner together (item 61): while the search is on, a controller in range is not paired by
+/// itself. The core asks for the search; nothing asks BlueZ to pair, and the agent is never asked. Bounded by a deadline.
 #[test]
-fn a_controller_that_appears_is_paired_by_the_policy_and_a_headset_is_not() {
+fn a_controller_that_appears_is_not_paired_by_itself() {
     let state = fake::seeded();
-    state.lock().unwrap().devices.iter_mut().find(|d| d.address == LEGACY_PAD).expect("pad").near = false;
+    state.lock().unwrap().devices.iter_mut().find(|d| d.address == APPEARING).expect("controller").near = false;
     let guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     let server = fake::serve(state.clone()).expect("fake BlueZ on the session bus");
     let (ev_tx, ev_rx) = mpsc::channel();
@@ -254,29 +253,29 @@ fn a_controller_that_appears_is_paired_by_the_policy_and_a_headset_is_not() {
     let ctx = Ctx::new(settings, worker, answers);
     let owner = thread::spawn(move || serve(&ctx, &mut main, &req_rx, &ev_tx));
     let mut core = Core::new("en", 100);
-    let deadline = Instant::now() + Duration::from_secs(20);
+    let deadline = Instant::now() + Duration::from_secs(4);
     let mut appeared = false;
-    let mut paired = false;
-    while !paired && Instant::now() < deadline {
+    let mut search_asked = false;
+    while Instant::now() < deadline {
         let Ok(ev) = ev_rx.recv_timeout(Duration::from_millis(200)) else { continue };
         if !appeared && matches!(ev, Event::Bluetooth(_)) {
             state.lock().unwrap().devices.iter_mut().find(|d| d.address == APPEARING).expect("controller").near = true;
             appeared = true;
         }
         for req in core.apply_event(ev) {
+            search_asked |= req == Request::BtAutoScan(true);
             let _ = req_tx.send(req);
         }
-        paired = state.lock().unwrap().devices.iter().any(|d| d.address == APPEARING && d.paired && d.connected);
     }
     drop(req_tx);
     owner.join().expect("owner loop");
     let s = state.lock().unwrap();
     let pad = s.devices.iter().find(|d| d.address == APPEARING).expect("controller");
-    assert!(pad.paired && pad.trusted && pad.connected, "paired, trusted and connected by the policy");
-    assert!(s.log.contains(&format!("agent RequestConfirmation {APPEARING}")), "Just Works or confirmation accepted");
+    assert!(appeared && search_asked, "the controller came into range while the search was on");
+    assert!(!pad.paired && !pad.connected, "a new controller in range is not paired by itself");
+    assert!(!s.log.iter().any(|l| l.contains("pair ") || l.starts_with("agent ")), "BlueZ and the agent were never asked");
     assert!(!s.devices.iter().find(|d| d.address == HEADSET).expect("headset").paired, "a headset is not paired");
-    assert!(!s.log.iter().any(|l| l == &format!("pair {HEADSET}")), "BlueZ was never asked to pair the headset");
-    assert!(core.toasts().iter().all(|t| t.name != "Wireless Controller"), "the controller's toast comes from the input layer");
+    drop(s);
     drop(server);
     drop(guard);
 }
@@ -384,7 +383,7 @@ fn serve_for_bt_screenshots() {
     {
         let mut s = state.lock().unwrap();
         // Quiet by default: the legacy controller in range would put its passkey on Home. FAKE_BT_APPEAR=1 brings a
-        // controller into range, which the auto-pairing then pairs (the notice on Home).
+        // controller into range, which stays unpaired (item 61): the banner stays on Home.
         for d in s.devices.iter_mut().filter(|d| d.address == LEGACY_PAD) {
             d.near = false;
         }

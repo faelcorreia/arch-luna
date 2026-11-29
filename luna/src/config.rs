@@ -68,7 +68,7 @@ impl Default for SystemConfig {
 pub struct Prefs {
     pub lang: String,
     pub text_scale: u32,
-    /// "Pair controllers by themselves" (item 14): on when the file does not say.
+    /// "Reconnect known controllers" (item 14, the pref keeps its name): on when the file does not say.
     pub auto_pad: bool,
     /// The chosen audio output (its PulseAudio name); "" when none was chosen.
     pub audio_sink: String,

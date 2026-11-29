@@ -39,7 +39,7 @@ export component MainWindow inherits Window {
     // 0 no host chosen, 1 loading, 2 ready, 3 not paired or unreachable, 4 failed, 5 no answer in time (Core::AppsState).
     in property <int> apps-state: 0;
     in property <bool> stream-failed: false;
-    // Auto-pairing of controllers (item 14): the "No controller" banner and Settings row 5 (on or off).
+    // Known controllers (item 14, item 61): the "No controller" banner and Settings row 5 (on or off).
     in property <bool> auto-pad-banner: false;
     in property <bool> auto-pad: true;
     // Toasts (item 30, Core::toasts): at most three, top right, drawn over the screen and never taking input.

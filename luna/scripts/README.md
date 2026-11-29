@@ -43,8 +43,8 @@
   and a stream that ends with the overlay up leaves Luna focused. Pairing: a pairing past `pair_timeout_s` is killed, and
   B then yes cancels one. Exits 1 on the first failure. Inside the container:
   `luna/scripts/dev-container.sh 'scripts/flow-check.sh'`.
-- Item 14 (auto-pairing): `SHOT_BT=fake` shows Home with the "No controller" banner; add `FAKE_BT_APPEAR=1` for the
-  "Controller paired" notice. Settings row 5 is `Tab Down Down Down Down Down Down`.
+- Item 14 (known controllers, item 61): `SHOT_BT=fake` shows Home with the "No controller" banner; add `FAKE_BT_APPEAR=1`
+  to bring a controller into range, which stays unpaired (no notice). Settings row 5 is `Tab Down Down Down Down Down Down`.
 - Item 30 (toasts): `SHOT_FAKE=1 SHOT_TOASTS=1 scripts/shot.sh pt_BR /shots/toasts.png` (and `en`) draws three toasts over
   Home (the demo knob `LUNA_TOAST_DEMO`); they last 4 s, so the capture is taken soon after start.
 - Item 15 (audio and screens): `dev-container.sh 'dbus-run-session -- scripts/audio-check.sh'` starts PipeWire with two null

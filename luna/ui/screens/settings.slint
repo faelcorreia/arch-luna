@@ -2,7 +2,7 @@ import { Theme } from "../theme.slint";
 import { ListRow } from "../components/list_row.slint";
 
 // Settings: language (item 0), text size (item 1), Wi-Fi (item 2, opens the Wi-Fi screen), Network (item 3, opens
-// the Network screen), Bluetooth (item 4, opens the Bluetooth screen), pairing of controllers by themselves (item 5,
+// the Network screen), Bluetooth (item 4, opens the Bluetooth screen), reconnect known controllers (item 5,
 // on or off), Audio (item 6, opens the Audio screen), Display (item 7, opens the Display screen) and System (item 8,
 // opens the System screen, `system-version` its value), Save settings (item 9, opens the explanation; disabled
 // without storage, `vault-code` says why). Left/right change a value; Enter toggles the language. `wifi-ssid` is the network in use ("" when there is none); `net-summary` is its IPv4
@@ -61,7 +61,7 @@ export component Settings inherits Rectangle {
         focused: focus-index == 4;
     }
     ListRow {
-        label: @tr("Pair controllers by themselves");
+        label: @tr("Reconnect known controllers");
         value: auto-pad ? @tr("On") : @tr("Off");
         focused: focus-index == 5;
     }

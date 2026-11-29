@@ -13,7 +13,7 @@ export component Home inherits VerticalLayout {
     in property <int> apps-state: 0;
     // The last stream could not start (Core::stream_failed); cleared by the next Accept.
     in property <bool> stream-failed: false;
-    // Auto-pairing of controllers (Core::autopad_banner): the "No controller" banner while the search is on.
+    // No controller (Core::autopad_banner): the banner while the search for known controllers is on (item 61).
     in property <bool> auto-pad-banner: false;
     in property <int> focus-index: 0;
     spacing: 20px * Theme.scale;
@@ -22,7 +22,7 @@ export component Home inherits VerticalLayout {
         border-radius: 14px * Theme.scale;
         height: 64px * Theme.scale;
         Text {
-            text: @tr("No controller — put your controller in pairing mode");
+            text: @tr("No controller — connect one by cable or pair it in Settings > Bluetooth");
             color: Theme.moon;
             font-size: 24px * Theme.scale;
             font-family: Theme.font;

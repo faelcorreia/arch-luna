@@ -1,7 +1,8 @@
 //! Bluetooth in the core: the list of devices (grouped by type, connected first), the device screen (its actions,
 //! Forget with confirmation), the passkey or confirmation prompt, and the owner's results. Pure: the owner
 //! `adapters/bluetooth.rs` does the I/O. The screens are `ui/screens/bluetooth.slint` and `ui/screens/passkey.slint`.
-//! Tests in `core/bluetooth/tests.rs`. The auto-pairing of controllers (item 14) is `bluetooth/autopair.rs`.
+//! Tests in `core/bluetooth/tests.rs`. The reconnection of known controllers (item 14, item 61) is
+//! `bluetooth/autopair.rs`.
 
 mod autopair;
 
@@ -83,7 +84,7 @@ pub struct BtState {
     failed: Option<(String, BtOp)>,
     prompt: Option<Prompt>,
     transition: Option<Transition>,
-    /// The auto-pairing of controllers (item 14): the search asked for, the controller being paired.
+    /// The reconnection of known controllers (item 14): the search asked for.
     auto: AutoPad,
 }
 
@@ -369,16 +370,13 @@ impl Core {
             Event::BtOpResult { address, op, ok } => {
                 self.bt.busy = None;
                 self.bt.prompt = None;
-                // A controller the policy paired shows no failure on the device screen (autopair.rs).
-                if !self.autopad_result(&address, op) {
-                    if ok {
-                        self.bt.failed = None;
-                        if op == BtOp::Forget && self.bt.view == View::Detail(address.clone()) {
-                            self.bt.view = View::List;
-                        }
-                    } else {
-                        self.bt.failed = Some((address, op));
+                if ok {
+                    self.bt.failed = None;
+                    if op == BtOp::Forget && self.bt.view == View::Detail(address.clone()) {
+                        self.bt.view = View::List;
                     }
+                } else {
+                    self.bt.failed = Some((address, op));
                 }
                 self.clamp_bt();
             }

@@ -509,11 +509,11 @@ msgstr "Digite este código no aparelho e aperte Enter:"
 msgid "A: done · B: cancel"
 msgstr "A: pronto · B: cancelar"
 
-msgid "No controller — put your controller in pairing mode"
-msgstr "Nenhum controle — coloque o controle em modo de pareamento"
+msgid "No controller — connect one by cable or pair it in Settings > Bluetooth"
+msgstr "Nenhum controle — conecte um com fio ou pareie em Ajustes > Bluetooth"
 
-msgid "Pair controllers by themselves"
-msgstr "Parear controles sozinho"
+msgid "Reconnect known controllers"
+msgstr "Reconectar controles conhecidos"
 
 msgid "Display"
 msgstr "Tela"

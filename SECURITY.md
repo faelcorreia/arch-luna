@@ -201,9 +201,9 @@ hardware round (item 4 of the backlog).
 6. **`moon-usb up <partition>` takes any `/dev/` node.** The argument is checked only for `/dev/` and `..`
    (`iso/build.sh`). The only caller is Luna's vault owner, which passes the locator's partition, and the session
    is already root. Low risk, but it is a convention and not a code limit.
-7. **Automatic pairing of input devices.** A device that advertises the gamepad class while no pad is connected is
-   paired on its own, and a keyboard-capable device with that advertisement would type into the session
-   (`ARCH.md`, "Known risks"). Closing it is listed there.
+7. **Closed (item 61): automatic pairing of input devices.** Luna no longer pairs a device by itself. A new device
+   pairs only when the user picks it on the Bluetooth screen, and the agent refuses any other pairing; known controllers
+   reconnect by their bonded ID, which needs the link key (`ARCH.md`, "Known risks").
 8. **Vault password loss.** A forgotten password means the saved configuration is lost. There is no recovery by
    design (`README.md`).
 

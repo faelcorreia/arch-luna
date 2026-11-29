@@ -61,9 +61,9 @@ pub struct Core {
     /// The focus in the overlay menu (an index into `overlay::MenuItem::ALL`).
     overlay_focus: usize,
     pads: usize,
-    /// Setting "Pair controllers by themselves" (Settings row 5, on by default; `bluetooth/autopair.rs`).
+    /// Setting "Reconnect known controllers" (Settings row 5, on by default; `bluetooth/autopair.rs`).
     auto_pad: bool,
-    /// The time since Luna started, set by the bridge (the clock of the auto-pairing retries).
+    /// The time since Luna started, set by the bridge (the clock of the vault's autosave).
     clock: std::time::Duration,
     hosts: Vec<Host>,
     /// Address of the host whose apps are shown.

@@ -1,5 +1,6 @@
-//! The auto-pairing policy: the search on and off, the known controllers first, the new ones paired one at a time,
-//! the headset and the keyboard left alone, the toast of a pairing, and the setting in Settings row 5.
+//! The reconnection policy (item 14, item 61): the search on and off, the known controllers connected first, and no
+//! new device paired by itself (a headset, a keyboard, a new controller alike); the toast of a pairing the user asked
+//! for, and the setting in Settings row 5.
 
 use crate::core::{Action, BtDevice, BtOp, BtSnapshot, Core, DeviceKind, Event, Request};
 use std::time::Duration;
@@ -77,52 +78,30 @@ fn a_stream_stops_the_search_and_its_end_resumes_it() {
 }
 
 #[test]
-fn a_new_gamepad_is_paired_and_a_headset_or_a_keyboard_is_not() {
+fn a_new_controller_in_range_is_not_paired_by_itself_however_often_it_is_seen() {
     let mut c = fresh();
-    let devices = vec![
-        dev(HEADSET, "Fone", DeviceKind::Audio),
-        dev(KEYBOARD, "Teclado", DeviceKind::Input),
-        dev(PAD, "Wireless Controller", DeviceKind::Controller),
-    ];
-    let reqs = c.apply_event(read(devices));
-    assert_eq!(reqs, vec![Request::BtAutoScan(true), Request::BtAutoPair { address: PAD.into() }]);
+    let devices = || {
+        vec![
+            dev(HEADSET, "Fone", DeviceKind::Audio),
+            dev(KEYBOARD, "Teclado", DeviceKind::Input),
+            dev(PAD, "Wireless Controller", DeviceKind::Controller),
+        ]
+    };
+    assert_eq!(c.apply_event(read(devices())), vec![Request::BtAutoScan(true)], "only the search, no pairing");
+    for s in [5, 30, 120] {
+        c.set_clock(Duration::from_secs(s));
+        assert!(c.apply_event(read(devices())).is_empty(), "nothing asked at {s} s");
+    }
+    assert!(c.autopad_banner(), "the banner stays: the user is told to connect or pair one");
 }
 
 #[test]
-fn a_failed_controller_is_tried_again_only_after_the_cooldown() {
-    // Fake clock: the core's time is set by the test, the way the bridge sets it.
-    let secs = |s: u64| Duration::from_secs(s);
+fn a_paired_controller_that_is_not_connected_is_connected_once_per_arming() {
+    let mut pad = dev(PAD, "Xbox", DeviceKind::Controller);
+    pad.paired = true;
     let mut c = fresh();
-    let devices = || vec![dev(PAD, "Wireless Controller", DeviceKind::Controller)];
-    c.set_clock(secs(0));
-    assert_eq!(c.apply_event(read(devices())), vec![Request::BtAutoScan(true), Request::BtAutoPair { address: PAD.into() }]);
-    let failed = Event::BtOpResult { address: PAD.into(), op: BtOp::Pair, ok: false };
-    assert!(c.apply_event(failed).is_empty(), "no new request right after the failure");
-    assert!(c.toasts().is_empty(), "a failed pairing gives no toast");
-    c.set_clock(secs(14));
-    assert!(c.apply_event(read(devices())).is_empty(), "still cooling down at 14 s");
-    c.set_clock(secs(15));
-    assert_eq!(c.apply_event(read(devices())), vec![Request::BtAutoPair { address: PAD.into() }], "retried at 15 s");
-    let failed_again = Event::BtOpResult { address: PAD.into(), op: BtOp::Pair, ok: false };
-    c.apply_event(failed_again);
-    c.set_clock(secs(29));
-    assert!(c.apply_event(read(devices())).is_empty(), "at most once per cooldown");
-    c.set_clock(secs(30));
-    assert_eq!(c.apply_event(read(devices())), vec![Request::BtAutoPair { address: PAD.into() }]);
-}
-
-#[test]
-fn the_cooldown_holds_across_a_stop_and_a_resume() {
-    let secs = |s: u64| Duration::from_secs(s);
-    let mut c = fresh();
-    c.set_clock(secs(0));
-    c.apply_event(read(vec![dev(PAD, "Wireless Controller", DeviceKind::Controller)]));
-    c.apply_event(Event::BtOpResult { address: PAD.into(), op: BtOp::Pair, ok: false });
-    c.set_clock(secs(1));
-    c.set_pads(1);
-    c.set_pads(0);
-    c.set_clock(secs(5));
-    assert!(c.apply_event(read(vec![dev(PAD, "Wireless Controller", DeviceKind::Controller)])).is_empty(), "a resume does not reset the cooldown");
+    assert_eq!(c.apply_event(read(vec![pad.clone()])), vec![Request::BtConnect { address: PAD.into() }, Request::BtAutoScan(true)]);
+    assert!(c.apply_event(read(vec![pad])).is_empty(), "no second connect while the search is on");
 }
 
 #[test]

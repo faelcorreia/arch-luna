@@ -3,8 +3,8 @@
 //! disconnect run on their own threads with their own bus connection, so the loop keeps answering while BlueZ is
 //! busy; a pairing's passkey or confirmation comes from the agent (`bluetooth/agent.rs`) and is answered by
 //! `Request::BtReply`. A read after each operation sends the connect/disconnect transitions (`Event::BtConnection`).
-//! The search of the auto-pairing of controllers (`Request::BtAutoScan`, item 14) stays on until it is asked off, and
-//! its pairing (`Request::BtAutoPair`) lets the agent accept a Just Works or a confirmation of that device alone.
+//! The search that reconnects known controllers (`Request::BtAutoScan`, item 14) stays on until it is asked off. It
+//! pairs nothing: a pairing runs only for a device the user picked (`Request::BtPair`, item 61).
 //! The D-Bus calls are in `bluetooth/bluez.rs`; this file talks to them through the `Bluez` trait, so the loop is
 //! tested with a fake (`bluetooth/tests.rs`). A test fake of BlueZ is in `bluetooth/fake.rs`.
 
@@ -114,8 +114,8 @@ pub fn spawn(settings: Settings) -> (Sender<Request>, Receiver<Event>) {
 }
 
 /// The searches the owner runs: the user's (`until`, stopped by the owner after `scan_for`) and the one that
-/// auto-pairing keeps on (`auto`, until the core asks it off). Discovery runs while either is on. `settle` is the end
-/// of the reads kept up after a restart of BlueZ (see `SETTLE`).
+/// reconnecting known controllers keeps on (`auto`, until the core asks it off). Discovery runs while either is on.
+/// `settle` is the end of the reads kept up after a restart of BlueZ (see `SETTLE`).
 #[derive(Default)]
 struct Search {
     until: Option<Instant>,
@@ -191,21 +191,6 @@ fn handle(req: Request, ctx: &Ctx, bt: &mut dyn Bluez, out: &Sender<Event>, sear
         Request::BtAutoScan(on) => {
             change_search(bt, search, |s| s.auto = on);
             publish(bt, ctx, out)
-        }
-        Request::BtAutoPair { address } => {
-            let timeout = ctx.settings.pair_timeout;
-            // The agent accepts this device's confirmation while the pairing runs (cleared when it ends), and it
-            // answers the device at all only while the mark of the pairing is there.
-            let answers = ctx.answers.clone();
-            answers.set_auto(Some(address.clone()));
-            let mark = ctx.answers.mark_pairing(&address);
-            job(ctx, out, timeout, BtOp::Pair, address.clone(), move |w| {
-                let _mark = mark;
-                let result = w.pair(&address);
-                answers.set_auto(None);
-                result
-            }, true);
-            true
         }
         Request::BtConnect { address } => {
             let timeout = ctx.settings.connect_timeout;

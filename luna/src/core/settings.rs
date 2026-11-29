@@ -1,4 +1,4 @@
-//! Settings: language, text size and "Pair controllers by themselves" (row 5, on by default). Left/right change a
+//! Settings: language, text size and "Reconnect known controllers" (row 5, on by default). Left/right change a
 //! value; Accept on the language toggles it. Each change asks the owner to save the preferences.
 
 use super::types::{DisplayMode, Prefs, Request, Tab};

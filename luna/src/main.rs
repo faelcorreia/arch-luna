@@ -129,7 +129,6 @@ fn main() {
         Request::BtRefresh
         | Request::BtScan(_)
         | Request::BtAutoScan(_)
-        | Request::BtAutoPair { .. }
         | Request::BtConnect { .. }
         | Request::BtDisconnect { .. }
         | Request::BtPair { .. }
